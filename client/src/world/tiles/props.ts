@@ -140,8 +140,18 @@ export function buildProps(t: TileData, world: World | null, ground: ((x: number
   const keep: XZ[] = [...t.g.filter(g => g.jn).map(g => [g.x, g.z] as XZ)], cross: XZ[] = t.n.filter(n => n.k === 'crossing' || n.k === 'signals').map(n => [n.x, n.z]);
   const nearPt = (pts: XZ[], x: number, z: number, r: number) => pts.some(([a, b]) => Math.abs(a - x) < r && Math.abs(b - z) < r && Math.hypot(a - x, b - z) < r);
   let nTree = 0; const MAX_TREES = 4500;
+  /** wolne miejsce wokół pnia [m]: najbliższy budynek na pierścieniach co 0,8 m (8 kierunków), najwyżej 6 m (punkt 33) */
+  const clearance = (x: number, z: number): number => {
+    if (!world) return 6;
+    for (const r of [.8, 1.6, 2.4, 3.2, 4, 4.8, 5.6]) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (world.buildings.hit(x + Math.cos(a) * r, z + Math.sin(a) * r)) return r; }
+    return 6;
+  };
   const tree = (x: number, z: number, kind: 'liść' | 'iglak' | 'topola', scale: number) => {
-    if (nTree >= MAX_TREES) return; nTree++;
+    if (nTree >= MAX_TREES) return;
+    // korona nie wchodzi w budynek: drzewo pomniejszone do wolnego miejsca (zapas 0,4 m), przy ścianie – bez drzewa
+    const room = clearance(x, z) - .4, need = (kind === 'iglak' ? 4.2 : kind === 'topola' ? 1.5 : 3.8) * scale;
+    if (room < need) { const k = room / need; if (scale * k < .45) return; scale *= k; }
+    nTree++;
     const y = Y(x, z), yaw = R() * 6.28;
     if (kind === 'iglak') {
       const h = (7 + R() * 7) * scale; trunk.add(x, y, z, yaw, .22 * scale, h * .25, .22 * scale);

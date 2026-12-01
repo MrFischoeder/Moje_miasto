@@ -273,7 +273,7 @@ Zgłoszone 01.12.2026 (ul. Galla Anonima, x ok. 1890, z ok. −2314): pod mostem
 - dorobić tam taflę wody (wielokąt wody łączący oba brzegi przerwy) i obniżyć teren do dna jak w reszcie koryta;
 - sprawdzić w trybie „Lot” przy kilku mostach na Odrze.
 
-## 33. Drzewa za blisko budynków i w budynkach
+## 33. Drzewa za blisko budynków i w budynkach (ZROBIONE – 01.12.2026: client/src/world/tiles/props.ts – przed posadzeniem drzewa pomiar wolnego miejsca wokół pnia (8 kierunków, pierścienie co 0,8 m do 5,6 m); korona pomniejszana do wolnego miejsca z zapasem 0,4 m, przy samej ścianie drzewa nie ma. Cztery kafle przy Rynku: korony w budynkach 40 ze 189 → 0 ze 153. Pojedyncze drzewa z OSM nie są rysowane – dotyczy drzew w parkach i szpalerów przy ulicach)
 
 Zgłoszone 01.12.2026 (ul. Szewska, x ok. 226, z ok. −160 i x ok. 253, z ok. −260): drzewa pojawiają się tuż przy ścianach, a czasem korona albo pień wchodzi w budynek.
 
