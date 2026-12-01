@@ -724,6 +724,52 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
   }
 
   // --- przejścia i sygnalizacja ---
+  // --- nawierzchnia skrzyżowań (docs/ZADANIA.md, punkt 19): jeden wielokąt asfaltu przez krawędzie wszystkich wlotów
+  //     (na jednej wysokości, przykrywa nakładające się końce jezdni) i zaokrąglone narożniki: krawężnik po łuku,
+  //     chodnik w narożniku wzdłuż łuku, asfalt dociągnięty do łuku. Rysuje kafel, w którym leży środek skrzyżowania.
+  if (g) {
+    const roadOfNode = new Map<number, TileRoad>(); for (const r of t.r) if (isVehicleRoad(r.k) && !r.tu) for (let i = 1; i < r.j.length; i += 2) roadOfNode.set(r.j[i], r);
+    const seenJ = new Set<number>(), RF = 4.5, SW = 2.5;
+    for (const J of t.jx ?? []) {
+      if (seenJ.has(J.id)) continue; seenJ.add(J.id);
+      if (Math.floor(J.c[0] / t.size) !== t.x || Math.floor(J.c[1] / t.size) !== t.y) continue;
+      const legs: { th: number; hw: number; sw: boolean }[] = [];
+      for (let i = 0; i + 4 < J.a.length; i += 5) { const r = roadOfNode.get(J.a[i]); if (r?.br) { legs.length = 0; break; } legs.push({ th: Math.atan2(-Math.sin(J.a[i + 1]), -Math.cos(J.a[i + 1])), hw: J.a[i + 3] / 2, sw: !!r?.sw }); }
+      if (legs.length < 3 || legs.length > 5 || J.r > 12) continue; // zwykłe skrzyżowanie (3–5 wlotów); duże węzły i mosty bez zmian
+      let oneway = false; for (let i = 0; i + 4 < J.a.length; i += 5) if (J.a[i + 4]) oneway = true;
+      if (oneway) continue; // ulice dwujezdniowe / jednokierunkowe: układ wlotów niepełny (tylko wjazdy) – bez zmian
+      legs.sort((p1, p2) => p1.th - p2.th);
+      const c = J.c, y = g(c[0], c[1]) + LIFT + .012, R0 = Math.max(J.r, 4);
+      // wielokąt: dla każdego wlotu prawa i lewa krawędź jezdni w odległości R0 od środka
+      const poly: XZ[] = [];
+      for (const L of legs) { const ux = Math.cos(L.th), uz = Math.sin(L.th), nx = -uz, nz = ux; poly.push([c[0] + ux * R0 - nx * L.hw, c[1] + uz * R0 - nz * L.hw], [c[0] + ux * R0 + nx * L.hw, c[1] + uz * R0 + nz * L.hw]); }
+      for (let i = 0; i < poly.length; i++) { const A = poly[i], B = poly[(i + 1) % poly.length]; F[3].tri([c[0], y, c[1]], [A[0], y, A[1]], [B[0], y, B[1]], C.road, [0, 1, 0]); }
+      // narożniki między sąsiednimi wlotami
+      for (let i = 0; i < legs.length; i++) {
+        const A = legs[i], B = legs[(i + 1) % legs.length]; let phi = B.th - A.th; if (phi <= 0) phi += Math.PI * 2;
+        if (phi < .35 || phi > 2.6) continue; // prawie równoległe albo prawie na wprost: bez narożnika
+        const ua: XZ = [Math.cos(A.th), Math.sin(A.th)], ub: XZ = [Math.cos(B.th), Math.sin(B.th)];
+        const na: XZ = [-ua[1], ua[0]], nb: XZ = [ub[1], -ub[0]]; // od osi wlotu w stronę narożnika
+        // przecięcie krawężników: c + na*hwA + ua*s = c + nb*hwB + ub*t
+        const ox = nb[0] * B.hw - na[0] * A.hw, oz = nb[1] * B.hw - na[1] * A.hw, det = ua[0] * (-ub[1]) - ua[1] * (-ub[0]); if (Math.abs(det) < 1e-6) continue;
+        const sA = (ox * (-ub[1]) - oz * (-ub[0])) / det, P: XZ = [c[0] + na[0] * A.hw + ua[0] * sA, c[1] + na[1] * A.hw + ua[1] * sA];
+        const bis = norm2(ua[0] + ub[0], ua[1] + ub[1]); if (!bis) continue;
+        const O: XZ = [P[0] + bis[0] * RF / Math.sin(phi / 2), P[1] + bis[1] * RF / Math.sin(phi / 2)];
+        const TA: XZ = [O[0] - na[0] * RF, O[1] - na[1] * RF], TB: XZ = [O[0] - nb[0] * RF, O[1] - nb[1] * RF];
+        if (Math.hypot(TA[0] - c[0], TA[1] - c[1]) > R0 + 14) continue; // łuk daleko od skrzyżowania (nietypowy układ)
+        let a0 = Math.atan2(TA[1] - O[1], TA[0] - O[0]), a1 = Math.atan2(TB[1] - O[1], TB[0] - O[0]); let da = a1 - a0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+        const N = 7, arc: XZ[] = [], nrm: XZ[] = [];
+        for (let k = 0; k <= N; k++) { const an = a0 + da * k / N, ex = Math.cos(an), ez = Math.sin(an); arc.push([O[0] + ex * RF, O[1] + ez * RF]); nrm.push([-ex, -ez]); }
+        // asfalt od łuku do przecięcia krawężników (zaokrąglony narożnik jezdni)
+        for (let k = 0; k < N; k++) F[3].tri([P[0], y, P[1]], [arc[k][0], y, arc[k][1]], [arc[k + 1][0], y, arc[k + 1][1]], C.road, [0, 1, 0]);
+        if (!A.sw || !B.sw) continue;
+        // chodnik w narożniku: pas od łuku krawężnika w stronę środka łuku (szerokość chodnika), krawężnik od strony jezdni
+        const ys = arc.map(q => g(q[0], q[1]) + LIFT) as Ys;
+        strip(RB, arc, nrm, 0, Math.min(SW, RF - .3), ys, PAL.sidewalk, CURB); wall(RB, arc, nrm, 0, ys, 0, CURB, PAL.curb);
+      }
+    }
+  }
+
   // --- skrzyżowania (tools/lib/intersections.ts): linia zatrzymania i sygnalizator przy każdym wlocie,
   //     przy wlotach podporządkowanych „ząbki” (ustąp pierwszeństwa); sygnalizatory z węzłów OSM tylko poza skrzyżowaniami ---
   const inJunction = new Set<number>(), gpos = new Map<number, XZ>(); for (const q of t.g) gpos.set(q.id, [q.x, q.z]);

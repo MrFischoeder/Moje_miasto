@@ -152,7 +152,9 @@ Lot helikopterem jest szarpany, szczególnie na telefonie. Zoptymalizować grę 
 
 Trop z panelu wydajności (PC, 26.11): minimapa zajmuje 9–12 ms na klatkę, prawie tyle co całe rysowanie (10–18 ms). To pierwsze miejsce do optymalizacji.
 
-## 19. Gładkie, ciągłe drogi i ścieżki
+## 19. Gładkie, ciągłe drogi i ścieżki (W GŁÓWNEJ CZĘŚCI ZROBIONE – 01.12.2026)
+
+Zrobione (client/src/world/tiles/tileView.ts): na zwykłych skrzyżowaniach (3–5 wlotów, bez ulic dwujezdniowych – 16 419 z 22 502) jeden wielokąt asfaltu na jednej wysokości przykrywający końce jezdni oraz zaokrąglone narożniki (krawężnik po łuku 4,5 m, chodnik w narożniku wzdłuż łuku, asfalt dociągnięty do łuku). Zostaje: duże węzły i skrzyżowania ulic dwujezdniowych (dane mają tylko wloty, bez wylotów – potrzebny pełny opis jezdni w potoku), wyloty ścieżek.
 
 Próba 01.12.2026 (wycofana): dokładne ucięcie chodnika na krawędzi przecinającej jezdni dawało przy skośnych skrzyżowaniach nowe „ząbki”. Właściwe rozwiązanie wymaga przebudowy rysowania skrzyżowań:
 
