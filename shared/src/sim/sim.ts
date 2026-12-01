@@ -17,7 +17,7 @@ import { isOpen, shopKind, SHOP_R } from '../game/shops';
 import { CAB_OK, CAR_PRICE, DZIUPLA, DZIUPLA_R, REREG_SHARE } from '../game/cars';
 import { DOOR_BROKEN, DOOR_LOCKED, DOOR_OPEN } from '../interiors/interiors';
 import { SIM_DT } from './loop';
-import { carStep, heliStep, walkStep } from './vehicles';
+import { carStep, flyStep, heliStep, walkStep } from './vehicles';
 import { carBody, impact, massOf, overlap, type Body } from './collide';
 import { LENGTH } from '../transit/timetable';
 import { NO_INPUT, PLAYER_COLORS, SEATS, type Command, type Entity, type EntityKind, type InputCmd, type Mode, type PlayerState, type SaveState } from './types';
@@ -32,6 +32,7 @@ export const ENTER_RADIUS = 4.5;
 export function stepEntity(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   if (e.kind === 'walker') walkStep(e, cmd, dt, w);
   else if (e.kind === 'car') carStep(e, cmd, dt, w);
+  else if (e.v === 1) flyStep(e, cmd, dt, w);
   else heliStep(e, cmd, dt, w);
 }
 
@@ -200,7 +201,7 @@ export class Simulation {
 
   modeOf(p: PlayerState): Mode {
     if (p.vehicle == null) return 'walk';
-    return this.entity(p.vehicle).kind === 'heli' ? 'heli' : 'car';
+    const v = this.entity(p.vehicle); return v.kind === 'heli' ? (v.v === 1 ? 'fly' : 'heli') : 'car';
   }
   /** Byt, za którym podąża gracz (pieszy albo pojazd, także jako pasażer). */
   controlled(p: PlayerState): Entity { return this.entity(p.vehicle ?? p.walker); }
@@ -489,8 +490,9 @@ export class Simulation {
   /** Pojazd gracza danego typu (przywoływany klawiszem); tworzy go, gdy nie istnieje. */
   private personal(p: PlayerState, kind: 'car' | 'heli', variant?: number): Entity {
     const v = kind === 'car' && Number.isInteger(variant) && VEH[variant!] ? variant! : 0;
-    for (const e of this.entities.values()) if (e.kind === kind && e.owner === p.id && (e.driver == null || e.driver === p.id) && !e.pass.length) { if (kind === 'car') e.v = v; return e; }
-    const e = this.spawn(kind, 0, 0, 0); e.owner = p.id; if (kind === 'car') e.v = v; return e;
+    const hv = kind === 'heli' && variant === 1 ? 1 : 0; // heli: 0 helikopter, 1 lot deweloperski (bez kadłuba)
+    for (const e of this.entities.values()) if (e.kind === kind && e.owner === p.id && (e.driver == null || e.driver === p.id) && !e.pass.length) { e.v = kind === 'car' ? v : hv; return e; }
+    const e = this.spawn(kind, 0, 0, 0); e.owner = p.id; e.v = kind === 'car' ? v : hv; return e;
   }
 
   private enter(p: PlayerState, v: Entity, passenger = false): void {
@@ -541,6 +543,7 @@ export class Simulation {
     if (p.passenger) { this.exitVehicle(p); return; }
     const from = this.modeOf(p);
     if (m === from && m !== 'walk') m = 'walk'; if (m === from) return;
+    const kind: 'car' | 'heli' = m === 'car' ? 'car' : 'heli', hv = m === 'fly' ? 1 : variant; // lot: byt heli z wariantem 1
     const W = this.world;
     if (m === 'walk') { this.exitVehicle(p); return; }
     if (from === 'walk') {
@@ -550,14 +553,15 @@ export class Simulation {
         if (t) { x = t[0] + t[2][0] * 5; z = t[1] + t[2][1] * 5; yaw = Math.atan2(-t[2][0], -t[2][1]); } else if (s) { x = s.x; z = s.z; }
       }
       if (m === 'car') [x, z] = W.freeSpot(x, z, yaw);
-      const v = this.personal(p, m, variant);
+      const v = this.personal(p, kind, kind === 'heli' ? hv : variant);
       if (m === 'car') v.legal = (p.owned ?? []).includes(v.v ?? 0) ? p.id : undefined; // własne auto: legalne tylko kupione / przerejestrowane
-      Object.assign(v, { x, z, yaw, y: m === 'heli' ? W.roofTop(x, z) + (under ? 40 : 0) : under ? W.ground(x, z) : W.surfaceAt(x, z, w.y), speed: 0, vx: 0, vz: 0, vy: 0, tilt: 0, roll: 0, air: false });
+      Object.assign(v, { x, z, yaw, y: m === 'fly' ? Math.max(w.y, W.ground(x, z)) + (under ? 40 : 1.6) : m === 'heli' ? W.roofTop(x, z) + (under ? 40 : 0) : under ? W.ground(x, z) : W.surfaceAt(x, z, w.y), speed: 0, vx: 0, vz: 0, vy: 0, tilt: 0, roll: 0, air: false });
       this.enter(p, v);
       return;
     }
     // przesiadka między pojazdami
-    const old = this.entity(p.vehicle!), v = this.personal(p, m, variant);
+    const old = this.entity(p.vehicle!), v = this.personal(p, kind, kind === 'heli' ? hv : variant);
+    if (v === old) { v.vx = v.vy = v.vz = 0; v.tilt = v.roll = 0; return; } // helikopter ↔ lot: ten sam byt, zmiana wariantu
     if (m === 'car') {
       const [x, z] = W.freeSpot(old.x, old.z, old.yaw);
       Object.assign(v, { x, z, y: W.ground(x, z), yaw: old.yaw, speed: 0, roll: 0, tilt: 0 });

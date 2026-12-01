@@ -42,6 +42,22 @@ describe('symulacja', () => {
     expect(h.y).toBeGreaterThan(y0 + 10); expect(h.air).toBe(true);
   });
 
+  it('lot deweloperski: w kierunku patrzenia, szybko z Shift, bez helikoptera; ponowny wybór – pieszo', () => {
+    const sim = new Simulation(world), p = sim.addPlayer('a');
+    sim.command(p.id, { type: 'mode', mode: 'fly' });
+    expect(sim.modeOf(p)).toBe('fly');
+    const e = sim.entity(p.vehicle!); expect(e.kind).toBe('heli'); expect(e.v).toBe(1);
+    const x0 = e.x, z0 = e.z, y0 = e.y;
+    sim.setInput(p.id, { ...NO_INPUT, f: 1, yaw: Math.PI / 2, pitch: .3 }); // na zachód (-x) i w górę
+    for (let i = 0; i < SIM_HZ; i++) sim.step();
+    expect(x0 - e.x).toBeGreaterThan(20); expect(Math.abs(e.z - z0)).toBeLessThan(1); expect(e.y).toBeGreaterThan(y0 + 5);
+    const x1 = e.x; sim.setInput(p.id, { ...NO_INPUT, f: 1, run: true, yaw: Math.PI / 2 });
+    for (let i = 0; i < SIM_HZ; i++) sim.step();
+    expect(x1 - e.x).toBeGreaterThan(80);
+    sim.command(p.id, { type: 'mode', mode: 'heli' }); expect(sim.modeOf(p)).toBe('heli'); expect(sim.entity(p.vehicle!).v).toBe(0); // ten sam byt jako helikopter
+    sim.command(p.id, { type: 'mode', mode: 'fly' }); sim.command(p.id, { type: 'mode', mode: 'fly' }); expect(sim.modeOf(p)).toBe('walk');
+  });
+
   it('zapis i odczyt odtwarza stan', () => {
     const sim = new Simulation(world), p = sim.addPlayer('a');
     sim.command(p.id, { type: 'mode', mode: 'car' });

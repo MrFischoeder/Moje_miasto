@@ -289,7 +289,7 @@ export class Game {
 
   // ---------- sterowanie ----------
   private look(dx: number, dy: number): void {
-    if (this.lastMode !== 'walk') { this.rig.look(dx, dy, performance.now()); return; }
+    if (this.lastMode !== 'walk' && this.lastMode !== 'fly') { this.rig.look(dx, dy, performance.now()); return; } // lot: patrzenie jak pieszo
     this.viewYaw -= dx * .0025; this.viewPitch = Math.max(-1.45, Math.min(1.45, this.viewPitch - dy * .0025));
   }
 
@@ -299,6 +299,7 @@ export class Game {
       case 'modeWalk': s?.sendCommand({ type: 'mode', mode: 'walk' }); break;
       case 'modeCar': s?.sendCommand({ type: 'mode', mode: 'car', v: this.vehicle }); break;
       case 'modeHeli': s?.sendCommand({ type: 'mode', mode: 'heli' }); break;
+      case 'modeFly': s?.sendCommand({ type: 'mode', mode: 'fly' }); break; // lot deweloperski
       case 'interact': if (this.lastMode === 'walk' || this.riding || s?.me.taxi?.st === 'riding') s?.sendCommand({ type: 'enter' }); break;
       case 'kick': if (this.lastMode === 'walk' && !this.riding) s?.sendCommand({ type: 'kick' }); break;
       case 'camera': this.rig.toggleFP(); this.ui.onModeChanged(this.lastMode, this.rig.fp); break;
@@ -325,7 +326,7 @@ export class Game {
   /** Tryb (pieszo / auto / helikopter) wg serwera. */
   private sessionMode(): Mode {
     const s = this.session!, p = s.player(); if (!p || p.vehicle == null) return 'walk';
-    const v = s.entity(p.vehicle); return v ? (v.kind === 'heli' ? 'heli' : 'car') : this.lastMode;
+    const v = s.entity(p.vehicle); return v ? (v.kind === 'heli' ? (v.v === 1 ? 'fly' : 'heli') : 'car') : this.lastMode;
   }
 
   private syncView(): void {
@@ -367,7 +368,8 @@ export class Game {
     else { P.x = lerp(pv.x, me.x, alpha); P.y = lerp(pv.y, me.y, alpha); P.z = lerp(pv.z, me.z, alpha); P.yaw = lerpAngle(pv.yaw, me.yaw, alpha); }
     this.renderEntities(alpha, dt); if (this.session) this.lootView.update(this.session.loot, this.session.lootVer, performance.now() / 1000); T.lap('auta i postacie');
     const mode = this.lastMode, w = s.world, cam = this.rig, gr = w.ground(P.x, P.z), alt = P.y - gr, under = mode === 'walk' && P.y < gr - 1;
-    if (mode === 'walk') {
+    if (mode === 'fly') cam.walk(P.x, P.y, P.z, this.viewYaw, this.viewPitch, 0); // lot: pierwsza osoba, bez modelu
+    else if (mode === 'walk') {
       const bob = (f || st) ? Math.sin(now / 140) * .04 : 0;
       cam.walk(P.x, P.y, P.z, this.viewYaw, this.viewPitch, bob);
     } else {
@@ -375,14 +377,15 @@ export class Game {
       const top = (x: number, z: number) => w.roofTop(x, z);
       if (mode === 'car') cam.chase(V, 9, 2.2, 1.2, dt, now, top); else cam.chase(V, 17, 5, 2.5, dt, now, top);
     }
-    const radius = Math.max(450, (mode === 'heli' ? Math.min(3000, 900 + alt * 10) : mode === 'car' ? 1200 : under ? 600 : 900) * this.viewScale);
+    const air = mode === 'heli' || mode === 'fly';
+    const radius = Math.max(450, (air ? Math.min(3000, 900 + alt * 10) : mode === 'car' ? 1200 : under ? 600 : 900) * this.viewScale);
     this.view!.update(P.x, P.z, radius); T.lap('kafle (doczytywanie)');
     this.transitView?.update(P.x, P.z, Math.min(radius, 1500), this.riding);
     this.airView?.update(P.x, P.z); T.lap('komunikacja i samoloty');
     const { grid, fog } = this.ctx;
-    const gs = mode === 'heli' && alt > 120 ? 5 : 1, step = 10 * gs, gx = Math.round(P.x / step) * step, gz = Math.round(P.z / step) * step;
+    const gs = air && alt > 120 ? 5 : 1, step = 10 * gs, gx = Math.round(P.x / step) * step, gz = Math.round(P.z / step) * step;
     grid.scale.set(gs, 1, gs); grid.position.set(gx, w.terrain ? 0 : .04, gz); this.drape.update(gx, gz, gs, w.terrain ? w.ground : null);
-    T.lap('teren i siatka'); fog.near = under ? 30 : 60; fog.far = under ? 240 : Math.max(380, (mode === 'heli' ? Math.min(6000, 700 + alt * 12) : mode === 'car' ? 900 : 650) * this.viewScale);
+    T.lap('teren i siatka'); fog.near = under ? 30 : 60; fog.far = under ? 240 : Math.max(380, (air ? Math.min(6000, 700 + alt * 12) : mode === 'car' ? 900 : 650) * this.viewScale);
     { const cam = this.ctx.camera, far = Math.min(6000, fog.far * 1.15 + 60); if (Math.abs(cam.far - far) > 25) { cam.far = far; cam.updateProjectionMatrix(); } } // poza mgłą nic nie jest rysowane
     // wnętrza budynków wokół gracza (ten sam algorytm co na serwerze: przewidywanie ruchu się zgadza)
     if (this.interiors) {
@@ -438,7 +441,7 @@ export class Game {
         a.root.position.set(x, y + (e.tilt ? .15 : 0), z); a.root.rotation.set(0, yaw, 0); a.root.rotateX(e.tilt);
         continue;
       }
-      m.root.visible = !(e.id === p.vehicle && this.rig.fp);
+      m.root.visible = !(e.id === p.vehicle && this.rig.fp) && !(e.kind === 'heli' && e.v === 1); // lot deweloperski: bez helikoptera
       if (e.kind === 'car') {
         m.root.position.set(x, y, z); m.root.rotation.set(0, yaw, 0); m.root.rotateZ(e.roll);
         if (m.lights) { const ph = Math.floor(performance.now() / 160) % 2; m.lights[0].visible = ph === 0; m.lights[1].visible = ph === 1; }

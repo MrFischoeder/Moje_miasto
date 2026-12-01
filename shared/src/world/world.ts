@@ -154,6 +154,7 @@ export class World implements Surface {
   private addFences(t: TileData, k: string): void {
     for (const f of t.fe ?? []) for (let i = 0; i + 3 < f.s.length; i += 4) {
       const s = { x0: f.s[i], z0: f.s[i + 1], x1: f.s[i + 2], z1: f.s[i + 3], k };
+      if (this.nearWater((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2)) continue; // jak w rysowaniu: płot nie wchodzi do wody
       for (let gx = Math.floor((Math.min(s.x0, s.x1) - .5) / 16); gx <= Math.floor((Math.max(s.x0, s.x1) + .5) / 16); gx++) for (let gz = Math.floor((Math.min(s.z0, s.z1) - .5) / 16); gz <= Math.floor((Math.max(s.z0, s.z1) + .5) / 16); gz++) {
         const key = gx + ',' + gz; let l = this.fences.get(key); if (!l) this.fences.set(key, l = []); l.push(s); }
     }
@@ -178,6 +179,8 @@ export class World implements Surface {
         for (let gx = Math.floor((Math.min(a[0], b[0]) - hw) / 16); gx <= Math.floor((Math.max(a[0], b[0]) + hw) / 16); gx++) for (let gz = Math.floor((Math.min(a[1], b[1]) - hw) / 16); gz <= Math.floor((Math.max(a[1], b[1]) + hw) / 16); gz++) {
           const key = gx + ',' + gz; let l = this.passages.get(key); if (!l) this.passages.set(key, l = []); l.push(s); } } }
   }
+  /** Woda w punkcie albo do r metrów obok (płoty z OSM nie wchodzą do rzeki ani na nabrzeże). */
+  nearWater(x: number, z: number, r = 1.5): boolean { return this.water.hit(x, z) || this.water.hit(x + r, z) || this.water.hit(x - r, z) || this.water.hit(x, z + r) || this.water.hit(x, z - r); }
   /** Punkt w obrysie budynku (bez wody). */
   inBuilding(x: number, z: number): boolean { return this.buildings.hit(x, z); }
   blocked(x: number, z: number, y?: number): boolean {

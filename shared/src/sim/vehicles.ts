@@ -69,6 +69,17 @@ export function carStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   e.roll += (turn * as * .004 - e.roll) * Math.min(1, 5 * dt);
 }
 
+/** Lot deweloperski (tryb „Lot”): w kierunku patrzenia (mysz), bez bezwładności helikoptera; przenika przez budynki,
+ *  nie schodzi pod teren. f/s: przód/bok, lift: góra/dół, run: szybko. */
+export function flyStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
+  e.yaw = cmd.yaw; e.pitch = cmd.pitch;
+  const sp = cmd.run ? 120 : 35, cp = Math.cos(cmd.pitch), fx = -Math.sin(cmd.yaw) * cp, fy = Math.sin(cmd.pitch), fz = -Math.cos(cmd.yaw) * cp;
+  const rx = Math.cos(cmd.yaw), rz = -Math.sin(cmd.yaw), k = Math.min(1, 8 * dt);
+  e.vx += ((fx * cmd.f + rx * cmd.s) * sp - e.vx) * k; e.vz += ((fz * cmd.f + rz * cmd.s) * sp - e.vz) * k; e.vy += ((fy * cmd.f + cmd.lift) * sp - e.vy) * k;
+  e.x += e.vx * dt; e.z += e.vz * dt; e.y = Math.max(w.ground(e.x, e.z) + .3, Math.min(1500, e.y + e.vy * dt));
+  e.air = true; e.tilt = 0; e.roll = 0; e.lift = cmd.lift;
+}
+
 export function heliStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   const { f, s, run } = cmd, max = run ? 85 : 42, fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw), k = Math.min(1, 1.2 * dt);
   e.yaw -= s * 1.3 * dt;

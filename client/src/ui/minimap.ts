@@ -64,7 +64,7 @@ function drawStatic(g: CanvasRenderingContext2D, Wc: number, world: World, cx: n
 
 export function renderMinimap(mini: HTMLCanvasElement, world: World | null, C: MiniView): void {
   const mctx = mini.getContext('2d')!, W = mini.width; mctx.clearRect(0, 0, W, W); if (!world) return;
-  const MODE = C.mode;
+  const MODE = C.mode === 'fly' ? 'heli' : C.mode; // lot: mapa jak w helikopterze
   const under = (MODE === 'walk' && C.under) || C.xray;
   const raw = MODE === 'heli' ? Math.min(3000, 300 + C.height * 5) : MODE === 'car' ? 450 : (C.under ? 500 : 260);
   const view = MODE === 'heli' ? Math.min(3000, 300 * Math.pow(1.15, Math.round(Math.log(raw / 300) / Math.log(1.15)))) : raw, s = W / view;

@@ -252,12 +252,14 @@ export function buildProps(t: TileData, world: World | null, ground: ((x: number
         const n = Math.max(1, Math.round(L / 2)), yaw = Math.atan2(-(bz - az), bx - ax);
         for (let q = 0; q < n; q++) {
           const t0 = q / n, t1 = (q + 1) / n, mx = ax + (bx - ax) * (t0 + t1) / 2, mz = az + (bz - az) * (t0 + t1) / 2, y = Y(mx, mz) - .05, len = L / n;
+          // przęsło w wodzie albo tuż przy niej (nabrzeże, obniżone koryto): pomijane – inaczej kawałki płotu na różnych wysokościach wystawały z wody (punkt 16)
+          if (world?.nearWater(mx, mz)) continue;
           if (st.base) box.add(mx, y, mz, yaw, len, st.base + .05, .2, st.col);
           if (st.p) pan[st.p].add(mx, y + st.base, mz, yaw, len, st.h, 1);
           else box.add(mx, y, mz, yaw, len, st.h, .22, st.col); // mur
           const px = ax + (bx - ax) * t0, pz = az + (bz - az) * t0; box.add(px, Y(px, pz) - .05, pz, yaw, st.post, st.base + st.h + .12, st.post, st.col);
         }
-        box.add(bx, Y(bx, bz) - .05, bz, yaw, st.post, st.base + st.h + .12, st.post, st.col);
+        if (!world?.nearWater(bx, bz)) box.add(bx, Y(bx, bz) - .05, bz, yaw, st.post, st.base + st.h + .12, st.post, st.col);
       }
       for (let i = 0; i + 4 < f.g.length; i += 5) {
         const ax = f.g[i], az = f.g[i + 1], bx = f.g[i + 2], bz = f.g[i + 3], k = f.g[i + 4], L = Math.hypot(bx - ax, bz - az); if (L < .3) continue;

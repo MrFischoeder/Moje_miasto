@@ -74,10 +74,11 @@ const ui: GameUI = {
   onPlayers(g) { info(g); },
   onXray(on) { $('xrayBtn').className = on ? 'on' : 'ghost'; },
   onModeChanged(mode) {
-    for (const [id, k] of [['walkBtn', 'walk'], ['carBtn', 'car'], ['heliBtn', 'heli']]) $(id).className = mode === k ? 'on' : 'ghost';
-    document.body.classList.toggle('heli', mode === 'heli'); document.body.classList.toggle('car', mode === 'car');
+    for (const [id, k] of [['walkBtn', 'walk'], ['carBtn', 'car'], ['heliBtn', 'heli'], ['flyBtn', 'fly']]) $(id).className = mode === k ? 'on' : 'ghost';
+    document.body.classList.toggle('heli', mode === 'heli' || mode === 'fly'); document.body.classList.toggle('car', mode === 'car');
   },
   onCityLoaded(g) {
+    $('flyBtn').hidden = !!g.online; // lot deweloperski: tylko gra lokalna (serwer sieciowy go odrzuca)
     const w = g.world!, city = w.city, k = w.key;
     $('cityName').textContent = city.name.toUpperCase();
     info(g);
@@ -174,6 +175,7 @@ $('kickBtn').onclick = () => { game.action('kick'); setTimeout(() => ui.slowFram
 $('walkBtn').onclick = () => game.action('modeWalk');
 $('carBtn').onclick = () => game.action('modeCar');
 $('heliBtn').onclick = () => game.action('modeHeli');
+$('flyBtn').onclick = () => game.action('modeFly');
 $('camBtn').onclick = () => game.action('camera');
 $('menuBtn').onclick = openMenu;
 // przycisk czatu usunięty: gracze piszą przez komunikator w telefonie

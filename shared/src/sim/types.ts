@@ -2,7 +2,8 @@
 // Tylko proste dane (JSON), żeby dało się je zapisać, odczytać i wysłać przez sieć.
 
 export type EntityKind = 'walker' | 'car' | 'heli';
-export type Mode = 'walk' | 'car' | 'heli';
+/** fly: lot deweloperski (widok z pierwszej osoby, bez helikoptera; byt heli z wariantem v = 1) */
+export type Mode = 'walk' | 'car' | 'heli' | 'fly';
 
 export interface Entity {
   id: number;
