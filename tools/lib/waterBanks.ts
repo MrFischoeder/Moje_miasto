@@ -50,6 +50,42 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   }
   const H = (x: number, z: number) => { const t = dem.get(Math.floor(x / TILE_SIZE) + '_' + Math.floor(z / TILE_SIZE)); if (t) { const v = t.sample(x, z); if (!Number.isNaN(v)) return v + t.ref - coarse.ref; } return coarse.coarse(x, z); };
 
+  // --- rzeki i kanały bez obrysu wody w OSM (tylko oś): pas wody o szerokości cieku jako obszar wody (punkt 16).
+  //     Wcześniej gra rysowała tam wstęgę po nieprzekształconym terenie, a nabrzeże sąsiedniej wody przebijało przez nią
+  //     ukośnymi płatami. Pas dostaje taflę, obniżone dno i brzegi jak reszta rzeki; oś w obrysie wody nie jest rysowana. ---
+  {
+    const pipF = (r: number[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+    let strips = 0, nid = -1;
+    for (const t of tiles.values()) {
+      const water = t.a.filter(a => a.k === 'water');
+      const wet = (x: number, z: number) => water.some(a => pipF(a.o, x, z) && !(a.i ?? []).some(h => pipF(h, x, z)));
+      const add: typeof t.a = [];
+      for (const q of t.w ?? []) {
+        if ((q.k !== 'river' && q.k !== 'canal') || q.wd < 5) continue;
+        const P = ring(q.p), hw = q.wd / 2; if (P.length < 2) continue;
+        const nrm = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L] as XZ; });
+        // przebiegi odcinków poza obrysami wody (środek odcinka na lądzie)
+        let run: number[] = [];
+        const flush = () => {
+          if (run.length >= 2) {
+            const L: number[] = [], R: number[] = [];
+            for (const i of run) { L.push(r2(P[i][0] + nrm[i][0] * hw), r2(P[i][1] + nrm[i][1] * hw)); R.unshift(r2(P[i][0] - nrm[i][0] * hw), r2(P[i][1] - nrm[i][1] * hw)); }
+            for (let k = 0; k < R.length; k += 2) L.push(R[k], R[k + 1]);
+            add.push({ id: nid--, k: 'water', o: L }); strips++;
+          }
+          run = [];
+        };
+        for (let i = 0; i + 1 < P.length; i++) {
+          const out = !wet((P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2);
+          if (out) { if (!run.length) run.push(i); run.push(i + 1); } else flush();
+        }
+        flush();
+      }
+      t.a.push(...add);
+    }
+    console.log(`nabrzeża: pasy wody z osi rzek i kanałów bez obrysu: ${strips}`);
+  }
+
   // --- linia brzegu wygładzona (obrysy z OSM są poszarpane): odcinki między wierzchołkami na granicy kafla
   //     upraszczane (Douglas–Peucker 2,5 m) i wygładzane (2 przebiegi uśredniania z sąsiadami); wierzchołki na granicy
   //     kafla bez zmian, więc kafle dalej do siebie pasują ---
