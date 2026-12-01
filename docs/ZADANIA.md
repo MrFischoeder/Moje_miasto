@@ -129,6 +129,16 @@ Zrobione (`tools/lib/waterBanks.ts`, `shared/src/world/quays.ts`):
 
 Zostaje: ok. 1% punktów wody z terenem tuż nad taflą (głównie przy mostach).
 
+Poprawki 01.12.2026 (po zrzutach z telefonu, ul. Księcia Witolda, Cieszyńskiego, most Dmowskiego):
+
+- przyczyna ukośnych „drzazg” w rzece: tafla wody była warstwą płaską bez zapisu głębi, a place, ścieżki i tereny z OSM sięgające do koryta (ułożone na obniżonym dnie) rysowały się na niej; tafla ma teraz własną warstwę z zapisem głębi, rysowaną przed innymi warstwami płaskimi (client/src/world/tiles/tileView.ts);
+- bez muru i skarpy na styku dwóch obszarów wody (było 149 odcinków, jest 0) i za odcinkiem z wodą za środkiem;
+- pas bruku i skarpa na wąskiej grobli najwyżej do połowy szerokości lądu (TileArea.qw; tak samo podłoże do chodzenia);
+- mała woda (< 1500 m²) stykająca się z rzeką to część rzeki (97 miejsc), nie fontanna;
+- oś rzeki w obrysie wody nie jest rysowana jako wstęga (166 km); rzeki i kanały bez obrysu w OSM jako pas wody (174 pasy);
+- płoty z OSM nie wchodzą do wody (rysowanie i kolizje).
+Narzędzie: tryb deweloperski „Lot” (klawisz 4, tylko gra lokalna) – pierwsza osoba bez helikoptera, do oglądania i zrzutów.
+
 Nabrzeża nadal wyglądają źle i są popsute, a rzeki powodują najwięcej błędów na mapie. Uprościć je maksymalnie:
 
 - tylko dwa rodzaje brzegu: **pionowy mur** (woda tuż pod nim) albo **równa skarpa** o nachyleniu najwyżej ok. 45°;

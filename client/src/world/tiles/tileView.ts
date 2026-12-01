@@ -50,6 +50,9 @@ export class TileMaterials {
   /** elementy wypukłe: chodniki z krawężnikami, torowiska (podsypka, podkłady, szyny) */
   readonly raised = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   readonly flatLine = new THREE.LineBasicMaterial({ vertexColors: true, depthWrite: false });
+  /** tafla wody: zapisuje głębię i jest rysowana przed innymi warstwami płaskimi – place, ścieżki i tereny z OSM sięgające
+   *  do koryta (ułożone na obniżonym dnie) nie są już malowane na wodzie (ukośne „drzazgi” w rzece, punkt 16) */
+  readonly water = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   /** pomosty i woda zapisują głębię (pod nimi nie ma gruntu) */
   readonly solid = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   readonly line = new THREE.LineBasicMaterial({ vertexColors: true });
@@ -60,9 +63,9 @@ export class TileMaterials {
   setXray(on: boolean): void {
     this.xray = on;
     this.build.opacity = on ? .25 : 1; this.edge.opacity = on ? .35 : 1;
-    for (const m of [this.flat, this.flatLine, this.raised]) { m.transparent = on; m.opacity = on ? .25 : 1; m.needsUpdate = true; }
+    for (const m of [this.flat, this.flatLine, this.raised, this.water]) { m.transparent = on; m.opacity = on ? .25 : 1; m.needsUpdate = true; }
   }
-  dispose(): void { for (const m of [this.build, this.edge, this.flat, this.flatLine, this.solid, this.line, this.raised]) m.dispose(); this.props.dispose(); this.physWin.dispose(); }
+  dispose(): void { for (const m of [this.build, this.edge, this.flat, this.flatLine, this.solid, this.line, this.raised, this.water]) m.dispose(); this.props.dispose(); this.physWin.dispose(); }
 }
 
 // kolory low-poly (render/palette.ts)
@@ -116,7 +119,7 @@ const MAT_COL: Record<string, RGB[]> = {
 
 /** Dane geometrii (zwykłe tablice: liczone w wątku kafli, przesyłane bez kopiowania). */
 type Attrs = Record<string, { array: Float32Array; size: number }>;
-type MatName = 'build' | 'edge' | 'flat' | 'flatLine' | 'solid' | 'line' | 'raised';
+type MatName = 'build' | 'edge' | 'flat' | 'flatLine' | 'solid' | 'line' | 'raised' | 'water';
 export interface Layer { lines: boolean; mat: MatName; order: number; a: Attrs }
 export interface TileBuildData { key: string; layers: Layer[]; inst: InstData[]; lamps: number[]; buildings: number; ms: number; /** fizyczne okna (physWindows.ts) */ win: Float32Array }
 
@@ -300,6 +303,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
   };
   const B = new Buf(), BE = new Lines();
   const F: Buf[] = [new Buf(), new Buf(), new Buf(), new Buf(), new Buf()]; // 0 ziemia/park, 1 place/parkingi, 2 ścieżki, 3 jezdnie, 4 oznakowanie
+  const WB = new Buf(); // tafla wody (zapisuje głębię)
   const FL: Lines[] = [new Lines(), new Lines(), new Lines(), new Lines(), new Lines()];
   const S = new Buf(), SL = new Lines(); // pomosty, woda, nabrzeża
   const RB = new Buf(); // elementy wypukłe: chodniki z krawężnikami, torowiska
@@ -539,7 +543,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       const rimG = outer.map(p => { const dx = p[0] - cx, dz = p[1] - cz, d = Math.hypot(dx, dz) || 1; return g(p[0] + dx / d * 1.5, p[1] + dz / d * 1.5); }).sort((u, v) => u - v)[Math.floor(outer.length / 2)];
       if (area < 1500 && a.wl == null) { // mała woda (bez poziomu z tools/lib/waterBanks.ts): fontanna / oczko wodne; mała woda przy rzece ma poziom tafli i jest częścią rzeki
         const top = rimG + .45, wy = rimG + .3, rimC: RGB = [.62, .6, .56], capC: RGB = [.74, .72, .68];
-        fillPoly(F[0], outer, holes, 0, C.waterTop, () => wy);
+        fillPoly(WB, outer, holes, 0, C.waterTop, () => wy);
         for (const ring of [outer, ...holes]) for (let i = 0; i < ring.length; i++) {
           const p = ring[i], q = ring[(i + 1) % ring.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < .05) continue;
           const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; let nx = -(q[1] - p[1]) / L, nz = (q[0] - p[0]) / L; // normalna w głąb wody
@@ -555,8 +559,8 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
         if (area > 150) for (let k = 0; k < 6; k++) { const an = k / 6 * Math.PI * 2, rr = Math.sqrt(area / Math.PI) * .45; jet(cx + Math.cos(an) * rr, cz + Math.sin(an) * rr, 1.2); }
         continue;
       }
-      if (a.wl != null) { const wl = a.wl; fillPoly(F[0], outer, holes, 0, C.waterTop, () => wl + .02); }
-      else fillPoly(F[0], outer, holes, LIFT, C.waterTop, g);
+      if (a.wl != null) { const wl = a.wl; fillPoly(WB, outer, holes, 0, C.waterTop, () => wl + .02); }
+      else fillPoly(WB, outer, holes, LIFT, C.waterTop, g);
       continue;
     }
     if (a.k === 'water') {
@@ -609,7 +613,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
         const A: XZ = [p[0] + (r[0] - p[0]) * u0, p[1] + (r[1] - p[1]) * u0], B: XZ = [p[0] + (r[0] - p[0]) * u1, p[1] + (r[1] - p[1]) * u1];
         const oa: XZ = [o0[0] + (o1[0] - o0[0]) * u0, o0[1] + (o1[1] - o0[1]) * u0], ob: XZ = [o0[0] + (o1[0] - o0[0]) * u1, o0[1] + (o1[1] - o0[1]) * u1];
         const y0 = yAt(A[0], A[1]), y1 = yAt(B[0], B[1]);
-        F[0].quad([A[0] - oa[0], y0, A[1] - oa[1]], [B[0] - ob[0], y1, B[1] - ob[1]], [B[0] + ob[0], y1, B[1] + ob[1]], [A[0] + oa[0], y0, A[1] + oa[1]], C.waterTop, [0, 1, 0]);
+        WB.quad([A[0] - oa[0], y0, A[1] - oa[1]], [B[0] - ob[0], y1, B[1] - ob[1]], [B[0] + ob[0], y1, B[1] + ob[1]], [A[0] + oa[0], y0, A[1] + oa[1]], C.waterTop, [0, 1, 0]);
       }
     }
   }
@@ -850,6 +854,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
     add(false, 'build', 0, a);
   }
   if (!BE.empty) { const a = BE.attrs(); delete a.color; add(true, 'edge', 0, a); }
+  if (!WB.empty) add(false, 'water', .5, WB.attrs()); // przed warstwami płaskimi (1, 3, 5...)
   F.forEach((f, i) => { if (!f.empty) add(false, 'flat', 1 + i * 2, f.attrs()); });
   FL.forEach((f, i) => { if (!f.empty) add(true, 'flatLine', 2 + i * 2, f.attrs()); });
   if (!S.empty) add(false, 'solid', 0, S.attrs());
