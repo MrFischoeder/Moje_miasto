@@ -301,6 +301,11 @@ const applyTraffic = () => {
 carRng.oninput = showRng; pedRng.oninput = showRng; carRng.onchange = applyTraffic; pedRng.onchange = applyTraffic;
 
 // licznik wydajności (P)
+// rozdzielczość obrazu (mnożnik gęstości pikseli): na telefonie domyślnie 1,5× – mniej pikseli do liczenia na GPU
+const resSel = $<HTMLSelectElement>('resSel'), isTouch = document.body.classList.contains('touch');
+const setRes = (v: number, log = true) => { const r = Math.min(devicePixelRatio || 1, v); game.ctx.renderer.setPixelRatio(r); game.ctx.renderer.setSize(innerWidth, innerHeight, false); resSel.value = String(v); save('mm.rozdzielczosc', String(v)); if (log) logEvent(`rozdzielczość obrazu: ${v}× (efektywnie ${r.toFixed(2)}×)`); };
+setRes(load('mm.rozdzielczosc', isTouch ? 1.5 : 2), false);
+resSel.onchange = () => setRes(+resSel.value);
 // minimapa: włączana / wyłączana w menu (wyłączona oszczędza czas klatki – rysowanie mapy na płótnie)
 const miniChk = $<HTMLInputElement>('miniChk');
 const setMini = (on: boolean, log = true) => { miniOn = on; miniChk.checked = on; mini.style.display = on ? '' : 'none'; save('mm.minimapa', on ? '1' : '0'); if (log) logEvent(`minimapa ${on ? 'włączona' : 'wyłączona'}`); };

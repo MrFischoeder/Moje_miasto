@@ -140,7 +140,9 @@ Nabrzeża nadal wyglądają źle i są popsute, a rzeki powodują najwięcej bł
 - W fasadzie każdego sklepu są drzwi, przez które da się wejść do środka.
 - Zakupy u kasjera tylko po wejściu do sklepu, nie sprzed witryny.
 
-## 18. Płynność gry (zwłaszcza lot helikopterem na telefonie)
+## 18. Płynność gry (zwłaszcza lot helikopterem na telefonie) (W TOKU – 01.12.2026)
+
+Zrobione: minimapa z tłem w pamięci podręcznej (przerysowanie tylko po przesunięciu o ćwierć widoku) – czas minimapy na klatkę 3,6 → 0,3 ms w teście; wybór rozdzielczości obrazu w menu (2× / 1,5× / 1×, na telefonie domyślnie 1,5×); minimapę można wyłączyć. Dalej: pomiar na telefonie (licznik P, dziennik L) i kolejne miejsca – rysowanie (liczba wywołań i trójkątów), wczytywanie kafli w czasie lotu.
 
 Lot helikopterem jest szarpany, szczególnie na telefonie. Zoptymalizować grę jak najlepiej, a w razie potrzeby zmienić sposób wyświetlania i generowania świata (np. wczytywanie kafli, poziomy szczegółów, rozkład pracy na klatki).
 
