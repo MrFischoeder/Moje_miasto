@@ -65,10 +65,13 @@ export function makePlots(tiles: Map<string, TileData>): { plots: number; skippe
     const back = Math.min(v1 + 11, vf + 70);
     const W = (p: XZ): XZ => [Q[0] + tx * p[0] + nx * p[1], Q[1] + tz * p[0] + nz * p[1]];
     let P: XZ[] = [W([u0 - 7, vf]), W([u1 + 7, vf]), W([u1 + 7, back]), W([u0 - 7, back])];
-    // sąsiednie budynki: oś rozdzielająca w połowie odstępu (rzut na kierunek środek–środek)
+    // sąsiednie budynki: oś rozdzielająca w połowie odstępu (rzut na kierunek środek–środek). Kąty proste: kierunek
+    // przyciągnięty do osi działki (wzdłuż ulicy albo w głąb) – ok. 85% działek; reszta (stała dla domu) nieregularna
+    const square = hash(h.b.id) % 100 >= 15;
     for (const o of near(bg, h.c[0], h.c[1], 60)) {
       if (o === h || (!o.house && o.A < 120)) continue; // drobne budynki gospodarcze zostają w ogrodzie
       let dx = o.c[0] - h.c[0], dz = o.c[1] - h.c[1]; const L = Math.hypot(dx, dz); if (L < .5 || L > 70) continue; dx /= L; dz /= L;
+      if (square) { const pu = dx * tx + dz * tz, pv = dx * nx + dz * nz; if (Math.abs(pu) >= Math.abs(pv)) { dx = Math.sign(pu) * tx; dz = Math.sign(pu) * tz; } else { dx = Math.sign(pv) * nx; dz = Math.sign(pv) * nz; } }
       const m1 = Math.max(...h.o.map(p => p[0] * dx + p[1] * dz)), m2 = Math.min(...o.o.map(p => p[0] * dx + p[1] * dz));
       if (m2 - m1 < .8) continue; // budynki zachodzą na siebie w tym kierunku
       P = clip(P, dx, dz, (m1 + m2) / 2); if (P.length < 3) break;
@@ -81,7 +84,17 @@ export function makePlots(tiles: Map<string, TileData>): { plots: number; skippe
       const sx = s.b[0] - s.a[0], sz = s.b[1] - s.a[1], sl = Math.hypot(sx, sz) || 1;
       if ((s.r === best.s.r || (s.r.n && s.r.n === best.s.r.n)) && Math.abs((sx * tx + sz * tz) / sl) > .9) continue;
       let ox = h.c[0] - q.qx, oz = h.c[1] - q.qz; const ol = Math.hypot(ox, oz); if (ol < .5) continue; ox /= ol; oz /= ol;
-      // ta sama ulica frontowa (kolejny odcinek): ten sam bok
+      // ulica prawie równoległa do osi działki (do 20°): granica wzdłuż osi (kąt prosty), za krawędzią ulicy
+      // liczoną dla odcinka ±15 m przy domu; inaczej wzdłuż ulicy (skośna działka narożna)
+      if (square) {
+        const pu = ox * tx + oz * tz, pv = ox * nx + oz * nz, big = Math.max(Math.abs(pu), Math.abs(pv));
+        if (big > Math.cos(20 * Math.PI / 180)) {
+          const ax = Math.abs(pu) >= Math.abs(pv) ? Math.sign(pu) * tx : Math.sign(pv) * nx, az = Math.abs(pu) >= Math.abs(pv) ? Math.sign(pu) * tz : Math.sign(pv) * nz;
+          const ux2 = sx / sl, uz2 = sz / sl, pts: XZ[] = [-15, 15].map(d => [q.qx + ux2 * d, q.qz + uz2 * d]);
+          const edge = Math.max(...pts.map(([x, z]) => x * ax + z * az)) + s.hw;
+          P = clip(P, -ax, -az, -edge); if (P.length < 3) break; continue;
+        }
+      }
       P = clip(P, -ox, -oz, -(q.qx * ox + q.qz * oz + s.hw)); if (P.length < 3) break;
     }
     if (P.length < 3) { skipped++; continue; }

@@ -1,6 +1,6 @@
 // Dojazdy a budynki (docs/ZADANIA.md, punkt 31, krok 3: budynki do ulic):
 //  1) wiaty i zadaszenia (building=roof / carport: stacje benzynowe, myjnie, zadaszone parkingi) to daszki, nie bryły:
-//     płyta 0,6 m na wysokości ≥ 2,2 m, bez kolizji – da się pod nie wjechać (wcześniej droga wjeżdżała w pełną bryłę),
+//     blok grubości ≥ 1 m na wysokości ≥ 2,4 m, bez kolizji – da się pod nie wjechać (wcześniej droga wjeżdżała w pełną bryłę),
 //  2) ślepa końcówka jezdni wewnątrz budynku (wjazd do garażu, hali, podwórka) przycięta do ściany; bez zmian:
 //     wjazd przez bramę (odcinek bp przy końcu), parkingi wielopoziomowe (building=parking), wiaty.
 import type { TileData, TileRoad } from '../../shared/src/tiles/types';
@@ -11,7 +11,8 @@ const CANOPY = new Set(['roof', 'carport']);
 export function fitDriveways(tiles: Map<string, TileData>): { canopies: number; trimmed: number; removed: number } {
   let canopies = 0, trimmed = 0, removed = 0;
   for (const t of tiles.values()) for (const b of t.b) if (CANOPY.has(b.t) && !b.part) {
-    if (b.h - .6 >= 2.2) b.mh = Math.max(b.mh, b.h - .6); else { b.mh = Math.max(b.mh, 2.2); b.h = Math.max(b.h, b.mh + .6); }
+    // daszek jako blok (grubość ≥ 1 m, nigdy cienka płyta), pod nim ≥ 2,4 m wolnego miejsca
+    if (b.h - 1 >= 2.4) b.mh = Math.max(b.mh, b.h - 1); else { b.mh = Math.max(b.mh, 2.4); b.h = Math.max(b.h, b.mh + 1); }
     canopies++;
   }
   const G = new BldGrid(tiles); // po zmianie wiat: tylko bryły (mh < 0,5)

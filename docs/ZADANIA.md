@@ -160,7 +160,7 @@ Próba 01.12.2026 (wycofana): dokładne ucięcie chodnika na krawędzi przecinaj
 
 Drogi i chodniki powinny być ładnymi, gładkimi, ciągłymi pasami. Dziś miejscami nakładają się na siebie kawałki nawierzchni (kafle) z ostrymi krawędziami i schodkami (przykład: ul. Świętego Antoniego, x -373, z 91). Do zrobienia: jednolita siatka nawierzchni na łączeniach, zaokrąglone zakręty, bez zachodzących na siebie płatów.
 
-## 20. Płoty posesji pod kątami prostymi
+## 20. Płoty posesji pod kątami prostymi (ZROBIONE – 01.12.2026: granice z sąsiadami i z bocznymi ulicami prawie równoległymi do osi działki przyciągnięte do osi; ok. 15% działek celowo nieregularnych; narożniki z kątem prostym 30% → 60%, narożników ogółem 126 tys. → 47 tys.)
 
 Płoty parceli (tools/lib/plots.ts) układają się dziś w przypadkowe wielokąty, przez co działki wyglądają nienaturalnie. Zasada:
 
@@ -244,7 +244,7 @@ Kroki:
    - ścieżki w budynkach (bez bram): 7,5 km;
    - budynki dotknięte przez jezdnię lub chodnik: 2084; budynki z obrysem wchodzącym w wodę: 47.
    Wniosek: woda i drogi są już zgodne; główny konflikt to budynki i chodniki (krok 3: budynki do ulic, chodnik węższy albo przycięty przy fasadzie).
-   - Chodniki przy fasadach (ZROBIONE – 01.12.2026, `tools/lib/sidewalks.ts`): chodnik węższy, gdy fasada stoi bliżej niż 2,5 m od jezdni (304 strony ulic), albo bez chodnika, gdy bliżej niż 1 m (147); chodniki w budynkach 12,1 → 5,1 km, budynki z konfliktem 2084 → 1790. Szerokość zmienna wzdłuż ulicy (ZROBIONE – 01.12.2026, swV): pomiar co 1 m, płynne przejścia; chodniki w budynkach 5,1 → 0,0 km, budynki z konfliktem 1790 → 1244. Dojazdy (ZROBIONE – 01.12.2026, `tools/lib/driveways.ts`): wiaty i zadaszenia (roof / carport, 111) jako daszki, pod które da się wjechać; ślepe końcówki jezdni w budynkach przycięte do ściany (19). Jezdnie w budynkach 17,0 → 14,8 km, ścieżki 7,5 → 5,9 km, budynki z konfliktem 1244 → 1213.
+   - Chodniki przy fasadach (ZROBIONE – 01.12.2026, `tools/lib/sidewalks.ts`): chodnik węższy, gdy fasada stoi bliżej niż 2,5 m od jezdni (304 strony ulic), albo bez chodnika, gdy bliżej niż 1 m (147); chodniki w budynkach 12,1 → 5,1 km, budynki z konfliktem 2084 → 1790. Szerokość zmienna wzdłuż ulicy (ZROBIONE – 01.12.2026, swV): pomiar co 1 m, płynne przejścia; chodniki w budynkach 5,1 → 0,0 km, budynki z konfliktem 1790 → 1244. Dojazdy (ZROBIONE – 01.12.2026, `tools/lib/driveways.ts`): wiaty i zadaszenia (roof / carport, 111) jako daszki – bloki grubości ≥ 1 m (nigdy cienka płyta), pod które da się wjechać; ślepe końcówki jezdni w budynkach przycięte do ściany (19). Jezdnie w budynkach 17,0 → 14,8 km, ścieżki 7,5 → 5,9 km, budynki z konfliktem 1244 → 1213.
    Zostaje: jezdnie przy ścianach (pomiar łapie krawędź jezdni muskającą budynek), przejazdy na wylot przez handel i usługi (drive-through, rampy), 45 budynków z obrysem w wodzie; 29 części budynków typu wiata (building:part) bez zmian.
 2. Zmiana kolejności potoku.
 3. Reguły dopasowania kolejnych warstw.
