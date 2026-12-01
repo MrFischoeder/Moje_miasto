@@ -195,7 +195,7 @@ Restauracja nad Odrą między mostami (okolice x -80, z -547) jest wkopana w ter
 - Więcej budynków i mieszkań, do których da się wejść, i więcej bram wejściowych, żeby miasto wyglądało realniej.
 - Część bram i klatek jest zamknięta.
 
-## 24. Domofony i dialogi
+## 24. Domofony i dialogi (ZROBIONE – 01.12.2026: przy zamkniętych na klucz drzwiach klatki od ulicy lub holu budynku korytarzowego przycisk „📟 Domofon” (B nadal wyważa). E otwiera okienko: wybór numeru mieszkania z tej klatki, potem tekst – „Listonosz, list polecony”, „Kurier, paczka”, „Mamo, to ja!”, „Do sąsiada, nie działa mu domofon”, „Ulotki”. Czy ktoś jest w domu, zależy od pory (w dzień ok. 35%, wieczorem 70%, w nocy 20% – i lokator bywa wściekły); szansa wymówki zależy od tekstu i godziny (listonosz 8–17, kurier 8–21, „mamo” rzadko). Udana wymówka: lokator otwiera drzwi (zamek zostaje, bez poszukiwania); po rozmowie lokal 20 s się nie odzywa. Kod: `shared/src/game/intercom.ts`, `intercomUnits` w `plan.ts`, komenda `intercom`)
 
 - Przy zamkniętej bramie domofon: wybór mieszkania i przycisk.
 - Losowo ktoś jest w domu i odbiera.

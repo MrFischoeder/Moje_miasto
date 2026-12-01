@@ -1,6 +1,8 @@
 // Wejście klienta: łączy grę z HUD, menu, minimapą i sterowaniem dotykowym.
 import { isOpen as isShopOpen, shopKind as shopKindOf } from '@miasto/shared/game/shops';
 import { PICK_R } from '@miasto/shared/game/loot';
+import { INTERCOM_LINES } from '@miasto/shared/game/intercom';
+import { intercomUnits } from '@miasto/shared/interiors/plan';
 import { spawnsOf } from '@miasto/shared/game/spawns';
 import '@fontsource/chakra-petch/400.css';
 import '@fontsource/chakra-petch/600.css';
@@ -98,10 +100,13 @@ const ui: GameUI = {
     // drzwi sklepu w witrynie (punkt 34): zamknięte poza godzinami otwarcia
     const sd = g.mode === 'walk' && !ride ? g.world.nearShopDoor(e.x, e.z, e.y) : null, useShop = !!sd && (!dr || sd.dist < dr.dist);
     const sCode = useShop ? I.doorCode(sd!.id) : 0, sOpen = (sCode & 1) !== 0, sLocked = useShop && !(sCode & 4) && !isShopOpen(shopKindOf(sd!.f.p), g.localHour());
-    const useDoor = !useShop && dr && (dr.dist <= 1 || !box), locked = useShop ? sLocked && !sOpen : !!useDoor && (dr!.code & 2) !== 0 && (dr!.code & 4) === 0;
+    const useDoor = !useShop && dr && (dr.dist <= 1 || !box), locked = useShop ? sLocked && !sOpen : !!useDoor && !dr!.open && (dr!.code & 2) !== 0 && (dr!.code & 4) === 0; // otwarte (np. przez lokatora) – nie „zamknięte”
     let act = '', kick = false;
     if (useShop) { act = sOpen ? 'Zamknij drzwi sklepu' : sLocked ? 'Sklep zamknięty' : (sCode & 4) ? 'Otwórz (wyważone)' : 'Otwórz drzwi sklepu'; kick = locked; }
-    else if (useDoor) { act = locked ? 'Zamknięte' : dr!.open ? 'Zamknij' : (dr!.code & 4) ? 'Otwórz (wyważone)' : 'Otwórz'; kick = locked; }
+    // domofon (punkt 24): zamknięte drzwi wejściowe klatki / holu – dzwonek do mieszkania
+    const icom = useDoor && locked && dr!.d.ext ? intercomUnits(dr!.plan, dr!.d) : null;
+    ($('actBtn') as HTMLElement & { icom?: typeof icom }).icom = icom;
+    if (useDoor) { act = icom ? '📟 Domofon' : locked ? 'Zamknięte' : dr!.open ? 'Zamknij' : (dr!.code & 4) ? 'Otwórz (wyważone)' : 'Otwórz'; kick = locked; }
     else if (box) act = 'Przeszukaj';
     else if (ride || g.session?.me.taxi?.st === 'riding') act = 'Wysiądź';
     else if (g.mode === 'walk' && g.session) for (const q of g.session.entities()) if (q.kind !== 'walker' && Math.hypot(q.x - e.x, q.z - e.z) < 3.5 && Math.abs(q.y - e.y) < 2) { act = g.session.me.taxi?.id === q.id ? 'Wsiądź do taksówki' : q.npc && !q.parked ? 'Przejmij auto' : 'Wsiądź'; break; }
@@ -124,10 +129,10 @@ const ui: GameUI = {
     ($('actBtn') as HTMLElement & { lift?: typeof lift }).lift = lift;
     if (loot) act = `✋ Podnieś: ${loot.n}`;
     const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop; (ab as HTMLElement & { loot?: boolean }).loot = !!loot;
-    ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked ? 'ghost' : '';
+    ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked && !icom ? 'ghost' : '';
     kb.hidden = !kick; kb.innerHTML = 'Wyważ<span class="k">B</span>';
     const cab = g.session?.me.cab, cabHint = cab?.target ? ` · ${cab.st === 'pickup' ? 'klient' : 'cel kursu'}: ${Math.round(Math.hypot(cab.target[0] - e.x, cab.target[1] - e.z))} m` : cab ? ' · czekasz na zlecenie' : '';
-    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor ? ` · E: ${locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '');
+    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor ? ` · E: ${icom ? 'domofon · B: wyważ' : locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '');
     $('loc').textContent = (clock ? clock + ' · ' : '') + (ride ? ride.desc : locText(g.world, g.mode, e)) + hint; info(g);
     // współrzędne do testów: szerokość/długość geograficzna, kratka mapy, układ gry
     const city = g.world.city; $('coords').textContent = `📍 ${fmtLatLon(unprojPoint(city.o, e.x, e.z))} · kratka ${cellName(gridOf(city), e.x, e.z)} · x ${Math.round(e.x)} z ${Math.round(e.z)}`;
@@ -193,11 +198,27 @@ const openLift = () => {
   $('liftUi').hidden = false; game.input.releasePointer(); return true;
 };
 $('liftX').onclick = () => { $('liftUi').hidden = true; };
-game.action = a => { if (a === 'interact' && !$('actBtn').hidden && openLift()) return; const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && ($('actBtn') as HTMLElement & { loot?: boolean }).loot && !$('actBtn').hidden) game.session?.sendCommand({ type: 'pickup' }); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
+// domofon (punkt 24): wybór mieszkania, potem tekstu do lokatora
+type Icom = { idx: number; nr: string; floor: number }[];
+const openIntercom = () => {
+  const L = (ab0() as HTMLElement & { icom?: Icom | null }).icom; if (!L || $('actBtn').hidden) return false;
+  const box = $('icomList'); box.innerHTML = ''; $('icomHead').textContent = '📟 Domofon – wybierz lokal';
+  for (const u of L) {
+    const b = document.createElement('button'); b.className = 'ghost'; b.textContent = u.nr; b.title = u.floor === 0 ? 'parter' : 'piętro ' + u.floor;
+    b.onclick = () => {
+      box.innerHTML = ''; $('icomHead').textContent = `📟 Lokal ${u.nr} – co mówisz?`;
+      INTERCOM_LINES.forEach((l, i) => { const t = document.createElement('button'); t.className = 'ghost line'; t.textContent = '„' + l.text + '”'; t.onclick = () => { $('icomUi').hidden = true; game.session?.sendCommand({ type: 'intercom', unit: u.idx, line: i }); setTimeout(() => ui.slowFrame(game), 250); }; box.append(t); });
+    };
+    box.append(b);
+  }
+  $('icomUi').hidden = false; game.input.releasePointer(); return true;
+};
+$('icomX').onclick = () => { $('icomUi').hidden = true; };
+game.action = a => { if (a === 'interact' && !$('actBtn').hidden && (openLift() || openIntercom())) return; const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && ($('actBtn') as HTMLElement & { loot?: boolean }).loot && !$('actBtn').hidden) game.session?.sendCommand({ type: 'pickup' }); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
 game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB')); game.input.attachJump($('jumpB'));
 
 $('xrayBtn').onclick = () => game.toggleXray();
-$('actBtn').onclick = () => { if (openLift()) return; const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
+$('actBtn').onclick = () => { if (openLift() || openIntercom()) return; const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
 $('kickBtn').onclick = () => { game.action('kick'); setTimeout(() => ui.slowFrame(game), 150); };
 $('walkBtn').onclick = () => game.action('modeWalk');
 $('carBtn').onclick = () => game.action('modeCar');

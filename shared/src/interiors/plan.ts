@@ -303,6 +303,19 @@ export function makePlan(b: TileBuilding, t: TileData, w: PlanWorld): Plan | nul
   return p;
 }
 
+/** Domofon (punkt 24): mieszkania za drzwiami wejściowymi – klatka od ulicy: lokale wchodzące z tej klatki, hol budynku
+ *  korytarzowego: wszystkie lokale; inne drzwi (sklep, dom, klub) – bez domofonu (null). */
+export function intercomUnits(p: Plan, d: DoorDef): { idx: number; nr: string; floor: number }[] | null {
+  if (!d.ext || d.axis !== 'y') return null;
+  const x = (d.a + d.b) / 2, e = p.ext.find(q => Math.abs(q.x - x) < .3); if (!e) return null;
+  const core = p.cores.find(c => c.street && !c.sealed && e.x >= c.r.x0 - .05 && e.x <= c.r.x1 + .05);
+  const lobby = !core && p.lobby && e.x >= p.lobby.x0 - .05 && e.x <= p.lobby.x1 + .05;
+  if (!core && !lobby) return null;
+  const list = p.units.filter(u => !u.ext && (lobby || Math.abs(u.o[0] - core!.r.x0) < .01 || Math.abs(u.o[0] - core!.r.x1) < .01))
+    .map(u => ({ idx: u.idx, nr: u.name.match(/lokal (\d+)/)?.[1] ?? String(u.idx + 1), floor: u.floor0 }));
+  return list.length ? list.sort((a, b) => a.floor - b.floor || Number(a.nr) - Number(b.nr)) : null;
+}
+
 const mapT = (u: Unit, tx: number, ty: number): XZ => [u.o[0] + u.ax[0] * tx + u.ay[0] * ty, u.o[1] + u.ax[1] * tx + u.ay[1] * ty];
 const mapR = (u: Unit, r: Rect): Rect => { const a = mapT(u, r.x0, r.y0), b = mapT(u, r.x1, r.y1); return rect(a[0], a[1], b[0], b[1]); };
 

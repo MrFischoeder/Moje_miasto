@@ -151,6 +151,7 @@ export class Room {
     else if (cmd.type === 'cab') msg = this.sim.command(c.player.id, { type: 'cab', on: !!cmd.on });
     else if (cmd.type === 'taxi') msg = this.sim.command(c.player.id, cmd.cancel ? { type: 'taxi', cancel: true } : { type: 'taxi', x: Number(cmd.x), z: Number(cmd.z) });
     else if (cmd.type === 'teleport' && (this.opt.local || this.opt.dev) && Number.isFinite(cmd.x) && Number.isFinite(cmd.z)) msg = this.sim.command(c.player.id, { type: 'teleport', x: cmd.x, z: cmd.z, ...(Number.isFinite(cmd.y) ? { y: cmd.y } : {}) });
+    else if (cmd.type === 'intercom' && Number.isInteger(cmd.unit) && Number.isInteger(cmd.line)) msg = this.sim.command(c.player.id, { type: 'intercom', unit: cmd.unit, line: cmd.line });
     else if (cmd.type === 'lift' && Number.isInteger(cmd.floor)) msg = this.sim.command(c.player.id, { type: 'lift', floor: cmd.floor });
     else if (cmd.type === 'pickup') msg = this.sim.command(c.player.id, { type: 'pickup' });
     else if (cmd.type === 'drop' && typeof cmd.n === 'string') msg = this.sim.command(c.player.id, { type: 'drop', n: cmd.n.slice(0, 40) });

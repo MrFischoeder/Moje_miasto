@@ -15,6 +15,8 @@ import { CabJobs } from '../game/cabJob';
 import { MarketService } from '../game/marketService';
 import { isOpen, shopKind, SHOP_R } from '../game/shops';
 import { shopAlarm, type Front } from '../game/shopfronts';
+import { INTERCOM_LINES, intercomAnswer } from '../game/intercom';
+import { intercomUnits } from '../interiors/plan';
 import { CAB_OK, CAR_PRICE, DZIUPLA, DZIUPLA_R, REREG_SHARE } from '../game/cars';
 import { DOOR_BROKEN, DOOR_LOCKED, DOOR_OPEN } from '../interiors/interiors';
 import { SIM_DT } from './loop';
@@ -266,6 +268,7 @@ export class Simulation {
     if (c.type === 'mode') this.setMode(p, c.mode, c.v);
     else if (c.type === 'kick') this.kick(p);
     else if (c.type === 'lift') return this.lift(p, c.floor);
+    else if (c.type === 'intercom') return this.intercom(p, c.unit, c.line);
     else if (c.type === 'enter') { if (!this.board(p) && !this.door(p) && !this.search(p)) this.enterNearest(p); }
     else if (c.type === 'goStation') {
       const s = this.world.stations[c.station]; if (!s) return;
@@ -412,6 +415,23 @@ export class Simulation {
     const q = L.at(k), s = this.world.support(q.x, q.z, q.y);
     Object.assign(w, { x: q.x, z: q.z, y: s ? s.h : q.y, reg: s?.r ? s.r.id : -1 }); w.vy = 0; w.jy = 0;
     this.rules?.notify(p, `Winda: ${k === 0 ? 'parter' : 'piętro ' + k}`);
+  }
+
+  /** domofon: lokal -> czas [s], do którego się nie odezwie (po rozmowie) */
+  private calls = new Map<string, number>();
+  /** Domofon (punkt 24): dzwonek z zamkniętych drzwi klatki do mieszkania; przy udanej wymówce lokator otwiera drzwi. */
+  intercom(p: PlayerState, unit: number, line: number): string | undefined {
+    if (p.vehicle != null || p.ride || p.dead) return;
+    const w = this.entity(p.walker), I = this.world.interiors, d = I.nearDoor(w.x, w.z, w.y);
+    if (!d || !d.d.ext) return 'Podejdź do drzwi wejściowych.';
+    const list = intercomUnits(d.plan, d.d), u = list?.find(q => q.idx === unit); if (!u) return 'Nie ma takiego lokalu w tej klatce.';
+    if (d.open || !(d.code & DOOR_LOCKED) || (d.code & DOOR_BROKEN)) return 'Drzwi nie są zamknięte – możesz wejść.';
+    const key = d.d.id + '/' + unit, t = this.tick * SIM_DT, L = INTERCOM_LINES[line] ?? INTERCOM_LINES[0];
+    if ((this.calls.get(key) ?? 0) > t) { this.rules?.notify(p, `Lokal ${u.nr}: cisza (lokator się rozłączył).`); return; }
+    const a = intercomAnswer(this.hourNow(), line, Math.random(), Math.random());
+    if (a.answered) this.calls.set(key, t + 20);
+    this.rules?.notify(p, `📟 Lokal ${u.nr}: „${L.text}” – ${a.answered ? 'lokator: ' : ''}${a.reply}`);
+    if (a.opens) this.setDoorCode(d.d.id, d.code | DOOR_OPEN); // lokator otworzył: drzwi otwarte (zamek zostaje – po zamknięciu znów na klucz)
   }
 
   /** Godzina lokalna w grze (0..24). */

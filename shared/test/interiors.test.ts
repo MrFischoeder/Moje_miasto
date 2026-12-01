@@ -436,3 +436,40 @@ describe('windy i nowe budynki (punkt 23)', () => {
     expect(uses.has('pl-biuro')).toBe(true); expect(uses.has('pl-hotel')).toBe(true);
   });
 });
+
+describe('domofon (punkt 24)', () => {
+  it('pora dnia i wymówka decydują o odpowiedzi', async () => {
+    const { intercomAnswer, answerChance } = await import('../src/game/intercom');
+    expect(answerChance(19)).toBeGreaterThan(answerChance(11)); expect(answerChance(3)).toBeLessThan(answerChance(11));
+    expect(intercomAnswer(12, 0, .99, 0).answered).toBe(false);                 // nikogo w domu
+    expect(intercomAnswer(12, 0, 0, .5).opens).toBe(true);                      // listonosz w dzień
+    expect(intercomAnswer(23, 0, 0, .5).opens).toBe(false);                     // listonosz w nocy – nie
+    expect(intercomAnswer(12, 2, 0, .5).opens).toBe(false);                     // „mamo, to ja” zwykle nie działa
+    expect(intercomAnswer(3, 1, 0, .1).reply).toContain('nocy');                // w nocy lokator wściekły
+  });
+  it('przy zamkniętej klatce: lista mieszkań, dzwonek, lokator otwiera drzwi (bez wyważania)', async () => {
+    const { vi } = await import('vitest');
+    const { intercomUnits } = await import('../src/interiors/plan');
+    const { DOOR_LOCKED, DOOR_OPEN } = await import('../src/interiors/interiors');
+    const w = worldAround('warszawa', -3, 1);
+    const b = [...w.tiles.values()].flatMap(t => t.b).find(q => q.id === 238177212)!, [cx, cz] = center(b.o);
+    const sim = new Simulation(w); sim.enableTraffic(); const p = sim.addPlayer('a'), wk = sim.entity(p.walker);
+    Object.assign(wk, { x: cx, z: cz, y: -99 }); for (let i = 0; i < 5; i++) sim.syncInteriors();
+    const lv = w.interiors.live.get(b.id)!, e = [...w.interiors.liveDoors()].find(q => q.plan === lv.plan && q.d.ext && intercomUnits(q.plan, q.d))!;
+    expect(e).toBeTruthy();
+    const list = intercomUnits(e.plan, e.d)!; expect(list.length).toBeGreaterThan(1);
+    expect(list.every(u => /^\d+$/.test(u.nr))).toBe(true);
+    const m = (e.d.a + e.d.b) / 2, [x, z] = toWorld(lv.plan.frame, m, e.d.at - .5); Object.assign(wk, { x, z, y: e.d.y0, reg: -1 });
+    w.interiors.setDoor(e.d.id, DOOR_LOCKED);
+    const ev = () => sim.rules!.events.splice(0).map(q => q.text);
+    expect(sim.command(p.id, { type: 'intercom', unit: 9999, line: 0 })).toContain('Nie ma');
+    const r = vi.spyOn(Math, 'random');
+    r.mockReturnValue(.99); sim.command(p.id, { type: 'intercom', unit: list[0].idx, line: 0 });
+    expect(ev().some(t => t.includes('Nikt nie odbiera'))).toBe(true); expect(w.interiors.isOpen(e.d.id)).toBe(false);
+    r.mockReturnValue(.01); sim.command(p.id, { type: 'intercom', unit: list[1].idx, line: 0 }); // 12:00, listonosz
+    expect(ev().some(t => t.includes('bzzz'))).toBe(true);
+    expect(w.interiors.doorCode(e.d.id)).toBe(DOOR_LOCKED | DOOR_OPEN); expect(p.wanted ?? 0).toBe(0);
+    r.mockRestore();
+    expect(sim.command(p.id, { type: 'intercom', unit: list[1].idx, line: 0 })).toContain('nie są zamknięte');
+  });
+});

@@ -114,6 +114,8 @@ export type Command =
   /** sklep / lokal (punkt OSM): kupno towaru u ekspedienta */
   | { type: 'shopBuy'; poi: number; item: number }
   | { type: 'alight' }
+  /** domofon (punkt 24): dzwonek do lokalu (idx lokalu w planie) z tekstem line (INTERCOM_LINES) przy zamkniętych drzwiach wejściowych */
+  | { type: 'intercom'; unit: number; line: number }
   /** winda (punkt 23): przejazd na piętro (0 = parter) z drzwi windy, przy których stoi gracz */
   | { type: 'lift'; floor: number }
   /** tylko gra jednoosobowa (testy): przeniesienie pieszego w punkt */

@@ -137,6 +137,11 @@ body.phoneOpen #jumpB{display:none !important}
 /* winda (punkt 23): wybór piętra */
 #liftUi{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;background:rgba(3,14,9,.95);border:1px solid var(--ph);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:stretch;max-height:80vh;min-width:200px}
 #liftUi[hidden]{display:none}
+#icomUi{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;background:rgba(3,14,9,.95);border:1px solid var(--ph);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:80vh;width:min(340px,calc(100vw - 32px))}
+#icomUi[hidden]{display:none}
+#icomUi b{text-align:center;color:var(--ph)}
+#icomList{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;overflow:auto}
+#icomList .line{grid-column:1/-1;text-align:left}
 #liftUi b{text-align:center;color:var(--ph)}
 #liftFloors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto}
 #liftFloors button{min-width:54px}
