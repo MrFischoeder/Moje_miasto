@@ -7,6 +7,7 @@ import type { World } from '@miasto/shared/world/world';
 import { pip } from '@miasto/shared/world/collision';
 import { CELL } from '@miasto/shared/world/grid';
 import { buildFront, isFrontPoi, shopFronts, SHOP_Y0, SHOP_Y1, type Front } from './shopfronts';
+import { doorOffset, SHOP_DOOR_W } from '@miasto/shared/game/shopfronts';
 import { isOpen, shopKind } from '@miasto/shared/game/shops';
 
 const FONT = '"Chakra Petch", sans-serif';
@@ -135,6 +136,7 @@ export class Signs {
         if (c.userData.clerk) c.visible = open && !blk && close; else if (c.userData.room) c.visible = !blk && close; else if (c.userData.box && !glass) c.visible = close;
       });
       this.holes.push({ c: f.c, u: f.u, w: f.w, y0: f.base + SHOP_Y0, y1: f.base + SHOP_Y1, up: 1.5 });
+      { const dc = doorOffset(f); this.holes.push({ c: [f.c[0] + f.u[0] * dc, f.c[1] + f.u[1] * dc], u: f.u, w: SHOP_DOOR_W + .1, y0: f.base - .05, y1: f.base + 2.3 }); } // otwór drzwi do podłogi
       this.fronts.push(f);
     });
     this.list.forEach((s, i) => {

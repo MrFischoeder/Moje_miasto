@@ -135,7 +135,7 @@ Nabrzeża nadal wyglądają źle i są popsute, a rzeki powodują najwięcej bł
 - brzeg wyrównany na całej długości, bez poszarpanych krawędzi, dziur i „babolców”;
 - obiekty nad wodą (budynki, restauracje) stoją na właściwej wysokości (patrz punkt 22).
 
-## 17. Wejście do sklepu przez drzwi w witrynie
+## 17. Wejście do sklepu przez drzwi w witrynie (ZROBIONE – 01.12.2026: drzwi w szybie witryny z ościeżnicą; wnętrze za witryną dostępne tylko przez drzwi – pas szyby nieprzechodni; zakupy u ekspedienta tylko w środku – serwer sprawdza, przycisk zakupu pojawia się dopiero w sklepie; rozmieszczenie witryn wspólne dla klienta i serwera: `shared/src/game/shopfronts.ts`. Uwaga: witryna przesunięta przy kolizji z drzwiami do wnętrza budynku (signs.ts) zostaje wizualnie przesunięta, a strefa wejścia nie – rzadki przypadek)
 
 - W fasadzie każdego sklepu są drzwi, przez które da się wejść do środka.
 - Zakupy u kasjera tylko po wejściu do sklepu, nie sprzed witryny.

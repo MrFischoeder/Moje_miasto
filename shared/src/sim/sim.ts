@@ -368,7 +368,10 @@ export class Simulation {
     const w = this.entity(p.walker); let poi = null;
     for (const t of this.world.tiles.values()) { const q = t.poi.find(o => o.id === poiId); if (q) { poi = q; break; } }
     if (!poi) return 'Nie ma takiego sklepu.';
-    if (Math.hypot(poi.x - w.x, poi.z - w.z) > SHOP_R) return 'Podejdź bliżej do sklepu.';
+    // sklep z witryną: zakupy tylko w środku (wejście drzwiami w witrynie); bez witryny (duże sklepy z wnętrzem): blisko
+    let hasFront = false; for (const fr of this.world.fronts.values()) if (fr.some(f => f.p.id === poiId)) { hasFront = true; break; }
+    if (hasFront) { if (!this.world.shopRooms.containing(w.x, w.z).some(q => q.h === poiId)) return 'Wejdź do sklepu (drzwi w witrynie), żeby zrobić zakupy.'; }
+    else if (Math.hypot(poi.x - w.x, poi.z - w.z) > SHOP_R) return 'Podejdź bliżej do sklepu.';
     const k = shopKind(poi), it = k.items[item], h = this.transit ? this.transit.local().sec / 3600 : 12, cur = this.rules?.money.cur ?? 'zł';
     if (!it) return 'Nie ma takiego towaru.';
     if (!isOpen(k, h)) return `Zamknięte. Otwarte ${k.open}:00–${k.close}:00.`;

@@ -107,7 +107,7 @@ const ui: GameUI = {
     if (sale) act = `Kup auto (${sale.price} ${g.session!.me.cur})`;
     // sklep / lokal przy witrynie (pieszo): ekspedient i towary w telefonie
     let shop: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null = null;
-    if (!act && g.mode === 'walk' && !ride && g.view) { let bd = 7; for (const f of g.view.signs.fronts) { const d = Math.hypot(f.c[0] - e.x, f.c[1] - e.z); if (d < bd) { bd = d; shop = { p: f.p, name: f.text }; } } }
+    if (!act && g.mode === 'walk' && !ride && g.view && g.world) { const ids = g.world.shopRooms.containing(e.x, e.z).map(q => q.h); for (const f of g.view.signs.fronts) if (ids.includes(f.p.id)) { shop = { p: f.p, name: f.text }; break; } } // zakupy tylko w środku sklepu
     if (shop) act = `🛒 ${shop.name}`;
     const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop;
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked ? 'ghost' : '';

@@ -1,6 +1,7 @@
 // Świat statyczny miasta: metro (zawsze całe) i kafelki z OSM (doładowywane wokół graczy).
 // Powstaje deterministycznie z danych miasta i plików kafelków, więc serwer i każdy klient
 // mają identyczny świat bez przesyłania go przez sieć.
+import { shopFronts, shopZones, type Front } from '../game/shopfronts';
 import { CITIES, type CityData, type CityKey } from '../data/cities';
 import { makeProj, normName, type Proj } from '../data/projection';
 import type { Tags } from '../osm/features';
@@ -36,6 +37,10 @@ export class World implements Surface {
   readonly buildings = new PolyIndex();
   /** woda (nie da się po niej chodzić ani jeździć) */
   readonly water = new PolyIndex();
+  /** sklepy z witryną (shared/src/game/shopfronts.ts): wnętrze za szybą i przejście przez drzwi; wartość = id punktu sklepu */
+  readonly shopRooms = new PolyIndex(); readonly shopDoors = new PolyIndex();
+  /** witryny w kaflach (te same dla rysowania u klienta i fizyki) */
+  readonly fronts = new Map<string, Front[]>();
   /** pomosty: jezdnie mostów nad wodą */
   readonly decks = new PolyIndex();
   readonly regions = new RegionIndex();
@@ -91,6 +96,7 @@ export class World implements Surface {
     if (t.dem && this.terrain) this.terrain.addFine(t.dem); // dokładny teren przed budynkami i mostami
     for (const a of t.a) if (a.k === 'water') this.water.add(toXZ(a.o), 0, a.i?.map(toXZ), k); // woda przed budynkami (podstawa bez punktów nad wodą)
     for (const b of t.b) if (b.mh < 2) { const o = toXZ(b.o); this.buildings.add(o, this.baseOf(o) + b.h, b.i?.map(toXZ), k); }
+    { const fr = shopFronts(t, this); this.fronts.set(k, fr); for (const f of fr) { const zn = shopZones(f); this.shopRooms.add(zn.room, f.p.id, undefined, k); this.shopDoors.add(zn.door, f.p.id, undefined, k); } }
     const deck = (pts: XZ[], hw: number, bw: number[] | undefined) => {
       let arc = 0;
       for (let i = 0; i < pts.length - 1; i++) {
@@ -122,7 +128,7 @@ export class World implements Surface {
     if (!this.tiles.delete(k)) return; this.activity.changed(k);
     this.deckVersion++;
     this.terrain?.removeFine(k);
-    this.buildings.removeTile(k); this.water.removeTile(k); this.decks.removeTile(k); this.interiors.removeTile(k);
+    this.buildings.removeTile(k); this.water.removeTile(k); this.shopRooms.removeTile(k); this.shopDoors.removeTile(k); this.fronts.delete(k); this.decks.removeTile(k); this.interiors.removeTile(k);
   }
 
   // ---------- zapytania fizyki ----------
@@ -161,7 +167,7 @@ export class World implements Surface {
   /** Punkt w obrysie budynku (bez wody). */
   inBuilding(x: number, z: number): boolean { return this.buildings.hit(x, z); }
   blocked(x: number, z: number, y?: number): boolean {
-    if (this.buildings.hit(x, z) && !this.inPassage(x, z)) return true;
+    if (this.buildings.hit(x, z) && !this.inPassage(x, z) && !this.shopRooms.hit(x, z) && !this.shopDoors.hit(x, z)) return true; // wnętrze sklepu za witryną: wejście tylko drzwiami
     if (this.fences.size && this.onFence(x, z) && (y == null || y < this.ground(x, z) + 1.4)) return true;
     if (!this.water.hit(x, z)) return false;
     // nad wodą tylko pomost w zasięgu kroku (nie wyżej niż 1,2 m, nie niżej niż 3 m): inaczej ruch zablokowany, bez schodzenia na dno rzeki pod mostem
@@ -178,6 +184,7 @@ export class World implements Surface {
   /** Podłoże dla pieszego (region podziemny albo powierzchnia). */
   support(x: number, z: number, y: number): Support | null {
     if (this.inPassage(x, z)) { const g = this.surfaceAt(x, z, y); if (Math.abs(y - g) < 1.2) return { h: g, r: null }; } // brama: po gruncie
+    if (this.shopRooms.hit(x, z) || this.shopDoors.hit(x, z)) { const g = this.surfaceAt(x, z, y); if (Math.abs(y - g) < 1.2) return { h: g, r: null }; } // sklep za witryną: po podłodze (grunt)
     const s = this.regions.support(x, z, y, this);
     if (s && s.r && s.r.info.b != null && this.interiors.blocked(x, z, s.h)) return null; // mebel
     return s;

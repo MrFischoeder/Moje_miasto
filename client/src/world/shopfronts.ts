@@ -8,66 +8,19 @@ import type { TileData, TilePoi } from '@miasto/shared/tiles/types';
 import type { World } from '@miasto/shared/world/world';
 import { pip } from '@miasto/shared/world/collision';
 import { insideFlat, MODELS } from './tiles/models/index';
+import { doorOffset, FOOD, SHOP_DOOR_W, SHOP_Y0, SHOP_Y1, shopFronts as sharedFronts, type Front } from '@miasto/shared/game/shopfronts';
 
 type XZ = [number, number]; type RGB = [number, number, number];
 const FONT = '"Chakra Petch", sans-serif';
-const FOOD = new Set(['cafe', 'bar', 'pub', 'restaurant', 'fast_food', 'ice_cream', 'biergarten', 'food_court']);
-const SHOP_AMEN = new Set(['pharmacy', 'bank', 'post_office', 'bureau_de_change']);
-/** wysokość dolnej i górnej krawędzi witryny nad podstawą budynku [m] */
-export const SHOP_Y0 = .45, SHOP_Y1 = 3.05;
-
-/** Witryna: środek na licu ściany, kierunek wzdłuż ściany, normalna na zewnątrz, szerokość, poziom podstawy. */
-export interface Front { p: TilePoi; c: XZ; u: XZ; n: XZ; w: number; base: number; food: boolean; text: string; /** ściana: początek, długość, położenie środka witryny */ a: XZ; L: number; t: number }
-
-export const isFrontPoi = (p: TilePoi) => p.b != null && (p.c === 'shop' || (p.c === 'amenity' && (FOOD.has(p.t) || SHOP_AMEN.has(p.t))));
-
-/** Witryny w kaflu: ściana od ulicy najbliżej punktu, bez ścian wspólnych z sąsiednim budynkiem. */
+export { SHOP_Y0, SHOP_Y1, isFrontPoi, type Front } from '@miasto/shared/game/shopfronts';
+/** Witryny w kaflu (wspólne z serwerem), bez budynków zastąpionych własnym modelem (landmarki). */
 export function shopFronts(t: TileData, world: World | null): Front[] {
-  const out: Front[] = [], used = new Map<string, [number, number][]>();
-  // budynki zastąpione własnym modelem (landmarki): bez witryn (stałyby przed modelem)
   const models = (MODELS[t.city] ?? []).filter(m => !m.model.startsWith('most'));
   const inModel = (o: number[]) => models.some(m => { let x = 0, z = 0; for (let i = 0; i < o.length; i += 2) { x += o[i]; z += o[i + 1]; } return insideFlat(m.ring, x / (o.length / 2), z / (o.length / 2)); });
-  const roads = t.r.filter(r => !r.tu && !r.br && r.k !== 'steps');
-  const nearRoad = (x: number, z: number, R: number) => roads.some(r => { for (let i = 0; i + 3 < r.p.length; i += 2) { const ax = r.p[i], az = r.p[i + 1], dx = r.p[i + 2] - ax, dz = r.p[i + 3] - az, L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < R + r.w / 2) return true; } return false; });
-  for (const p of t.poi) {
-    if (!isFrontPoi(p)) continue;
-    const b = t.b.find(q => q.id === p.b && !q.part && q.mh < .5); if (!b || b.wd || inModel(b.o)) continue;
-    const ring: XZ[] = []; for (let i = 0; i < b.o.length; i += 2) ring.push([b.o[i], b.o[i + 1]]);
-    const cands: { s: number; i: number; L: number; u: XZ; n: XZ; t: number }[] = [];
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i], c = ring[(i + 1) % ring.length], ex = c[0] - a[0], ez = c[1] - a[1], L = Math.hypot(ex, ez); if (L < 4.5) continue;
-      const u: XZ = [ex / L, ez / L]; let n: XZ = [-u[1], u[0]]; const mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2;
-      if (pip(ring, mx + n[0] * .5, mz + n[1] * .5)) n = [-n[0], -n[1]];
-      if (world && world.buildings.hit(mx + n[0] * 1.2, mz + n[1] * 1.2)) continue; // ściana przylega do sąsiada
-      const tt = Math.max(0, Math.min(L, (p.x - a[0]) * u[0] + (p.z - a[1]) * u[1])), d = Math.hypot(a[0] + u[0] * tt - p.x, a[1] + u[1] * tt - p.z);
-      const s = d + (nearRoad(mx + n[0] * 6, mz + n[1] * 6, 12) ? 0 : 40);
-      cands.push({ s, i, L, u, n, t: tt });
-    }
-    cands.sort((x, y) => x.s - y.s);
-    // kolejne ściany (od najlepszej): pierwsza, na której witryna mieści się w całości
-    for (const best of cands) {
-    const W = Math.min(5.5, best.L - 1.6); if (W < 2.4) continue;
-    // miejsce na ścianie: blisko punktu, bez nakładania na inne witryny tej ściany
-    const key = b.id + ':' + best.i, taken = used.get(key) ?? [];
-    let tc = Math.max(W / 2 + .8, Math.min(best.L - W / 2 - .8, best.t)), ok = false;
-    // witryna w całości na wolnej ścianie: przed nią (0,5 i 1,5 m) bez innych budynków na całej szerokości,
-    // a wnętrze za szybą (3,6 m w głąb) w obrysie własnego budynku – bez wchodzenia w sąsiednie bryły
-    const A0 = ring[best.i], fits = (c2: number) => {
-      for (const k of [-.5, -.25, 0, .25, .5]) {
-        const x = A0[0] + best.u[0] * (c2 + k * W), z = A0[1] + best.u[1] * (c2 + k * W);
-        if (world && (world.buildings.hit(x + best.n[0] * .5, z + best.n[1] * .5) || world.buildings.hit(x + best.n[0] * 1.5, z + best.n[1] * 1.5))) return false;
-        if (!pip(ring, x - best.n[0] * 3.6, z - best.n[1] * 3.6)) return false;
-      }
-      return true;
-    };
-    for (const off of [0, W + .8, -(W + .8), 2 * (W + .8), -2 * (W + .8), 3 * (W + .8), -3 * (W + .8)]) { const c2 = tc + off; if (c2 < W / 2 + .8 || c2 > best.L - W / 2 - .8) continue; if (taken.every(([a0, a1]) => c2 + W / 2 + .5 < a0 || c2 - W / 2 - .5 > a1) && fits(c2)) { tc = c2; ok = true; break; } }
-    if (!ok) continue; taken.push([tc - W / 2, tc + W / 2]); used.set(key, taken);
-    const a = ring[best.i], c: XZ = [a[0] + best.u[0] * tc, a[1] + best.u[1] * tc];
-    out.push({ p, c, u: best.u, n: best.n, w: W, base: world ? world.baseOf(ring) : 0, food: FOOD.has(p.t), text: signText(p), a, L: best.L, t: tc });
-    break;
-    }
-  }
-  return out;
+  // te same witryny co w fizyce świata (wnętrze, drzwi); landmarki z własnym modelem bez witryn
+  const wf = world?.fronts.get(`${t.x}_${t.y}`);
+  if (!wf) return sharedFronts(t, world, inModel);
+  return wf.filter(f => { const b = t.b.find(q => q.id === f.p.b); return !b || !inModel(b.o); });
 }
 
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -121,7 +74,7 @@ export function buildFront(f: Front): THREE.Object3D {
   }
   // ekspedient za ladą (sklep) albo za barem (lokal), przodem do witryny – widoczny w godzinach otwarcia (signs.ts)
   const CP: number[] = [], CC: number[] = [];
-  { const P0 = P.length, C0 = C.length, cx = f.food ? 0 : w - .95, cz = f.food ? -D + 1.15 : -1.95, shirt: RGB = f.food ? [.12, .12, .14] : [.85, .25, .2], skin: RGB = [.9, .74, .6];
+  { const P0 = P.length, C0 = C.length, cx = f.food ? 0 : -w + .95, cz = f.food ? -D + 1.15 : -1.95, shirt: RGB = f.food ? [.12, .12, .14] : [.85, .25, .2], skin: RGB = [.9, .74, .6];
     box(cx - .2, cx - .04, 0, .85, cz - .1, cz + .1, [.2, .22, .3]); box(cx + .04, cx + .2, 0, .85, cz - .1, cz + .1, [.2, .22, .3]);
     box(cx - .26, cx + .26, .85, 1.45, cz - .14, cz + .14, shirt); box(cx - .12, cx + .12, 1.45, 1.72, cz - .12, cz + .12, skin);
     box(cx - .14, cx + .14, 1.68, 1.78, cz - .13, cz + .13, [.25, .16, .1]);
@@ -132,12 +85,17 @@ export function buildFront(f: Front): THREE.Object3D {
   const clerk = mk(CP, CC, new THREE.MeshBasicMaterial({ vertexColors: true })); clerk.userData.clerk = true; clerk.userData.box = true; grp.add(clerk);
   const room = mk(P, C, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); room.userData.room = true; grp.add(room);
   // szyba (lekko niebieska, półprzezroczysta) i rama witryny
-  quad([[-w, y0, -.04], [w, y0, -.04], [w, y1, -.04], [-w, y1, -.04]], [.62, .78, .88], true);
+  // drzwi wejściowe w witrynie (shared/src/game/shopfronts.ts: doorOffset, SHOP_DOOR_W): szyba bez tego pasa, nad drzwiami nadświetle
+  const dc = doorOffset(f), d0 = dc - SHOP_DOOR_W / 2, d1 = dc + SHOP_DOOR_W / 2, DH = 2.25, gc: RGB = [.62, .78, .88];
+  quad([[-w, y0, -.04], [d0, y0, -.04], [d0, y1, -.04], [-w, y1, -.04]], gc, true);
+  quad([[d1, y0, -.04], [w, y0, -.04], [w, y1, -.04], [d1, y1, -.04]], gc, true);
+  quad([[d0, DH, -.04], [d1, DH, -.04], [d1, y1, -.04], [d0, y1, -.04]], gc, true);
   const glass = mk(G, GC, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide })); glass.userData.box = true; grp.add(glass);
   const F: number[] = [], FC: number[] = [], frame: RGB = f.food ? [.2, .14, .1] : [.18, .19, .21];
   const fb = (x0: number, x1: number, a0: number, a1: number) => { for (const i of [0, 1, 2, 0, 2, 3]) { const q = [[x0, a0, .03], [x1, a0, .03], [x1, a1, .03], [x0, a1, .03]][i]; F.push(...q); FC.push(...frame); } };
-  fb(-w - .12, w + .12, y0 - .12, y0); fb(-w - .12, w + .12, y1, y1 + .1); fb(-w - .12, -w, y0, y1); fb(w, w + .12, y0, y1);
-  for (let x = -w + 1.8; x < w - .4; x += 1.8) fb(x - .04, x + .04, y0, y1); // szprosy
+  fb(-w - .12, d0 - .1, y0 - .12, y0); fb(d1 + .1, w + .12, y0 - .12, y0); fb(-w - .12, w + .12, y1, y1 + .1); fb(-w - .12, -w, y0, y1); fb(w, w + .12, y0, y1);
+  fb(d0 - .1, d0, 0, y1); fb(d1, d1 + .1, 0, y1); fb(d0, d1, DH - .08, DH); // ościeżnica drzwi i nadproże
+  for (let x = -w + 1.8; x < d0 - .4; x += 1.8) fb(x - .04, x + .04, y0, y1); // szprosy
   const fr = mk(F, FC, new THREE.MeshBasicMaterial({ vertexColors: true })); fr.userData.box = true; grp.add(fr);
   // szyld nad witryną
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 160; const x = cv.getContext('2d')!;
