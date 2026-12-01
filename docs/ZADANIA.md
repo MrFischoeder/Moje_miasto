@@ -265,7 +265,7 @@ Kroki:
 2. Zmiana kolejności potoku.
 3. Reguły dopasowania kolejnych warstw.
 
-## 32. Woda pod mostami (przerwy w obrysie rzeki)
+## 32. Woda pod mostami (przerwy w obrysie rzeki) (ZROBIONE – 01.12.2026: tools/lib/waterBanks.ts – przyczyną były wąskie pasy lądu między dwoma obrysami wody z OSM (np. ok. 3 m ukośnie przez Odrę pod mostem przy Galla Anonima): woda kafla jako raster 1 m, ląd do ok. 6 m szerokości z wodą po obu stronach (bez budynków) wypełniany pasami wody z zakładką 0,75 m – tafla, obniżone dno, bez brzegów na styku z wodą; w mieście 18 429 m²)
 
 Zgłoszone 01.12.2026 (ul. Galla Anonima, x ok. 1890, z ok. −2314): pod mostem z wody wystaje ukośny pas terenu. Prawdopodobna przyczyna: w OSM obrys rzeki ma pod mostem przerwę, a model terenu (LiDAR) w tym miejscu ma wysokość pomostu; potok obniża teren tylko do 1,5 m pod pomost, więc zostaje ponad taflą.
 
