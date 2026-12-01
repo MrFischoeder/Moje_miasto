@@ -70,7 +70,7 @@ Jeśli na parterze kamienicy jest sklep, a wejście do klatki jest obok lub z dr
 
 Przejścia dla pieszych często generują się wzdłuż drogi zamiast w poprzek, co wygląda absurdalnie. Zebra ma zawsze przecinać jezdnię prostopadle do jej osi.
 
-## 7. Przepisy ruchu drogowego
+## 7. Przepisy ruchu drogowego (ZROBIONE – 01.12.2026: `shared/src/game/trafficRules.ts` – limit wg klasy drogi (100/80/60/50/30/20/15 km/h) widoczny na prędkościomierzu w aucie; fotoradary na co piątym odcinku dróg głównych (mandat 100 zł + 100 zł za każde 10 km/h, do 1500 zł), poza nimi ostrzeżenie; kamery na co drugim skrzyżowaniu ze światłami (mandat 500 zł za przejazd linii zatrzymania na czerwonym); w kradzionym aucie zamiast mandatu gwiazdka; auta NPC już wcześniej jeździły z prędkością drogi i stawały na czerwonym)
 
 - ograniczenia prędkości;
 - zatrzymywanie się na czerwonym świetle (i kara za przejazd na czerwonym);

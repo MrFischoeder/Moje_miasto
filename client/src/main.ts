@@ -135,6 +135,10 @@ const ui: GameUI = {
     const s = g.session, me = s?.player(), others = [];
     if (s && me) for (const p of s.players.values()) if (p.id !== me.id) { const e = s.entity(p.vehicle ?? p.walker); if (e) others.push({ x: e.x, z: e.z, color: p.color }); }
     const cabT = g.session?.me.cab?.target; if (cabT) others.push({ x: cabT[0], z: cabT[1], color: '#ffcc00' }); // praca kierowcy: klient / cel kursu
+    // prędkościomierz i ograniczenie prędkości (jazda autem)
+    { const sp = $('speedo'), veh = me && me.vehicle != null ? s?.entity(me.vehicle) : null, lim = s?.me.lim ?? 0;
+      sp.hidden = !(veh && veh.kind === 'car' && !me!.passenger);
+      if (!sp.hidden) { const kmh = Math.round(Math.abs(veh!.speed) * 3.6); $('spdV').textContent = String(kmh); $('spdL').textContent = lim ? String(lim) : '–'; sp.classList.toggle('over', !!lim && kmh > lim + 5); } }
     // nawigacja: aktualizacja trasy, strzałka i odległość na ekranie
     const yawV = g.mode === 'walk' ? g.viewYaw : P.yaw, nav = g.nav; nav.update(w, P.x, P.z, g.mode === 'car', 1 / 60);
     if (nav.arrived) { toastNav(`Jesteś u celu: ${nav.arrived.label}`); nav.arrived = null; }

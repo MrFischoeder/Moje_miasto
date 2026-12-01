@@ -1,5 +1,6 @@
 // Symulacja gry: stały krok, byty, gracze, polecenia. Bez three.js i DOM,
 // więc ten sam kod działa w przeglądarce i na serwerze Node.js.
+import { TrafficRules } from '../game/trafficRules';
 import { BACKPACK, invCount, LootService } from '../game/loot';
 import { spawnsOf } from '../game/spawns';
 import { VEH } from './vehicles';
@@ -54,6 +55,8 @@ export class Simulation {
   taxi: TaxiService | null = null;
   /** przedmioty w mieście do podniesienia (shared/src/game/loot.ts) */
   readonly loot: LootService;
+  /** przepisy ruchu dla gracza: limity, fotoradary, kamery na czerwonym (shared/src/game/trafficRules.ts) */
+  trafficRules: TrafficRules | null = null;
   /** praca gracza jako kierowca taksówki */
   cab: CabJobs | null = null;
   /** giełda samochodowa: auta i sprzedający na miejscach ogłoszeń */
@@ -121,6 +124,12 @@ export class Simulation {
     this.peds?.step(SIM_DT, hour, pts);
     this.taxi?.step(SIM_DT);
     this.cab?.step(SIM_DT);
+    if (!this.trafficRules) this.trafficRules = new TrafficRules({
+      graph: () => this.traffic?.graph ?? null, light: (n, hd, tt) => this.traffic!.light(n, hd, tt),
+      fine: (p, amount, text) => { const cur = this.rules?.money.cur ?? 'zł', paid = Math.min(p.money, amount); p.money = Math.round((p.money - paid) * 100) / 100; this.rules?.notify(p, `${text} ${amount} ${cur}${paid < amount ? ` (pobrano ${paid.toFixed(0)} ${cur})` : ''}.`); },
+      crime: (p, n, text) => this.rules?.crime(p, n, text), notify: (p, text) => this.rules?.notify(p, text),
+    });
+    { const drivers: { p: PlayerState; car: Entity }[] = []; for (const p of this.players.values()) if (p.vehicle != null && !p.passenger) { const car = this.entities.get(p.vehicle); if (car && car.kind === 'car') drivers.push({ p, car }); } this.trafficRules.step(SIM_DT, t, drivers); }
     if (this.market && this.tick % 15 === 0) this.market.step(pts);
     this.rules?.step(SIM_DT, t);
   }

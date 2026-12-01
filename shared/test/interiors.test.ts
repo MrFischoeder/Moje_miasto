@@ -295,3 +295,31 @@ describe('skok, przedmioty i plecak', () => {
     expect(sim.command(p.id, { type: 'drop', n: 'Klucze' })).toContain('Wyrzucono'); expect(p.inv.Klucze).toBe(BACKPACK - 1);
   });
 });
+
+describe('przepisy ruchu', () => {
+  it('fotoradar: mandat za wyraźne przekroczenie; czerwone przy kamerze: mandat, kradzione auto: gwiazdka', async () => {
+    const { TrafficRules, limitKmh } = await import('../src/game/trafficRules');
+    const w = worldAround('warszawa', -3, 1), sim = new Simulation(w); sim.enableTraffic(); sim.stepTraffic(0, 12);
+    const G = sim.traffic!.graph, p = sim.addPlayer('a'); p.money = 5000;
+    const fines: number[] = [], crimes: string[] = []; let red = 2;
+    const R = new TrafficRules({ graph: () => G, light: () => red, fine: (_p, a) => { fines.push(a); }, crime: (_p, _n, t) => { crimes.push(t); }, notify: () => {} });
+    const hashOk = (e: import('../src/traffic/graph').Edge) => { let h = (e.from * 31 + e.to) | 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); return ((h ^ (h >>> 16)) >>> 0) % 5 === 0; };
+    const cam = G.edges.find(e => ['primary', 'secondary', 'tertiary'].includes(e.cls) && e.len > 80 && hashOk(e) && !e.sig);
+    expect(cam).toBeTruthy();
+    const q = { x: 0, z: 0, yaw: 0 }; G.pose(cam!, 20, 0, q);
+    const car = { ...sim.entity(p.walker), kind: 'car' as const, x: q.x, z: q.z, yaw: q.yaw, speed: (limitKmh(cam!) * 1.6) / 3.6, legal: p.id };
+    for (let i = 0; i < 60; i++) R.step(1 / 30, 0, [{ p, car }]);
+    expect(R.limit(p.id)).toBe(limitKmh(cam!)); expect(fines.length).toBe(1);
+    // czerwone: przejazd przez linię zatrzymania na krawędzi ze światłami, kamera na węźle
+    const nodeHash = (n: number) => { let h = n | 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); return ((h ^ (h >>> 16)) >>> 0) % 2 === 0; };
+    const sig = G.edges.find(e => e.sig && e.len > 30 && nodeHash(e.to));
+    if (sig) {
+      for (const legal of [p.id, undefined]) {
+        const R2 = new TrafficRules({ graph: () => G, light: () => red, fine: (_p, a) => { fines.push(a); }, crime: (_p, _n, t) => { crimes.push(t); }, notify: () => {} });
+        const f0 = fines.length, c0 = crimes.length;
+        for (const s of [sig.len - 6, sig.len - 1.5]) { G.pose(sig, s, 0, q); const c2 = { ...car, x: q.x, z: q.z, yaw: q.yaw, speed: 8, legal }; R2.step(1 / 30, 0, [{ p, car: c2 }]); }
+        if (legal) expect(fines.length).toBe(f0 + 1); else expect(crimes.length).toBe(c0 + 1);
+      }
+    }
+  });
+});
