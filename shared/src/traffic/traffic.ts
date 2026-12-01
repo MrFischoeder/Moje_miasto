@@ -7,6 +7,7 @@ import { TILE_SIZE, tileKey } from '../tiles/types';
 import type { Entity } from '../sim/types';
 import type { World } from '../world/world';
 import { LANE_W, RoadGraph, type Edge } from './graph';
+import { carBody, impact, massOf, overlap, type Body } from '../sim/collide';
 
 export interface TrafficHost {
   readonly world: World;
@@ -16,7 +17,13 @@ export interface TrafficHost {
   obstacles(): Entity[];
   /** pieszy NPC w promieniu r od punktu wsiada do auta (znika); false, gdy nikogo nie ma */
   boardPed?(x: number, z: number, r: number): boolean;
+  /** pojazdy komunikacji miejskiej w pobliżu (tramwaje, autobusy): przeszkody dla kierowców NPC */
+  bodies?(): Body[];
+  /** auto NPC uderzyło w pojazd gracza (siła uderzenia [m/s], kierunek pchnięcia) */
+  bumped?(e: Entity, dv: number, px: number, pz: number): void;
 }
+/** Auto rozbite (wyłączone z ruchu): sunie po zderzeniu, potem stoi; zabierane po czasie. */
+interface Wreck { e: Entity; vx: number; vz: number; spin: number; t: number }
 
 /** Auto zaparkowane przy krawężniku (krawędź grafu, odległość) albo na parkingu (bez krawędzi). */
 interface Parked { e: Entity; edge: Edge | null; s: number; slot: string | null }
@@ -27,7 +34,12 @@ export const PARKED_SHARE = .4;
 /** Udział limitu aut wg ożywienia miejsca (shared/src/world/activity.ts): pustkowie 20%, centrum 100%. */
 export const carShare = (A: number) => Math.min(1, .2 + .8 * Math.pow(Math.max(0, A), .8));
 
-interface Car { e: Entity; edge: Edge; lane: number; s: number; v: number; v0: number; next: Edge | null }
+interface Car {
+  e: Entity; edge: Edge; lane: number; s: number; v: number; v0: number; next: Edge | null;
+  /** czas reakcji kierowcy [s]; przeszkody na drodze: id -> od kiedy widoczna [s]; postój po stłuczce [s];
+   *  czekanie na auto z boku [s] i czas, przez który kierowca rusza mimo niego (wyjście z wzajemnego czekania) */
+  react: number; seen: Map<number, number>; stall: number; wait: number; go: number;
+}
 
 /** Natężenie ruchu wg godziny (0..1): szczyty 7–9 i 15–18, noc ~10%. */
 export const DENSITY = [.12, .08, .06, .06, .08, .2, .5, .9, 1, .8, .65, .6, .62, .65, .7, .85, 1, .95, .8, .6, .45, .35, .25, .18];
@@ -47,6 +59,11 @@ export class Traffic {
   private lots = new Map<string, { k: string; x: number; z: number; yaw: number }[]>(); // kafel -> miejsca na parkingach
   private byEdge = new Map<number, Car[]>();
   private tileCount = -1; private tick = 0;
+  /** auta rozbite w zderzeniach (sunące i stojące) */
+  readonly wrecks = new Map<number, Wreck>();
+  /** liczba zderzeń aut NPC (pomiar, testy) */
+  crashes = 0;
+  private time = 0;
   private R = rng('ruch');
   private side: number;
   /** najwięcej aut wokół gracza w szczycie (ustawienie gry); natężenie wg godziny mnoży ten limit */
@@ -77,6 +94,7 @@ export class Traffic {
       const q = c.e; if (!players.some(p => Math.hypot(p.x - q.x, p.z - q.z) < DESPAWN_R)) this.remove(c);
     }
     for (const c of [...this.parked.values()]) { const q = c.e; if (!players.some(p => Math.hypot(p.x - q.x, p.z - q.z) < DESPAWN_R)) this.removeParked(c); }
+    this.time += dt; this.stepWrecks(dt, players);
     // pojawianie się (najwyżej kilka na krok). Limit wg ożywienia miejsca: centrum pełne, odludzie ok. 20%;
     // część limitu to auta zaparkowane, reszta jedzie (wg natężenia o tej godzinie)
     for (const p of players) {
@@ -98,11 +116,18 @@ export class Traffic {
     }
     // ruch (IDM)
     this.index();
-    // siatka przeszkód (gracze, ich pojazdy, piesi) – auta sprawdzają tylko komórki przed sobą
-    const grid = new Map<string, Entity[]>(), G = 20, q = { x: 0, z: 0, yaw: 0 };
-    for (const o of this.host.obstacles()) { const k = Math.floor(o.x / G) + ',' + Math.floor(o.z / G); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(o); }
+    // siatka przeszkód (gracze, ich pojazdy, piesi, auta rozbite, komunikacja miejska) – auta sprawdzają tylko komórki przed sobą
+    const grid = new Map<string, Obs[]>(), G = 20, q = { x: 0, z: 0, yaw: 0 };
+    const put = (o: Obs) => { const k = Math.floor(o.x / G) + ',' + Math.floor(o.z / G); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(o); };
+    for (const o of this.host.obstacles()) put({ id: o.id, x: o.x, z: o.z, y: o.y, ped: o.kind === 'walker', half: o.kind === 'walker' ? .4 : vspec(o).len / 2, yaw: o.yaw, v: o.speed ?? 0, tr: false });
+    for (const w of this.wrecks.values()) put({ id: w.e.id, x: w.e.x, z: w.e.z, y: w.e.y, ped: false, half: vspec(w.e).len / 2, yaw: w.e.yaw, v: 0, tr: false });
+    for (const b of this.host.bodies?.() ?? []) put({ id: b.id, x: b.x, z: b.z, y: b.y, ped: false, half: b.hl, yaw: b.yaw, v: Math.hypot(b.vx, b.vz) * Math.sign(-Math.sin(b.yaw) * b.vx - Math.cos(b.yaw) * b.vz || 1), tr: true });
+    // auta NPC w siatce (auta z boku na skrzyżowaniach)
+    const cg = new Map<string, Car[]>();
+    for (const c of this.cars.values()) { const k = Math.floor(c.e.x / G) + ',' + Math.floor(c.e.z / G); let l = cg.get(k); if (!l) cg.set(k, l = []); l.push(c); }
     for (const c of this.cars.values()) {
-      let gap = Infinity, vl = c.v;
+      let gap = Infinity, vl = c.v, v0 = c.v0;
+      c.stall = Math.max(0, c.stall - dt); c.go = Math.max(0, c.go - dt);
       const ahead = this.leader(c); if (ahead) { gap = ahead.gap; vl = ahead.v; }
       // czerwone / żółte: linia zatrzymania na końcu krawędzi
       if (c.edge.sig) {
@@ -110,17 +135,53 @@ export class Traffic {
         const canStop = dStop > c.v * c.v / (2 * 4); // zdąży zahamować
         if ((L === 2 || (L === 1 && canStop)) && dStop > -1 && dStop < gap) { gap = Math.max(.1, dStop); vl = 0; }
       }
-      // gracze, ich pojazdy i piesi przed autem
-      const fx = -Math.sin(c.e.yaw), fz = -Math.cos(c.e.yaw);
+      // ostrożność przed skrzyżowaniem: wolniej przed skrętem i na skrzyżowaniu bez świateł
+      const toEnd = c.edge.len - c.s;
+      if (toEnd < 35 && c.next) {
+        const p0 = c.next.pts, turn = Math.abs(angDiff(Math.atan2(p0[1][0] - p0[0][0], p0[1][1] - p0[0][1]), c.edge.endHeading));
+        const junction = (this.graph.out.get(c.edge.to)?.length ?? 0) >= 3;
+        if (turn > .6) v0 = Math.min(v0, 5 + toEnd * .3);
+        else if (junction && !c.edge.sig) v0 = Math.min(v0, 8 + toEnd * .35);
+      }
+      // przeszkody przed autem: piesi i pojazdy graczy (z czasem reakcji kierowcy), komunikacja miejska, auta rozbite
+      const fx = -Math.sin(c.e.yaw), fz = -Math.cos(c.e.yaw), look = Math.max(25, c.v * 3.2);
+      const now = this.time; let pedNear = false;
       if (grid.size) for (const d of [0, 20, 40]) {
+        if (d > look + 20) break;
         const cx = Math.floor((c.e.x + fx * d) / G), cz = Math.floor((c.e.z + fz * d) / G);
         for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const o of grid.get(i + ',' + j) || []) {
+          if (Math.abs(o.y - c.e.y) > 3) continue;
           const dx = o.x - c.e.x, dz = o.z - c.e.z, along = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
-          if (along > 0 && along < 40 && lat < 2.2 && Math.abs(o.y - c.e.y) < 3) { const g = along - (o.kind === 'walker' ? 2.5 : (vspec(o).len + vspec(c.e).len) / 2); if (g < gap) { gap = Math.max(.1, g); vl = 0; } }
+          if (along <= 0 || along > 45) continue;
+          if (o.ped && along < 25 && lat < 3.2) pedNear = true;
+          // komunikacja: jadąca w tę samą stronę obok (osobne torowisko) nie blokuje; poprzecznie i tuż przed autem – tak
+          const same = Math.abs(angDiff(o.yaw, c.e.yaw)) < .5;
+          if (lat >= (o.tr && same ? 1.2 : o.tr ? 2.6 : 2.2)) continue;
+          // czas reakcji: przeszkoda, która nagle pojawiła się blisko, jest zauważona dopiero po chwili
+          let first = c.seen.get(o.id); if (first == null) { first = now; c.seen.set(o.id, now); }
+          if (now - first < c.react && along < Math.max(8, c.v * c.v / 12)) continue;
+          const g = along - (o.ped ? 2.5 : o.half + vspec(c.e).len / 2 + .5), ov = same ? Math.max(0, o.v) : 0;
+          if (g < gap) { gap = Math.max(.1, g); vl = ov; }
         }
       }
-      const s0 = 2.5, T = 1.3, a = 1.6, b = 2.8, dv = c.v - vl, sStar = s0 + Math.max(0, c.v * T + c.v * dv / (2 * Math.sqrt(a * b)));
-      const acc = a * (1 - (c.v / c.v0) ** 4 - (gap === Infinity ? 0 : (sStar / Math.max(gap, .1)) ** 2));
+      if (c.seen.size > 12 || this.tick % 15 === 0) for (const [id, t0] of c.seen) if (now - t0 > 6) c.seen.delete(id);
+      if (pedNear) v0 = Math.min(v0, 7);
+      // auta z boku (skrzyżowania): ustąpienie autu, które już jest na drodze; po dłuższym czekaniu – ruszenie (bez zakleszczeń)
+      let crossBlock = false;
+      if (c.go <= 0) for (const d of [0, 20]) {
+        const cx = Math.floor((c.e.x + fx * d) / G), cz = Math.floor((c.e.z + fz * d) / G);
+        for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const o of cg.get(i + ',' + j) || []) {
+          if (o === c || Math.abs(o.e.y - c.e.y) > 3) continue;
+          const dh = Math.abs(angDiff(o.e.yaw, c.e.yaw)); if (dh < .45) continue; // ta sama strona: leader()
+          const dx = o.e.x - c.e.x, dz = o.e.z - c.e.z, along = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
+          if (along <= 0 || along > Math.min(30, 6 + c.v * 2.2) || lat > 2.4) continue;
+          const g = along - (vspec(o.e).len + vspec(c.e).len) / 2 - .8; if (g < gap) { gap = Math.max(.1, g); vl = Math.max(0, o.v * Math.cos(dh)); crossBlock = true; }
+        }
+      }
+      if (crossBlock && c.v < .3) { c.wait += dt; if (c.wait > 4 + (c.e.id % 5)) { c.wait = 0; c.go = 3; } } else c.wait = 0;
+      if (c.stall > 0) { gap = .1; vl = 0; }
+      const s0 = 2.5, T = 1.5, a = 1.6, b = 2.8, dv = c.v - vl, sStar = s0 + Math.max(0, c.v * T + c.v * dv / (2 * Math.sqrt(a * b)));
+      const acc = a * (1 - (c.v / Math.max(.5, v0)) ** 4 - (gap === Infinity ? 0 : (sStar / Math.max(gap, .1)) ** 2));
       c.v = Math.max(0, c.v + Math.max(-9, acc) * dt);
       c.s += c.v * dt;
       while (c.s > c.edge.len) {
@@ -136,6 +197,83 @@ export class Traffic {
       if (!c.next && c.edge.len - c.s < 60) c.next = this.pickNext(c.edge);
       this.graph.pose(c.edge, c.s, this.side * (c.lane + .5) * LANE_W, q);
       const e = c.e; e.x = q.x; e.z = q.z; e.yaw = q.yaw; e.y = W.surfaceAt(q.x, q.z, e.y + 1); e.speed = c.v;
+    }
+    this.collide(players);
+  }
+
+  /** Zderzenia aut NPC: między sobą (z boku, na skrzyżowaniach), z pojazdami graczy, z komunikacją i z autami rozbitymi. */
+  private collide(players: { x: number; z: number }[]): void {
+    const G = 10, cg = new Map<string, Body[]>(), car = new Map<number, Car>();
+    const add = (b: Body) => { const k = Math.floor(b.x / G) + ',' + Math.floor(b.z / G); let l = cg.get(k); if (!l) cg.set(k, l = []); l.push(b); };
+    for (const c of this.cars.values()) { if (!players.some(p => Math.abs(p.x - c.e.x) < HIDE_R && Math.abs(p.z - c.e.z) < HIDE_R)) continue; const b = carBody(c.e); car.set(b.id, c); add(b); }
+    const others: { b: Body; ent: Entity | null }[] = [];
+    for (const o of this.host.obstacles()) if (o.kind === 'car') others.push({ b: carBody(o), ent: o });
+    for (const w of this.wrecks.values()) others.push({ b: carBody(w.e), ent: null });
+    for (const b of this.host.bodies?.() ?? []) others.push({ b, ent: null });
+    for (const b of others.map(o => o.b)) add(b);
+    const done = new Set<number>();
+    for (const l of cg.values()) for (const a of l) {
+      const ca = car.get(a.id); if (!ca || done.has(a.id)) continue;
+      const gx = Math.floor(a.x / G), gz = Math.floor(a.z / G);
+      for (let i = gx - 1; i <= gx + 1 && !done.has(a.id); i++) for (let j = gz - 1; j <= gz + 1 && !done.has(a.id); j++) for (const b of cg.get(i + ',' + j) || []) {
+        if (b === a || done.has(b.id) || Math.abs(a.y - b.y) > 2.5 || !overlap(a, b)) continue;
+        const cb = car.get(b.id), dv = impact(a, b);
+        if (dv < 1) continue; // stykające się stojące auta: to nie zderzenie (inaczej wzajemne zatrzymywanie bez końca)
+        if (cb) { // dwa auta NPC: tylko zderzenie pod kątem (ten sam kierunek: zjazd pasów, nie wypadek)
+          if (Math.abs(angDiff(a.yaw, b.yaw)) < .45) continue;
+          if (dv > 3) { this.crashPair(ca, a, b); this.crashPair(cb, b, a); this.crashes++; }
+          else { ca.stall = Math.max(ca.stall, 2.5); cb.stall = Math.max(cb.stall, 1.5); ca.v = cb.v = 0; }
+          done.add(a.id); done.add(b.id); break;
+        }
+        // auto NPC w pojazd gracza, komunikację albo wrak
+        const o = others.find(q => q.b === b)!;
+        if (dv > 4) { this.crashPair(ca, a, b); this.crashes++; } else { ca.stall = Math.max(ca.stall, 3); ca.v = 0; }
+        if (o.ent && this.host.bumped) { const k = massOf(a) / (massOf(a) + massOf(b)); this.host.bumped(o.ent, dv, a.vx * k, a.vz * k); }
+        done.add(a.id); break;
+      }
+    }
+  }
+
+  /** Auto NPC a po zderzeniu z b: wspólna prędkość wg mas (zderzenie niesprężyste), obrót, wypada z ruchu. */
+  private crashPair(c: Car, a: Body, b: Body): void {
+    const ma = massOf(a), mb = massOf(b), vx = (a.vx * ma + b.vx * mb) / (ma + mb), vz = (a.vz * ma + b.vz * mb) / (ma + mb);
+    const side = Math.sign((b.x - a.x) * Math.cos(a.yaw) - (b.z - a.z) * Math.sin(a.yaw)) || 1;
+    this.wreck(c, vx, vz, -side * Math.min(2.5, impact(a, b) * .12));
+  }
+
+  /** Auto wypada z ruchu jako rozbite (sunie z prędkością vx, vz i obraca się). */
+  wreck(c: Car, vx: number, vz: number, spin: number): void {
+    this.cars.delete(c.e.id); c.e.parked = true; c.e.speed = 0;
+    this.wrecks.set(c.e.id, { e: c.e, vx, vz, spin, t: 0 });
+  }
+  /** Gracz uderzył w auto NPC (jadące albo zaparkowane): mocno – auto rozbite i pchnięte, lekko – kierowca staje. */
+  shove(id: number, dv: number, vx: number, vz: number, spin: number): boolean {
+    const c = this.cars.get(id);
+    if (c) { if (dv > 4) { this.wreck(c, vx, vz, spin); this.crashes++; } else { c.v = 0; c.stall = Math.max(c.stall, 3); } return true; }
+    const pk = this.parked.get(id);
+    if (pk && dv > 5) { this.dropParked(pk); this.wrecks.set(id, { e: pk.e, vx, vz, spin, t: 0 }); return true; }
+    const w = this.wrecks.get(id); if (w && dv > 3) { w.vx += vx; w.vz += vz; w.spin += spin; w.t = 0; return true; }
+    return !!pk;
+  }
+
+  /** Auta rozbite: tarcie (sunie do zatrzymania), zderzenie z budynkiem; zabierane po 40 s (przy graczu po 120 s). */
+  private stepWrecks(dt: number, players: { x: number; z: number }[]): void {
+    const W = this.host.world;
+    for (const [id, w] of this.wrecks) {
+      w.t += dt; const e = w.e, v = Math.hypot(w.vx, w.vz);
+      if (v > .05 || Math.abs(w.spin) > .02) {
+        const k = Math.max(0, v - 7 * dt) / (v || 1); w.vx *= k; w.vz *= k; w.spin *= Math.max(0, 1 - 2.5 * dt);
+        const nx = e.x + w.vx * dt, nz = e.z + w.vz * dt, ny = e.yaw + w.spin * dt;
+        // przeszkoda (budynek, płot): bez obrotu, potem ślizg wzdłuż jednej osi; dopiero gdy nic nie przechodzi – stop
+        if (!W.carHit(nx, nz, ny, e.y)) { e.x = nx; e.z = nz; e.yaw = ny; }
+        else if (!W.carHit(nx, nz, e.yaw, e.y)) { e.x = nx; e.z = nz; w.spin = 0; }
+        else if (!W.carHit(nx, e.z, e.yaw, e.y)) { e.x = nx; w.vz = 0; w.spin = 0; }
+        else if (!W.carHit(e.x, nz, e.yaw, e.y)) { e.z = nz; w.vx = 0; w.spin = 0; }
+        else { w.vx = w.vz = 0; w.spin = 0; }
+        e.y = W.surfaceAt(e.x, e.z, e.y + 1);
+      }
+      const near = players.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 60);
+      if (w.t > (near ? 120 : 40) || !players.some(p => Math.hypot(p.x - e.x, p.z - e.z) < DESPAWN_R)) { this.wrecks.delete(id); this.host.despawn(id); }
     }
   }
 
@@ -177,7 +315,7 @@ export class Traffic {
       this.graph.pose(e, s, this.side * (lane + .5) * LANE_W, q);
       const ent = this.host.spawn('car', q.x, this.host.world.surfaceAt(q.x, q.z, 1e6), q.z, q.yaw);
       ent.npc = true; ent.driver = null; ent.v = npcVariant(this.R());
-      const c: Car = { e: ent, edge: e, lane, s, v: Math.min(vspec(ent).max, e.speed * .6), v0: Math.min(vspec(ent).max, e.speed * (0.9 + (ent.id % 7) * .03)), next: null };
+      const c: Car = { e: ent, edge: e, lane, s, v: Math.min(vspec(ent).max, e.speed * .6), v0: Math.min(vspec(ent).max, e.speed * (0.9 + (ent.id % 7) * .03)), next: null, ...driver(this.R()) };
       this.cars.set(ent.id, c); let l = this.byEdge.get(e.id); if (!l) this.byEdge.set(e.id, l = []); l.push(c);
       return true;
     }
@@ -265,16 +403,24 @@ export class Traffic {
   private depart(c: Parked): void {
     const e = c.edge!; if ((this.byEdge.get(e.id) || []).some(o => o.lane === 0 && Math.abs(o.s - c.s) < 15)) return;
     this.dropParked(c); c.e.parked = false;
-    const car: Car = { e: c.e, edge: e, lane: 0, s: c.s, v: 0, v0: Math.min(vspec(c.e).max, e.speed * (0.9 + (c.e.id % 7) * .03)), next: null };
+    const car: Car = { e: c.e, edge: e, lane: 0, s: c.s, v: 0, v0: Math.min(vspec(c.e).max, e.speed * (0.9 + (c.e.id % 7) * .03)), next: null, ...driver(this.R()) };
     this.cars.set(c.e.id, car); let l = this.byEdge.get(e.id); if (!l) this.byEdge.set(e.id, l = []); l.push(car);
   }
 
-  /** Czy auto stoi zaparkowane (kradzież: nikt nie wyskakuje zza kierownicy). */
-  isParked(id: number): boolean { return this.parked.has(id); }
+  /** Czy auto stoi zaparkowane albo rozbite (kradzież: nikt nie wyskakuje zza kierownicy). */
+  isParked(id: number): boolean { return this.parked.has(id) || this.wrecks.has(id); }
 
   /** Auto przestaje należeć do ruchu ulicznego (przejęte przez gracza); byt zostaje. */
   release(id: number): Entity | null {
+    const wr = this.wrecks.get(id); if (wr) { this.wrecks.delete(id); wr.e.npc = false; wr.e.parked = false; return wr.e; }
     const pk = this.parked.get(id); if (pk) { this.dropParked(pk); pk.e.npc = false; pk.e.parked = false; return pk.e; }
     const c = this.cars.get(id); if (!c) return null; this.cars.delete(id); c.e.npc = false; c.e.speed = c.v; return c.e;
   }
 }
+
+/** Przeszkoda w siatce: id, położenie, pieszy, połowa długości, kierunek, prędkość, komunikacja miejska. */
+interface Obs { id: number; x: number; z: number; y: number; ped: boolean; half: number; yaw: number; v: number; tr: boolean }
+/** Różnica kątów w (-π, π]. */
+const angDiff = (a: number, b: number): number => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d <= -Math.PI) d += Math.PI * 2; return d; };
+/** Kierowca NPC: czas reakcji 0,5–1,1 s. */
+const driver = (r: number) => ({ react: .5 + r * .6, seen: new Map<number, number>(), stall: 0, wait: 0, go: 0 });

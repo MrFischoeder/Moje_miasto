@@ -5,6 +5,7 @@ import type { World } from '../world/world';
 import type { Pedestrians } from '../traffic/peds';
 import type { Traffic } from '../traffic/traffic';
 import { Police } from '../traffic/police';
+import { carBody, inBody, speedOf, type Body } from '../sim/collide';
 import { rng } from '../util/rng';
 import type { Item } from '../interiors/plan';
 import LOOT from '../interiors/data/lupy.json';
@@ -33,6 +34,8 @@ export interface RulesHost {
   dropOut(p: PlayerState): void;
   /** przeniesienie pieszego gracza w punkt */
   place(p: PlayerState, x: number, z: number): void;
+  /** pojazdy komunikacji miejskiej w pobliżu graczy (obrysy z prędkością) */
+  bodies?(): Body[];
 }
 
 export class Rules {
@@ -138,36 +141,55 @@ export class Rules {
       if (p.wanted && t - p.seenAt > 30 + 10 * p.wanted) { p.wanted--; p.seenAt = t; this.ev(p, p.wanted ? `Poziom poszukiwania spada: ${'★'.repeat(p.wanted)}` : 'Zgubiłeś policję', 'info'); }
     }
     this.police.step(dt, t);
-    this.hits(players);
+    this.hits(players, dt);
   }
 
-  /** Potrącenia: auto gracza -> piesi NPC, policjanci, inni gracze; auta NPC i radiowozy -> piesi gracze. */
-  private hits(players: PlayerState[]): void {
+  /** Potrącenia (punkt 8): pojazd w ruchu (auto gracza, auto NPC, radiowóz, tramwaj, autobus) a pieszy w jego obrysie.
+   *  Gracz: obrażenia wg prędkości, przewrócenie na 2,5 s, odrzucenie; pieszy NPC i policjant: leży; kierowca-gracz: przestępstwo. */
+  private hitCool = new Map<number, number>();
+  private downs = new Map<number, number>();
+  private hits(players: PlayerState[], dt: number): void {
     const H = this.host;
+    for (const [id, t] of this.hitCool) if (t - dt <= 0) this.hitCool.delete(id); else this.hitCool.set(id, t - dt);
+    for (const [pid, t] of this.downs) {
+      const p = [...players].find(q => q.id === pid);
+      if (!p || p.dead || t - dt <= 0) { this.downs.delete(pid); if (p && !p.dead) { const w = H.entity(p.walker); if (w) w.tilt = 0; } } else this.downs.set(pid, t - dt);
+    }
+    const movers: { b: Body; by: PlayerState | null; what: string; k: number }[] = [];
     for (const p of players) {
       if (p.vehicle == null || p.passenger || p.dead) continue;
-      const v = H.entity(p.vehicle); if (!v || v.kind !== 'car' || Math.abs(v.speed) < 3) continue;
-      const hit = (e: Entity) => Math.abs(e.x - v.x) < 3 && Math.abs(e.z - v.z) < 3 && Math.hypot(e.x - v.x, e.z - v.z) < 2.3 && Math.abs(e.y - v.y) < 2;
-      if (H.peds) for (const ped of [...H.peds.peds.values()]) if (hit(ped.e) && H.peds.knock(ped.e.id)) this.crime(p, 1, 'Potrącenie pieszego');
-      for (const e of [...this.police.entities()]) if (e.kind === 'walker' && hit(e) && this.police.knockOfficer(e.id)) this.crime(p, 2, 'Potrącenie policjanta');
-      for (const q of players) {
-        if (q === p || q.vehicle != null || q.ride || q.dead) continue; const w = H.entity(q.walker);
-        if (w && !w.hide && hit(w)) { this.hurt(q, Math.abs(v.speed) * 4, 'potrącenie przez ' + p.name); this.crime(p, 1, `Potrącenie gracza ${q.name}`); this.push(w, v); }
-      }
+      const v = H.entity(p.vehicle); if (v && v.kind === 'car' && Math.abs(v.speed) > 2.5) movers.push({ b: carBody(v), by: p, what: 'przez ' + p.name, k: 4 });
     }
-    // auta NPC i radiowozy potrącają pieszych graczy (np. wbiegających na jezdnię)
-    const npcCars: Entity[] = [];
-    if (H.traffic) for (const c of H.traffic.cars.values()) npcCars.push(c.e);
-    for (const e of this.police.entities()) if (e.kind === 'car') npcCars.push(e);
-    for (const q of players) {
-      if (q.vehicle != null || q.ride || q.dead) continue; const w = H.entity(q.walker); if (!w || w.hide) continue;
-      for (const c of npcCars) if (Math.abs(c.speed) > 3 && Math.hypot(c.x - w.x, c.z - w.z) < 2 && Math.abs(c.y - w.y) < 2) { this.hurt(q, Math.abs(c.speed) * 3, 'potrącenie'); this.push(w, c); break; }
+    if (H.traffic) for (const c of H.traffic.cars.values()) if (c.v > 2.5) movers.push({ b: carBody(c.e), by: null, what: 'przez samochód', k: 4 });
+    for (const e of this.police.entities()) if (e.kind === 'car' && Math.abs(e.speed) > 2.5) movers.push({ b: carBody(e), by: null, what: 'przez radiowóz', k: 4 });
+    for (const b of H.bodies?.() ?? []) if (speedOf(b) > 1.5) movers.push({ b, by: null, what: b.kind === 'tram' ? 'przez tramwaj' : b.kind === 'bus' ? 'przez autobus' : 'przez pociąg', k: 6 });
+    if (!movers.length) return;
+    const under = (m: { b: Body }, e: Entity) => Math.abs(e.y - m.b.y) < 2 && !!inBody(m.b, e.x, e.z, .3);
+    for (const m of movers) {
+      const sp = speedOf(m.b);
+      if (H.peds) for (const ped of [...H.peds.peds.values()]) if (under(m, ped.e) && H.peds.knock(ped.e.id)) { if (m.by) this.crime(m.by, 1, 'Potrącenie pieszego'); this.fling(ped.e, m.b, sp); }
+      if (m.by) for (const e of [...this.police.entities()]) if (e.kind === 'walker' && under(m, e) && this.police.knockOfficer(e.id)) this.crime(m.by, 2, 'Potrącenie policjanta');
+      for (const q of players) {
+        if (q === m.by || q.vehicle != null || q.ride || q.dead || this.hitCool.has(q.id)) continue; const w = H.entity(q.walker);
+        if (!w || w.hide || !under(m, w)) continue;
+        const dmg = Math.round(Math.max(5, (sp - 2) * m.k));
+        this.hitCool.set(q.id, 1.5); this.downs.set(q.id, 2.5); w.tilt = -Math.PI / 2;
+        this.fling(w, m.b, sp);
+        this.ev(q, `Potrącenie ${m.what} (${Math.round(sp * 3.6)} km/h): -${dmg} zdrowia`, 'crime');
+        this.hurt(q, dmg, 'potrącenie ' + m.what);
+        if (m.by) this.crime(m.by, 1, `Potrącenie gracza ${q.name}`);
+      }
     }
   }
 
-  /** Odrzucenie potrąconego na bok. */
-  private push(w: Entity, by: Entity): void {
-    const rx = Math.cos(by.yaw), rz = -Math.sin(by.yaw), sd = (w.x - by.x) * rx + (w.z - by.z) * rz >= 0 ? 1 : -1;
-    const nx = w.x + rx * 2.5 * sd, nz = w.z + rz * 2.5 * sd; if (!this.host.world.blocked(nx, nz, w.y)) { w.x = nx; w.z = nz; }
+  /** Potrącony: odrzucony na bok (z dala od pojazdu) i w górę, tym wyżej, im szybciej jechał pojazd. */
+  private fling(w: Entity, b: Body, sp: number): void {
+    const rx = Math.cos(b.yaw), rz = -Math.sin(b.yaw), fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw), sd = (w.x - b.x) * rx + (w.z - b.z) * rz >= 0 ? 1 : -1;
+    const side = b.hw + .8 + Math.min(2.5, sp * .12), fwd = Math.min(4, sp * .2);
+    const lat = (w.x - b.x) * rx + (w.z - b.z) * rz, nx = w.x + rx * (sd * side - lat) + fx * fwd, nz = w.z + rz * (sd * side - lat) + fz * fwd;
+    if (!this.host.world.blocked(nx, nz, w.y)) { w.x = nx; w.z = nz; }
+    else { const mx = w.x + rx * (sd * side - lat), mz = w.z + rz * (sd * side - lat); if (!this.host.world.blocked(mx, mz, w.y)) { w.x = mx; w.z = mz; } }
+    w.vy = Math.min(5, sp * .3); w.jy = Math.max(w.jy ?? 0, .05);
   }
+
 }

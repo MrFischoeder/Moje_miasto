@@ -76,7 +76,7 @@ Przejścia dla pieszych często generują się wzdłuż drogi zamiast w poprzek,
 - zatrzymywanie się na czerwonym świetle (i kara za przejazd na czerwonym);
 - samochody NPC też przestrzegają tych zasad.
 
-## 8. Realistyczne kolizje
+## 8. Realistyczne kolizje (ZROBIONE – 01.12.2026: `shared/src/sim/collide.ts` – obrysy pojazdów (prostokąty), `traffic.ts`, `rules.ts`, `sim.ts`. Potrącenia: auta graczy i NPC, radiowozy, tramwaje, autobusy i pociągi (z rozkładu, odcinkami składu) – obrażenia wg prędkości, przewrócenie na 2,5 s i odrzucenie, komunikat; pieszy NPC leży. Zderzenia: auto gracza z autami (NPC jadące i zaparkowane rozbite i pchnięte wg mas, radiowozy i komunikacja jak ściana), obrażenia przy mocnym uderzeniu; auta NPC zderzają się pod kątem na skrzyżowaniach i z pojazdem gracza; rozbite auta suną, stoją, znikają po 40 s (przy graczu 120 s). Kierowcy NPC: czas reakcji 0,5–1,1 s (pieszy tuż przed maską zostanie potrącony), większy odstęp, zwalniają przed skrętem, na skrzyżowaniu bez świateł i przy pieszych, ustępują autom z boku (bez zakleszczeń), traktują tramwaje i autobusy jako przeszkody. Pomiar przy Rynku: ok. 1 zderzenie NPC na 3 min, płynność ruchu jak wcześniej)
 
 - można zostać potrąconym przez samochód lub tramwaj;
 - samochody zderzają się ze sobą;

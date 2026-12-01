@@ -32,8 +32,10 @@ export function walkStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   // skok (spacja / przycisk „Skok”; w trybie pieszym sygnał hamulca): pionowe uniesienie nad podłożem e.jy,
   // ruch poziomy i kolizje jak przy chodzeniu (przeszkód się nie przeskakuje)
   let jy = e.jy ?? 0; const base = e.y - jy;
-  if (cmd.brake && jy <= 0 && (e.vy ?? 0) <= 0) e.vy = JUMP_V;
-  const { f, s } = cmd, sp = 4.5 * (cmd.run ? 3 : 1);
+  // potrącony (leży: tilt ≠ 0, ustawia serwer): bez chodzenia i skoku, tylko opadanie po wyrzuceniu w górę
+  const down = !!e.tilt;
+  if (cmd.brake && !down && jy <= 0 && (e.vy ?? 0) <= 0) e.vy = JUMP_V;
+  const { f, s } = down ? { f: 0, s: 0 } : cmd, sp = 4.5 * (cmd.run ? 3 : 1);
   let ground = base;
   if (f || s) {
     const m = Math.min(1, Math.hypot(f, s)) / Math.hypot(f, s), sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);

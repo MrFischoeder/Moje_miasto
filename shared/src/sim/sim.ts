@@ -18,6 +18,8 @@ import { CAB_OK, CAR_PRICE, DZIUPLA, DZIUPLA_R, REREG_SHARE } from '../game/cars
 import { DOOR_BROKEN, DOOR_LOCKED, DOOR_OPEN } from '../interiors/interiors';
 import { SIM_DT } from './loop';
 import { carStep, heliStep, walkStep } from './vehicles';
+import { carBody, impact, massOf, overlap, type Body } from './collide';
+import { LENGTH } from '../transit/timetable';
 import { NO_INPUT, PLAYER_COLORS, SEATS, type Command, type Entity, type EntityKind, type InputCmd, type Mode, type PlayerState, type SaveState } from './types';
 
 /** Pieniądze na start. */
@@ -64,6 +66,8 @@ export class Simulation {
 
   /** zasady gry: przestępstwa, policja, zdrowie, pieniądze */
   rules: Rules | null = null;
+  /** tramwaje, autobusy i pociągi przy graczach: obrysy (odcinki składu) z prędkością, co krok ruchu (punkt 8) */
+  bodies: Body[] = [];
 
   /** Włącza ruch uliczny (auta NPC), pieszych NPC, policję i zasady gry. */
   enableTraffic(): Traffic {
@@ -74,6 +78,7 @@ export class Simulation {
       get traffic() { return sim.traffic; }, get peds() { return sim.peds; },
       dropOut: p => { if (p.ride) this.leaveRide(p, null); else this.exitVehicle(p, true); },
       place: (p, x, z) => this.place(p, x, z),
+      bodies: () => this.bodies,
     });
     const sim = this;
     this.taxi = new TaxiService({
@@ -109,6 +114,11 @@ export class Simulation {
         if (this.rules) for (const e of this.rules.police.entities()) if (e.kind === 'walker') out.push(e);
         return out;
       },
+      bodies: () => this.bodies,
+      bumped: (e, dv, px, pz) => { // auto NPC wjechało w pojazd gracza: pchnięcie, przy mocnym uderzeniu obrażenia
+        const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); e.speed += px * fx + pz * fz;
+        for (const q of this.players.values()) if (q.vehicle === e.id) { if (dv > 8) this.rules?.hurt(q, Math.round((dv - 8) * 2.5), 'wypadek'); if (dv > 3 && !q.passenger) this.rules?.notify(q, `Wjechało w ciebie auto (${Math.round(dv * 3.6)} km/h)`); }
+      },
       boardPed: (x, z, r) => {
         if (!this.peds) return false;
         for (const q of this.peds.peds.values()) if (q.flee <= 0 && Math.hypot(q.e.x - x, q.e.z - z) < r) { this.peds.peds.delete(q.e.id); this.entities.delete(q.e.id); return true; }
@@ -119,6 +129,7 @@ export class Simulation {
   /** Krok ruchu ulicznego: t = czas zegara [s], hour = godzina lokalna. */
   stepTraffic(t: number, hour: number): void {
     if (!this.traffic) return;
+    this.updateBodies();
     const pts: { x: number; z: number }[] = []; for (const p of this.players.values()) { const w = this.entity(p.walker); pts.push({ x: w.x, z: w.z }); }
     this.traffic.step(SIM_DT, t, hour, pts);
     this.peds?.step(SIM_DT, hour, pts);
@@ -259,6 +270,25 @@ export class Simulation {
   }
 
   // ---------- krok ----------
+  /** Obrysy tramwajów, autobusów i pociągów w promieniu ok. 220 m od graczy (odcinki składu, prędkość z położenia 0,5 s wcześniej). */
+  private updateBodies(): void {
+    this.bodies = []; const T = this.transit; if (!T) return;
+    const now = T.clock.now(), seen = new Set<string>();
+    for (const p of this.players.values()) {
+      const w = this.entity(p.walker);
+      for (const a of T.near([w.x - 220, w.z - 220, w.x + 220, w.z + 220], now)) {
+        const kind = a.p.kind; if ((kind !== 'tram' && kind !== 'bus' && kind !== 'rail') || seen.has(a.key)) continue; seen.add(a.key);
+        const prev = T.trip(a.key, now - 500), v = prev ? Math.max(0, (a.st.s - prev.st.s) / .5) : 0;
+        const L = LENGTH[kind], n = kind === 'bus' ? 2 : kind === 'tram' ? 4 : 8, seg = L / n, hw = kind === 'bus' ? 1.3 : kind === 'tram' ? 1.2 : 1.45;
+        let h = 0; for (let i = 0; i < a.key.length; i++) h = (Math.imul(h, 31) + a.key.charCodeAt(i)) | 0;
+        for (let i = 0; i < n; i++) {
+          const q = T.pose(a.p, a.st.s - L / 2 + (i + .5) * seg);
+          this.bodies.push({ x: q.x, z: q.z, y: q.y, yaw: q.yaw, hl: seg / 2 + .05, hw, vx: -Math.sin(q.yaw) * v, vz: -Math.cos(q.yaw) * v, kind, id: -1 - ((h >>> 0) % 100000000) * 8 - i });
+        }
+      }
+    }
+  }
+
   step(): void {
     for (const p of this.players.values()) this.stepPlayer(p.id, this.inputs.get(p.id) ?? NO_INPUT);
     this.endStep();
@@ -269,13 +299,32 @@ export class Simulation {
     const p = this.players.get(pid), e = p && this.driven(p); if (!e) return;
     const x = e.x, z = e.z, yaw = e.yaw, v0 = e.speed;
     stepEntity(e, cmd, SIM_DT, this.world);
-    // zderzenie auta gracza z autami NPC, radiowozami i innymi autami (prosto: okręgi 3,2 m)
-    if (e.kind === 'car') for (const o of this.entities.values()) {
-      if (o === e || o.kind !== 'car' || Math.abs(o.x - e.x) > 6 || Math.abs(o.z - e.z) > 6 || Math.abs(o.y - e.y) > 2) continue;
-      if (Math.hypot(o.x - e.x, o.z - e.z) < 3.2) { e.x = x; e.z = z; e.yaw = yaw; e.speed *= -.3; const c = this.traffic?.cars.get(o.id); if (c) c.v = 0; break; }
+    // zderzenia auta gracza (punkt 8): z autami (NPC, zaparkowanymi, rozbitymi, radiowozami, innych graczy) i z komunikacją miejską
+    let crashed = false;
+    if (e.kind === 'car') {
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw), me = { ...carBody(e), vx: fx * v0, vz: fz * v0 };
+      let hb: Body | null = null, he: Entity | null = null;
+      for (const o of this.entities.values()) {
+        if (o === e || o.kind !== 'car' || o.hide || Math.abs(o.x - e.x) > 14 || Math.abs(o.z - e.z) > 14 || Math.abs(o.y - e.y) > 2.5) continue;
+        const ob = carBody(o); if (overlap(me, ob)) { hb = ob; he = o; break; }
+      }
+      if (!hb) for (const b of this.bodies) if (Math.abs(b.y - e.y) < 2.5 && overlap(me, b)) { hb = b; break; }
+      if (hb) {
+        crashed = true; const dv = impact(me, hb), m1 = massOf(me), m2 = massOf(hb);
+        const vx = (me.vx * m1 + hb.vx * m2) / (m1 + m2), vz = (me.vz * m1 + hb.vz * m2) / (m1 + m2);
+        const side = Math.sign((hb.x - e.x) * Math.cos(yaw) - (hb.z - e.z) * Math.sin(yaw)) || 1;
+        const moved = he && this.traffic ? this.traffic.shove(he.id, dv, vx, vz, side * Math.min(2.5, dv * .12)) : false;
+        e.x = x; e.z = z; e.yaw = yaw;
+        // auto NPC przesunięte uderzeniem: jedziemy dalej wspólną prędkością (zderzenie niesprężyste); inaczej odbicie jak od ściany
+        e.speed = moved && dv > 4 ? (vx * fx + vz * fz) * .9 : -.3 * v0;
+        if (this.rules) for (const q of this.players.values()) if (q.vehicle === e.id) {
+          if (dv > 12) this.rules.hurt(q, Math.round((dv - 12) * 3), 'wypadek');
+          if (dv > 5 && !q.passenger) this.rules.notify(q, `Zderzenie: ${Math.round(dv * 3.6)} km/h${hb.kind === 'tram' ? ' z tramwajem' : hb.kind === 'bus' ? ' z autobusem' : ''}`);
+        }
+      }
     }
-    // mocne uderzenie (w budynek albo auto) rani kierowcę i pasażerów
-    if (e.kind === 'car' && Math.abs(v0) > 12 && Math.sign(e.speed) !== Math.sign(v0) && this.rules) {
+    // mocne uderzenie w budynek rani kierowcę i pasażerów
+    if (!crashed && e.kind === 'car' && Math.abs(v0) > 12 && Math.sign(e.speed) !== Math.sign(v0) && this.rules) {
       const dmg = (Math.abs(v0) - 12) * 3;
       for (const q of this.players.values()) if (q.vehicle === e.id) this.rules.hurt(q, dmg, 'wypadek');
     }
