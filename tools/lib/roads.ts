@@ -209,7 +209,7 @@ export function cityPavements(tiles: Map<string, TileData>): { urban: number; su
 const pipXZ = (o: XZ[], x: number, z: number) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [xi, zi] = o[i], [xj, zj] = o[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 export function pruneSideFootways(tiles: Map<string, TileData>): { removed: number; stubs: number; sides: number } {
   const C = 25, segs = new Map<string, { r: TileRoad; s: number[] }[]>();
-  for (const t of tiles.values()) for (const r of t.r) if (SW_ROAD.has(r.k) && !r.tu && !r.bp && !r.br) {
+  for (const t of tiles.values()) for (const r of t.r) if (SW_ROAD.has(r.k) && !r.tu && !r.bp) {
     const p = r.p; for (let i = 0; i + 3 < p.length; i += 2) {
       const s = [p[i], p[i + 1], p[i + 2], p[i + 3]], L = Math.hypot(s[2] - s[0], s[3] - s[1]); if (L < .5) continue;
       const x0 = Math.floor(Math.min(s[0], s[2]) / C), x1 = Math.floor(Math.max(s[0], s[2]) / C), z0 = Math.floor(Math.min(s[1], s[3]) / C), z1 = Math.floor(Math.max(s[1], s[3]) / C);
@@ -217,9 +217,11 @@ export function pruneSideFootways(tiles: Map<string, TileData>): { removed: numb
     }
   }
   /** ulica równoległa obok punktu (strona: 1 = lewa (-normalna w rysowaniu), 2 = prawa) */
-  const roadBeside = (x: number, z: number, ux: number, uz: number): { r: TileRoad; side: number } | null => {
+  // most: kładka obok jezdni mostu staje się chodnikiem mostu (jeden pomost, bez szczeliny między pomostami)
+  const roadBeside = (x: number, z: number, ux: number, uz: number, br = false): { r: TileRoad; side: number } | null => {
     const cx = Math.floor(x / C), cz = Math.floor(z / C);
     for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const { r, s } of segs.get(a + ',' + b) ?? []) {
+      if (!!r.br !== br) continue;
       const sx = s[2] - s[0], sz = s[3] - s[1], L = Math.hypot(sx, sz);
       if (Math.abs((sx * ux + sz * uz) / L) < .85) continue;
       const t = ((x - s[0]) * sx + (z - s[1]) * sz) / (L * L); if (t < -.05 || t > 1.05) continue;
@@ -235,14 +237,14 @@ export function pruneSideFootways(tiles: Map<string, TileData>): { removed: numb
     const paved = t.a.filter(a => a.k === 'square' || a.k === 'parking').map(a => ({ o: ringOf(a.o), i: (a.i ?? []).map(ringOf) }));
     const onPaved = (x: number, z: number) => paved.some(a => pipXZ(a.o, x, z) && !a.i.some(h => pipXZ(h, x, z)));
     for (const r of t.r) {
-      if (!['footway', 'path', 'cycleway'].includes(r.k) || r.br || r.tu || r.bp) { keep.push(r); continue; }
+      if (!['footway', 'path', 'cycleway'].includes(r.k) || r.tu || r.bp) { keep.push(r); continue; }
       const p = ringOf(r.p); let tot = 0, near = 0; const hits: { r: TileRoad; side: number }[] = [];
       for (let i = 0; i + 1 < p.length; i++) {
         const a = p[i], b = p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .3) continue;
         const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
         for (let s = Math.min(1.5, L / 2); s < L; s += 3) {
-          tot++; const x = a[0] + ux * s, z = a[1] + uz * s, h = roadBeside(x, z, ux, uz);
-          if (h) { near++; hits.push(h); } else if (paved.length && onPaved(x, z)) near++;
+          tot++; const x = a[0] + ux * s, z = a[1] + uz * s, h = roadBeside(x, z, ux, uz, !!r.br);
+          if (h) { near++; hits.push(h); } else if (!r.br && paved.length && onPaved(x, z)) near++;
         }
       }
       if (tot && near / tot >= .6) {

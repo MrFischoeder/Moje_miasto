@@ -105,7 +105,9 @@ Usunąć przycisk „Czat” z ekranu gry. Gracze komunikują się w grze przez 
 
 System punktów nawigacyjnych (waypointów) albo nawigacji, która prowadzi gracza do wybranej lokacji (np. z mapy w telefonie).
 
-## 14. Chodniki na mostach
+## 14. Chodniki na mostach (ZROBIONE – 01.12.2026)
+
+Zrobione: kładki z OSM biegnące równolegle do jezdni mostu zamieniane na chodnik mostu – jeden pomost bez szczeliny (most Krzywoustego nad Widawą: chodnik i pas między jezdniami bez spadku); teren pod pomostem obniżany do 1,5 m pod pomost (2450 punktów), poza 6 m przy końcach. Test przejść: 24 spadki na 3210 przejść (wcześniej 33 na 3747); pozostałe to w większości start testu pod / nad inną konstrukcją. Uwaga: teleport w niewczytany rejon liczy wysokość przed wczytaniem pomostu – postać może trafić do wody pod mostem (dotyczy tylko teleportu).
 
 Dodatkowo: kładka piesza przy x 1185, z -119 – w połowie kładki teren (-4,6 m) jest wyżej niż pomost (-7,2 m), przejście kończy się spadkiem. Test przejść po wszystkich mostach (3747 przejść) pokazuje ok. 30 takich spadków (głównie Mosty Jagiellońskie i kładki).
 

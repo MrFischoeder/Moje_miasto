@@ -244,6 +244,31 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   // niezależnie od kolejności wczytywania kafli (koniec mostu bywa w sąsiednim kaflu)
   const HF = (x: number, z: number) => { const t = done.get(Math.floor(x / TILE_SIZE) + '_' + Math.floor(z / TILE_SIZE)); if (t) { const v = t.sample(x, z); if (!Number.isNaN(v)) return v + t.ref - coarse.ref; } return coarse.coarse(x, z); };
   for (const t of tiles.values()) for (const q of [...t.r, ...t.l]) if (q.bw && q.bw.length >= 7) { q.bw.length = 7; q.bw.push(r2(HF(q.bw[0], q.bw[1])), r2(HF(q.bw[2], q.bw[3]))); }
+  // teren pod pomostem nie wyżej niż pomost: pomost liczony liniowo między końcami (bw[7], bw[8]); gdzie teren po drodze
+  // się wznosi (nasyp, wyspa, brzeg), obniżony do 1,5 m pod pomost – bez spadku z mostu na teren nad pomostem.
+  // 6 m przy końcach bez zmian (wysokość końców i wjazd liczone z terenu).
+  let carved = 0; const changed = new Set<string>();
+  for (const t of tiles.values()) for (const q of [...t.r.map(r => ({ p: r.p, bw: r.bw, hw: r.w / 2 + (r.sw ? 2.5 : .6) })), ...t.l.map(l => ({ p: l.p, bw: l.bw, hw: 3 }))]) {
+    const bw = q.bw; if (!bw || bw.length < 9) continue;
+    const A: XZ = [bw[0], bw[1]], B: XZ = [bw[2], bw[3]], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 14) continue;
+    const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, P = ring(q.p);
+    for (let i = 0; i + 1 < P.length; i++) {
+      const a = P[i], c = P[i + 1], x0 = Math.min(a[0], c[0]) - q.hw, x1 = Math.max(a[0], c[0]) + q.hw, z0 = Math.min(a[1], c[1]) - q.hw, z1 = Math.max(a[1], c[1]) + q.hw;
+      for (const [k, d] of done) {
+        const [tx, ty] = k.split('_').map(Number); if ((tx + 1) * TILE_SIZE < x0 || tx * TILE_SIZE > x1 || (ty + 1) * TILE_SIZE < z0 || ty * TILE_SIZE > z1) continue;
+        const off = d.ref - coarse.ref, n = d.n, st = d.step;
+        for (let j = Math.max(0, Math.floor((z0 - d.z0) / st)); j <= Math.min(n - 1, Math.ceil((z1 - d.z0) / st)); j++) for (let ii = Math.max(0, Math.floor((x0 - d.x0) / st)); ii <= Math.min(n - 1, Math.ceil((x1 - d.x0) / st)); ii++) {
+          const x = d.x0 + ii * st, z = d.z0 + j * st, dx = c[0] - a[0], dz = c[1] - a[1], L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
+          if (Math.hypot(a[0] + dx * u - x, a[1] + dz * u - z) > q.hw + 1) continue;
+          const sAB = (x - A[0]) * ux + (z - A[1]) * uz; if (sAB < 6 || sAB > L - 6) continue;
+          const deck = bw[7] + (bw[8] - bw[7]) * sAB / L, idx = j * n + ii, g = d.h[idx] + off;
+          if (!Number.isNaN(g) && g > deck - .3) { d.h[idx] = deck - 1.5 - off; carved++; changed.add(k); }
+        }
+      }
+    }
+  }
+  for (const k of changed) writeFileSync(join(dir, `${k}.bin.gz`), gzipSync(Buffer.from(done.get(k)!.encode())));
+  console.log(`mosty: teren obniżony pod pomostem w ${carved} punktach`);
   // nabrzeża (mur, bruk) nie wchodzą pod most i na jego wjazd
   for (const t of tiles.values()) for (const a of t.a) if (a.qk) a.qk = a.qk.map((K, ri) => { const f = ri ? a.i![ri - 1] : a.o; return K.map((k, i) => k && nearBridge(f[2 * i], f[2 * i + 1]) ? 0 : k); });
   console.log(`nabrzeża: uzupełnione punkty bez danych NMT przy wodzie: ${nan}`);
