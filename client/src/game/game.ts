@@ -85,6 +85,8 @@ export class Game {
   interiorsOn = true;
   /** ustawienia: najwięcej aut i pieszych NPC wokół gracza (gra jednoosobowa) */
   carMax = 70; pedMax = 50;
+  /** zasięg widoczności (menu: 1 daleki, .7 średni, .5 bliski): promień kafli i mgła */
+  viewScale = 1;
   /** licznik wydajności */
   readonly perf = new PerfStats();
   /** dane rysowania z ostatniej klatki */
@@ -369,14 +371,15 @@ export class Game {
       const top = (x: number, z: number) => w.roofTop(x, z);
       if (mode === 'car') cam.chase(V, 9, 2.2, 1.2, dt, now, top); else cam.chase(V, 17, 5, 2.5, dt, now, top);
     }
-    const radius = mode === 'heli' ? Math.min(3000, 900 + alt * 10) : mode === 'car' ? 1200 : under ? 600 : 900;
+    const radius = Math.max(450, (mode === 'heli' ? Math.min(3000, 900 + alt * 10) : mode === 'car' ? 1200 : under ? 600 : 900) * this.viewScale);
     this.view!.update(P.x, P.z, radius); T.lap('kafle (doczytywanie)');
     this.transitView?.update(P.x, P.z, Math.min(radius, 1500), this.riding);
     this.airView?.update(P.x, P.z); T.lap('komunikacja i samoloty');
     const { grid, fog } = this.ctx;
     const gs = mode === 'heli' && alt > 120 ? 5 : 1, step = 10 * gs, gx = Math.round(P.x / step) * step, gz = Math.round(P.z / step) * step;
     grid.scale.set(gs, 1, gs); grid.position.set(gx, w.terrain ? 0 : .04, gz); this.drape.update(gx, gz, gs, w.terrain ? w.ground : null);
-    T.lap('teren i siatka'); fog.near = under ? 30 : 60; fog.far = under ? 240 : mode === 'heli' ? Math.min(6000, 700 + alt * 12) : mode === 'car' ? 900 : 650;
+    T.lap('teren i siatka'); fog.near = under ? 30 : 60; fog.far = under ? 240 : Math.max(380, (mode === 'heli' ? Math.min(6000, 700 + alt * 12) : mode === 'car' ? 900 : 650) * this.viewScale);
+    { const cam = this.ctx.camera, far = Math.min(6000, fog.far * 1.15 + 60); if (Math.abs(cam.far - far) > 25) { cam.far = far; cam.updateProjectionMatrix(); } } // poza mgłą nic nie jest rysowane
     // wnętrza budynków wokół gracza (ten sam algorytm co na serwerze: przewidywanie ruchu się zgadza)
     if (this.interiors) {
       if (now - this.lastInt > 300) { this.lastInt = now; const me = s0Pos(this); w.interiors.sync(me ? [me] : []); }

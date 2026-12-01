@@ -142,7 +142,9 @@ Nabrzeża nadal wyglądają źle i są popsute, a rzeki powodują najwięcej bł
 
 ## 18. Płynność gry (zwłaszcza lot helikopterem na telefonie) (W TOKU – 01.12.2026)
 
-Zrobione: minimapa z tłem w pamięci podręcznej (przerysowanie tylko po przesunięciu o ćwierć widoku) – czas minimapy na klatkę 3,6 → 0,3 ms w teście; wybór rozdzielczości obrazu w menu (2× / 1,5× / 1×, na telefonie domyślnie 1,5×); minimapę można wyłączyć. Dalej: pomiar na telefonie (licznik P, dziennik L) i kolejne miejsca – rysowanie (liczba wywołań i trójkątów), wczytywanie kafli w czasie lotu.
+Zrobione: minimapa z tłem w pamięci podręcznej (przerysowanie tylko po przesunięciu o ćwierć widoku) – czas minimapy na klatkę 3,6 → 0,3 ms w teście; wybór rozdzielczości obrazu w menu (2× / 1,5× / 1×, na telefonie domyślnie 1,5×); minimapę można wyłączyć. Dodatkowo (01.12.2026): witryny sklepów z poziomem szczegółów (dalej niż 45 m bez wnętrza, półek i ekspedienta) – ok. 14% mniej wywołań rysowania na Rynku; ustawienie „Zasięg widoczności” (100/70/50%, na telefonie 70%) – promień kafli i mgła, rysowanie kończy się tuż za mgłą (efekt głównie wysoko w locie).
+
+Dalej: (1) pomiar na telefonie (licznik P, dziennik L); (2) kafle: ok. 21 osobnych elementów na kafel, ok. 300 wywołań przy 12–16 kaflach – uproszczona wersja dalekich kafli (scalone bryły, bez okien fizycznych i rekwizytów); (3) auta i piesi NPC: wiele elementów na postać / auto – scalenie lub instancje.
 
 Lot helikopterem jest szarpany, szczególnie na telefonie. Zoptymalizować grę jak najlepiej, a w razie potrzeby zmienić sposób wyświetlania i generowania świata (np. wczytywanie kafli, poziomy szczegółów, rozkład pracy na klatki).
 

@@ -306,6 +306,11 @@ const resSel = $<HTMLSelectElement>('resSel'), isTouch = document.body.classList
 const setRes = (v: number, log = true) => { const r = Math.min(devicePixelRatio || 1, v); game.ctx.renderer.setPixelRatio(r); game.ctx.renderer.setSize(innerWidth, innerHeight, false); resSel.value = String(v); save('mm.rozdzielczosc', String(v)); if (log) logEvent(`rozdzielczość obrazu: ${v}× (efektywnie ${r.toFixed(2)}×)`); };
 setRes(load('mm.rozdzielczosc', isTouch ? 1.5 : 2), false);
 resSel.onchange = () => setRes(+resSel.value);
+// zasięg widoczności: promień wczytanych kafli i mgła (na telefonie domyślnie 70%)
+const zasSel = $<HTMLSelectElement>('zasSel');
+const setZas = (v: number, log = true) => { game.viewScale = v; zasSel.value = String(v); save('mm.zasieg', String(v)); if (log) logEvent(`zasięg widoczności: ${Math.round(v * 100)}%`); };
+setZas(load('mm.zasieg', isTouch ? .7 : 1), false);
+zasSel.onchange = () => setZas(+zasSel.value);
 // minimapa: włączana / wyłączana w menu (wyłączona oszczędza czas klatki – rysowanie mapy na płótnie)
 const miniChk = $<HTMLInputElement>('miniChk');
 const setMini = (on: boolean, log = true) => { miniOn = on; miniChk.checked = on; mini.style.display = on ? '' : 'none'; save('mm.minimapa', on ? '1' : '0'); if (log) logEvent(`minimapa ${on ? 'włączona' : 'wyłączona'}`); };

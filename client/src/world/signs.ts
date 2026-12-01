@@ -128,7 +128,12 @@ export class Signs {
         else blk = true;
       }
       const open = isOpen(shopKind(f.p), hour), o = this.live.get(i);
-      if (o) o.traverse(c => { if (c.userData.clerk) c.visible = open && !blk; else if (c.userData.room) c.visible = !blk; });
+      // poziom szczegółów: dalej niż 45 m tylko szyba, rama i szyld (wnętrze, półki i ekspedient ukryte – mniej wywołań rysowania)
+      const close = Math.hypot(s.x - x, s.z - z) < 45;
+      if (o) o.traverse(c => {
+        const m = c as THREE.Mesh, glass = !!(m.material && (m.material as THREE.Material).transparent);
+        if (c.userData.clerk) c.visible = open && !blk && close; else if (c.userData.room) c.visible = !blk && close; else if (c.userData.box && !glass) c.visible = close;
+      });
       this.holes.push({ c: f.c, u: f.u, w: f.w, y0: f.base + SHOP_Y0, y1: f.base + SHOP_Y1, up: 1.5 });
       this.fronts.push(f);
     });
