@@ -43,7 +43,7 @@ Trzeba to uporządkować:
 - witryny powstają tylko na wolnej, widocznej ścianie;
 - całość ma być logiczna i wizualnie akceptowalna.
 
-## 3. Usunąć wiszące w powietrzu tabliczki
+## 3. Usunąć wiszące w powietrzu tabliczki (ZROBIONE – 01.12.2026: w lokalnej grze 0 unoszących się napisów przy ul. Krupniczej i na Rynku)
 
 Chodzi o tabliczki miejsc, które nie są używane w grze (np. „STX Next Krupnicza 13”, „Kancelaria Adwokacka…”).
 
@@ -147,7 +147,7 @@ Płoty parceli (tools/lib/plots.ts) układają się dziś w przypadkowe wieloką
 
 Bloki (np. przy ul. Pomorskiej, x -103, z -551) często renderują się tak, że brakuje części ścian albo stropów: widać przez nie niebo i pustą przestrzeń w środku. To nie jest pojedynczy przypadek. Każdy budynek ma być zamkniętą bryłą (ściany, dach, ściany przy przejazdach bramnych i przewiązkach).
 
-## 22. Restauracja między mostami zapadnięta w ziemi
+## 22. Restauracja między mostami zapadnięta w ziemi (ZROBIONE – 01.12.2026: budynki, których obrys zahacza o wodę, stoją na najwyższym punkcie brzegu – `World.baseOf`)
 
 Restauracja nad Odrą między mostami (okolice x -80, z -547) jest wkopana w teren, widać tylko dachy. Budynki przy nabrzeżach muszą stać na poziomie terenu po obróbce brzegów (do zrobienia razem z punktem 16).
 

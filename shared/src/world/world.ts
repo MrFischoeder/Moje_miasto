@@ -68,26 +68,29 @@ export class World implements Surface {
    * wychodziły ponad grunt. Na stoku budynek stoi wyżej od strony spadku, różnicę wypełnia cokół (lowOf).
    * Ograniczenie 8 m ponad najniższy punkt chroni przed błędami modelu terenu (skarpy przy rzekach).
    */
-  baseOf(pts: XZ[]): number { const [lo, hi] = this.footing(pts); return Math.min(hi, lo + 8); }
+  baseOf(pts: XZ[]): number { const [lo, hi, wet] = this.footing(pts); return wet ? hi : Math.min(hi, lo + 8); }
   /** Najniższy punkt terenu wzdłuż ścian (spód cokołu). */
   lowOf(pts: XZ[]): number { return this.footing(pts)[0]; }
-  private footing(pts: XZ[]): [number, number] {
-    if (!this.terrain || !pts.length) return [0, 0];
-    let lo = Infinity, hi = -Infinity;
-    const at = (x: number, z: number) => { const y = this.ground(x, z); if (y < lo) lo = y; if (y > hi) hi = y; };
+  /** [najniższy, najwyższy punkt terenu wzdłuż ścian, czy obrys zahacza o wodę] */
+  private footing(pts: XZ[]): [number, number, boolean] {
+    if (!this.terrain || !pts.length) return [0, 0, false];
+    // punkty nad wodą pomijane; obrys zahaczający o wodę (w OSM wchodzi w rzekę): budynek stoi na najwyższym punkcie
+    // brzegu pod obrysem (baseOf), a nie przy dnie – inaczej był zakopany o kilkanaście metrów; cały w wodzie: jak dotąd
+    let lo = Infinity, hi = -Infinity, wlo = Infinity, whi = -Infinity;
+    const at = (x: number, z: number) => { const y = this.ground(x, z); if (this.water.hit(x, z)) { if (y < wlo) wlo = y; if (y > whi) whi = y; return; } if (y < lo) lo = y; if (y > hi) hi = y; };
     for (let i = 0; i < pts.length; i++) {
       const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], n = Math.min(40, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 4));
       for (let k = 0; k < n; k++) at(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n);
     }
-    return [lo, hi];
+    return lo === Infinity ? [wlo, whi, false] : [lo, hi, wlo !== Infinity];
   }
 
   // ---------- kafelki ----------
   addTile(t: TileData): void {
     const k = tileKey(t.x, t.y); if (this.tiles.has(k)) return; this.tiles.set(k, t); this.activity.changed(k);
     if (t.dem && this.terrain) this.terrain.addFine(t.dem); // dokładny teren przed budynkami i mostami
+    for (const a of t.a) if (a.k === 'water') this.water.add(toXZ(a.o), 0, a.i?.map(toXZ), k); // woda przed budynkami (podstawa bez punktów nad wodą)
     for (const b of t.b) if (b.mh < 2) { const o = toXZ(b.o); this.buildings.add(o, this.baseOf(o) + b.h, b.i?.map(toXZ), k); }
-    for (const a of t.a) if (a.k === 'water') this.water.add(toXZ(a.o), 0, a.i?.map(toXZ), k);
     const deck = (pts: XZ[], hw: number, bw: number[] | undefined) => {
       let arc = 0;
       for (let i = 0; i < pts.length - 1; i++) {
