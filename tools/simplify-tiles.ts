@@ -9,6 +9,7 @@ import pc from 'polygon-clipping';
 import type { Flat, TileBuilding, TileData, TileIndex, TileRoad } from '../shared/src/tiles/types';
 import { writeTiles } from './lib/common';
 import { closeDeadEnds } from './lib/deadEnds';
+import { fixOverlaps } from './lib/overlaps';
 import { cityPavements, pruneSideFootways, straightenPaths, thinPathMesh, inferPassages, normalizeRoads } from './lib/roads';
 import { makePlots } from './lib/plots';
 import { buildIntersections } from './lib/intersections';
@@ -191,6 +192,7 @@ for (const f of readdirSync(src)) {
   if (++n % 100 === 0) console.log(`${n}/${idx.tiles.length}`);
 }
 const rn = normalizeRoads(tiles); console.log(`ulice: ${rn.roads} odcinków, wyrównane krótkie: ${rn.absorbed}, płynne zwężenia: ${rn.tapers}`);
+const ov = fixOverlaps(tiles); console.log(`bryły nachodzące: usunięte części bez wysokości ${ov.parts}, dublujące się budynki ${ov.dupes}`);
 const ps = inferPassages(tiles); console.log(`bramy przejazdowe: przez budynek ${ps.through}, ślepe końce przy ścianie ${ps.deadEnd}`);
 const ix0 = buildIntersections(tiles); console.log(`skrzyżowania: ${ix0.junctions} (z sygnalizacją ${ix0.signals}), połączone łączniki ${ix0.merged}`);
 const pl = makePlots(tiles); console.log(`posesje z płotem: ${pl.plots} (pominięte ${pl.skipped}), odcinki płotu ${pl.segs}`);

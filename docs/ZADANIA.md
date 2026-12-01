@@ -31,7 +31,9 @@ Uwagi z obecnego stanu:
 - Po uproszczeniu ścieżek część z nich kończy się na trawie kilka metrów od chodnika. Wcześniej łączyły się ze ścieżką biegnącą wzdłuż ulicy, która została usunięta.
 - Na zrzucie z ul. Krupniczej (x -376, z 180) widać wąskie przejście między budynkami, które kończy się ścianą.
 
-## 2. Budynki wchodzące jeden w drugi i kolizje witryn
+## 2. Budynki wchodzące jeden w drugi i kolizje witryn (CZĘŚCIOWO ZROBIONE – 01.12.2026)
+
+Zrobione: części budynków bez własnej wysokości w obrysie budynku głównego są usuwane (424), a budynki dublujące się wewnątrz większych też (28), w potoku kafli (`tools/lib/overlaps.ts`). Zostaje: sprawdzić witryny sklepów nachodzące na sąsiednie bryły.
 
 Na ul. Krupniczej (x -420, z 231) budynki się przenikają, a do tego nakładają się na nie witryny sklepów. Wygląda to źle.
 
