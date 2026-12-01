@@ -115,12 +115,16 @@ export class TileWindows {
   private chunks: Chunk[] = [];
   constructor(data: Float32Array, private M: WindowMaterials) {
     this.group.name = 'okna';
-    const cells = new Map<string, number[]>();
-    for (let i = 0; i < data.length; i += WIN_STRIDE) {
-      const k = Math.floor(data[i] / CELL) + ',' + Math.floor(data[i + 2] / CELL);
-      let l = cells.get(k); if (!l) cells.set(k, l = []); for (let j = 0; j < WIN_STRIDE; j++) l.push(data[i + j]);
+    // podział na komórki w dwóch przebiegach (liczenie, kopiowanie do gotowych tablic) – bez push do tablic JS (płynność)
+    const n = data.length / WIN_STRIDE, cellOf = new Int32Array(n), idx = new Map<string, number>(), cnt: number[] = [], keys: string[] = [];
+    for (let w = 0; w < n; w++) {
+      const i = w * WIN_STRIDE, k = Math.floor(data[i] / CELL) + ',' + Math.floor(data[i + 2] / CELL);
+      let c = idx.get(k); if (c == null) { c = cnt.length; idx.set(k, c); cnt.push(0); keys.push(k); }
+      cellOf[w] = c; cnt[c]++;
     }
-    for (const [k, l] of cells) { const [i, j] = k.split(',').map(Number); this.chunks.push({ cx: (i + .5) * CELL, cz: (j + .5) * CELL, data: new Float32Array(l), mesh: null }); }
+    const arrs = cnt.map(c => new Float32Array(c * WIN_STRIDE)), pos = new Int32Array(cnt.length);
+    for (let w = 0; w < n; w++) { const c = cellOf[w]; arrs[c].set(data.subarray(w * WIN_STRIDE, (w + 1) * WIN_STRIDE), pos[c]); pos[c] += WIN_STRIDE; }
+    keys.forEach((k, c) => { const [i, j] = k.split(',').map(Number); this.chunks.push({ cx: (i + .5) * CELL, cz: (j + .5) * CELL, data: arrs[c], mesh: null }); });
   }
 
   update(x: number, z: number): void {

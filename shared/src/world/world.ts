@@ -91,12 +91,27 @@ export class World implements Surface {
   }
 
   // ---------- kafelki ----------
-  addTile(t: TileData): void {
-    const k = tileKey(t.x, t.y); if (this.tiles.has(k)) return; this.tiles.set(k, t); this.activity.changed(k);
-    if (t.dem && this.terrain) this.terrain.addFine(t.dem); // dokładny teren przed budynkami i mostami
-    for (const a of t.a) if (a.k === 'water') this.water.add(toXZ(a.o), 0, a.i?.map(toXZ), k); // woda przed budynkami (podstawa bez punktów nad wodą)
-    for (const b of t.b) if (b.mh < 2) { const o = toXZ(b.o); this.buildings.add(o, this.baseOf(o) + b.h, b.i?.map(toXZ), k); }
-    { const fr = shopFronts(t, this); this.fronts.set(k, fr); for (const f of fr) { const zn = shopZones(f); this.shopRooms.add(zn.room, f.p.id, undefined, k); this.shopDoors.add(zn.door, f.p.id, undefined, k); } }
+  addTile(t: TileData): void { for (const st of this.addTileSteps(t)) st(); }
+  /**
+   * Dodanie kafla w krokach (klient rozkłada je na kolejne klatki – płynność przy doczytywaniu; serwer wykonuje od razu):
+   * teren i woda, budynki porcjami, witryny, pomosty / nabrzeża / bramy / płoty, wnętrza.
+   */
+  addTileSteps(t: TileData): (() => void)[] {
+    const k = tileKey(t.x, t.y); if (this.tiles.has(k)) return [];
+    const steps: (() => void)[] = [], L = (label: string, f: () => void) => Object.assign(f, { label });
+    steps.push(L('świat: teren i woda', () => {
+      this.tiles.set(k, t); this.activity.changed(k);
+      if (t.dem && this.terrain) this.terrain.addFine(t.dem); // dokładny teren przed budynkami i mostami
+      for (const a of t.a) if (a.k === 'water') this.water.add(toXZ(a.o), 0, a.i?.map(toXZ), k); // woda przed budynkami (podstawa bez punktów nad wodą)
+    }));
+    const B = t.b.filter(b => b.mh < 2);
+    for (let i0 = 0; i0 < B.length; i0 += 60) steps.push(L('świat: budynki', () => { for (const b of B.slice(i0, i0 + 60)) { const o = toXZ(b.o); this.buildings.add(o, this.baseOf(o) + b.h, b.i?.map(toXZ), k); } }));
+    steps.push(L('świat: witryny', () => { const fr = shopFronts(t, this); this.fronts.set(k, fr); for (const f of fr) { const zn = shopZones(f); this.shopRooms.add(zn.room, f.p.id, undefined, k); this.shopDoors.add(zn.door, f.p.id, undefined, k); } }));
+    steps.push(L('świat: pomosty, bramy, płoty', () => this.addDecks(t, k)));
+    steps.push(L('świat: wnętrza', () => this.interiors.addTile(t)));
+    return steps;
+  }
+  private addDecks(t: TileData, k: string): void {
     const deck = (pts: XZ[], hw: number, bw: number[] | undefined) => {
       let arc = 0;
       for (let i = 0; i < pts.length - 1; i++) {
@@ -120,7 +135,6 @@ export class World implements Surface {
     }
     for (const l of t.l) if (l.br) deck(toXZ(l.p), 2.4, l.bw);
     this.addPassages(t, k); this.addFences(t, k); this.deckVersion++;
-    this.interiors.addTile(t);
   }
   removeTile(k: string): void {
     for (const [key, l] of this.passages) { const f = l.filter(q => q.k !== k); if (f.length) this.passages.set(key, f); else this.passages.delete(key); }

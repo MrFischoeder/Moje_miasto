@@ -1,5 +1,7 @@
 // Doładowywanie kafelków wokół gracza (dalej dla helikoptera) i zwalnianie dalekich.
-// Kolizje trafiają do World (shared), bryły do sceny; jeden kafelek budowany na klatkę.
+// Kolizje trafiają do World (shared), bryły do sceny. Praca nad nowym kaflem rozłożona na wiele klatek (płynność
+// w locie): kolejka kroków z limitem czasu na klatkę, bryły z wątku składane w tym samym limicie, a elementy
+// nowego kafla odsłaniane stopniowo (wysyłanie do karty graficznej po kilka na klatkę).
 import * as THREE from 'three';
 import { TILE_SIZE, tileKey, type TileData, type TileIndex } from '@miasto/shared/tiles/types';
 import type { World } from '@miasto/shared/world/world';
@@ -12,7 +14,11 @@ import TileBuildWorker from './tileWorker?worker&inline';
 import type { TileWorkerIn, TileWorkerOut } from './tileWorker';
 import { assembleTile, buildTileView, TileMaterials, type TileView } from './tileView';
 
-export interface StreamStats { indexed: number; loaded: number; visible: number; pending: number; lastBuildMs: number; maxBuildMs: number; lastAssembleMs?: number; maxAssembleMs?: number }
+export interface StreamStats {
+  /** najdłuższy pojedynczy krok pracy nad kaflem [ms] i jego nazwa (diagnostyka płynności) */
+  maxStepMs: number; maxStepName?: string; indexed: number; loaded: number; visible: number; pending: number; lastBuildMs: number; maxBuildMs: number; lastAssembleMs?: number; maxAssembleMs?: number }
+
+const lab = (label: string, f: () => void) => Object.assign(f, { label });
 
 export class TileStreamer {
   readonly group = new THREE.Group();
@@ -22,8 +28,15 @@ export class TileStreamer {
   private views = new Map<string, TileView>();
   private loading = new Set<string>();
   private ready: TileData[] = [];
+  /** kroki pracy nad kaflami (wykonywane w limicie czasu na klatkę), gotowe bryły z wątku, elementy do odsłonięcia */
+  private steps: (() => void)[] = [];
+  private built: TileWorkerOut['d'][] = [];
+  private reveal: { o: THREE.Object3D; win: boolean }[] = [];
+  private xray = false;
+  /** limit czasu pracy nad kaflami na klatkę [ms] i liczba elementów odsłanianych na klatkę */
+  static BUDGET_MS = 4; static REVEAL_PER_FRAME = 3;
   private disposed = false;
-  readonly stats: StreamStats = { indexed: 0, loaded: 0, visible: 0, pending: 0, lastBuildMs: 0, maxBuildMs: 0 };
+  readonly stats: StreamStats = { maxStepMs: 0, indexed: 0, loaded: 0, visible: 0, pending: 0, lastBuildMs: 0, maxBuildMs: 0 };
   index: TileIndex | null = null;
   /** wywoływane po dołożeniu / usunięciu kafelka (np. odświeżenie podpisów) */
   onChange: () => void = () => {};
@@ -41,9 +54,7 @@ export class TileStreamer {
       const w = new TileBuildWorker(); this.worker = w;
       const init: TileWorkerIn = { t: 'init', city: this.world.key, terrain: this.world.terrain ? this.world.terrain.encode() : null }; w.postMessage(init);
       w.onmessage = (e: MessageEvent<TileWorkerOut>) => {
-        const d = e.data.d; if (!this.building.delete(d.key) || !this.data.has(d.key) || this.disposed) return; // kafel już zwolniony
-        const t0 = performance.now(); this.addView(d.key, assembleTile(d, this.mats));
-        const a = performance.now() - t0; this.stats.lastAssembleMs = a; this.stats.maxAssembleMs = Math.max(this.stats.maxAssembleMs ?? 0, a);
+        if (!this.disposed) this.built.push(e.data.d); // składanie w update() (limit czasu na klatkę)
       };
       w.onerror = () => { this.workerFailed = true; this.worker = null; };
     } catch { this.workerFailed = true; }
@@ -51,6 +62,8 @@ export class TileStreamer {
   }
   private addView(k: string, v: TileView): void {
     const old = this.views.get(k); if (old) { this.group.remove(old.group); old.dispose(); } // nigdy dwa widoki jednego kafla
+    // elementy kafla ukryte i odsłaniane po kilka na klatkę (rozłożenie wysyłania brył do karty graficznej)
+    for (const c of v.group.children) { this.reveal.push({ o: c, win: c === v.windows.group }); c.visible = false; }
     this.views.set(k, v); this.group.add(v.group);
     this.stats.lastBuildMs = v.ms; this.stats.maxBuildMs = Math.max(this.stats.maxBuildMs, v.ms);
     this.onChange();
@@ -81,18 +94,41 @@ export class TileStreamer {
       const [tx, ty] = k.split('_').map(Number); this.loading.add(k);
       this.source.load(tx, ty).then(t => { this.loading.delete(k); if (!this.disposed && t) this.ready.push(t); else if (!t) this.available.delete(k); });
     }
-    // jeden kafelek na klatkę: kolizje od razu, bryły liczone w wątku kafli (albo od razu, gdy wątku brak)
-    let t = this.ready.shift();
-    while (t && this.data.has(tileKey(t.x, t.y))) t = this.ready.shift(); // już wczytany
-    if (t) {
-      const k = tileKey(t.x, t.y); this.data.set(k, t); this.world.addTile(t);
-      if (t.dem) this.ground.refresh(t.x, t.y); // dokładny teren: siatka gruntu od nowa
-      const w = this.tileWorker();
-      if (w) { this.building.add(k); const msg: TileWorkerIn = { t: 'build', tile: t, stops: this.stopsFor(t.x, t.y) }; w.postMessage(msg); }
-      else this.addView(k, buildTileView(t, this.mats, this.world.terrain ? this.world : null, this.world, this.stopsFor(t.x, t.y)));
-      const water = t.a.filter(a => a.k === 'water');
-      if (water.length) this.ground.setWater(t.x, t.y, water.flatMap(a => [toXZ(a.o)]));
+    // nowy kafel (gdy poprzedni już przerobiony): kroki – kolizje i świat, grunt i woda, zlecenie brył wątkowi
+    if (!this.steps.length) {
+      let t = this.ready.shift();
+      while (t && this.data.has(tileKey(t.x, t.y))) t = this.ready.shift(); // już wczytany
+      if (t) {
+        const tt = t, k = tileKey(tt.x, tt.y);
+        this.data.set(k, tt);
+        this.world.addTileSteps(tt).forEach(st => this.steps.push(lab((st as { label?: string }).label ?? 'świat', () => { if (this.data.get(k) === tt) st(); }))); // świat: kroki (budynki porcjami itd.)
+        this.steps.push(lab('grunt', () => {
+          if (this.data.get(k) !== tt) return;
+          if (tt.dem) this.ground.refresh(tt.x, tt.y); // dokładny teren: siatka gruntu od nowa
+          const water = tt.a.filter(a => a.k === 'water');
+          if (water.length) this.ground.setWater(tt.x, tt.y, water.flatMap(a => [toXZ(a.o)]));
+        }));
+        this.steps.push(lab('wątek', () => {
+          if (this.data.get(k) !== tt) return;
+          const w = this.tileWorker();
+          if (w) { this.building.add(k); const msg: TileWorkerIn = { t: 'build', tile: tt, stops: this.stopsFor(tt.x, tt.y) }; w.postMessage(msg); }
+          else this.addView(k, buildTileView(tt, this.mats, this.world.terrain ? this.world : null, this.world, this.stopsFor(tt.x, tt.y)));
+        }));
+      }
     }
+    // gotowe bryły z wątku: złożenie jako krok
+    while (this.built.length) {
+      const d = this.built.shift()!;
+      this.steps.push(lab('składanie', () => {
+        if (!this.building.delete(d.key) || !this.data.has(d.key) || this.disposed) return; // kafel już zwolniony
+        const t0 = performance.now(); this.addView(d.key, assembleTile(d, this.mats));
+        const a = performance.now() - t0; this.stats.lastAssembleMs = a; this.stats.maxAssembleMs = Math.max(this.stats.maxAssembleMs ?? 0, a);
+      }));
+    }
+    // kroki w limicie czasu (co najmniej jeden na klatkę)
+    { const t0 = performance.now(); do { const st = this.steps.shift(); if (!st) break; const s0 = performance.now(); st(); const ds = performance.now() - s0; if (ds > this.stats.maxStepMs) { this.stats.maxStepMs = ds; this.stats.maxStepName = (st as { label?: string }).label ?? '?'; } } while (performance.now() - t0 < TileStreamer.BUDGET_MS); }
+    // odsłanianie elementów nowych kafli po kilka na klatkę
+    for (let n = 0; n < TileStreamer.REVEAL_PER_FRAME && this.reveal.length; n++) { const q = this.reveal.shift()!; q.o.visible = !(q.win && this.xray); }
     // zwalnianie: poza promieniem + 600 m
     for (const [k, v] of this.views) {
       const [i, j] = k.split('_').map(Number);
@@ -101,14 +137,14 @@ export class TileStreamer {
       this.group.remove(v.group); v.dispose(); this.views.delete(k); this.data.delete(k); this.world.removeTile(k); this.worker?.postMessage({ t: 'remove', key: k } as TileWorkerIn);
       const tt = { x: i, y: j }; this.ground.setWater(tt.x, tt.y, null); this.onChange();
     }
-    this.stats.loaded = this.data.size; this.stats.visible = this.views.size; this.stats.pending = this.loading.size + this.ready.length;
+    this.stats.loaded = this.data.size; this.stats.visible = this.views.size; this.stats.pending = this.loading.size + this.ready.length + this.steps.length + this.built.length + this.building.size + (this.reveal.length ? 1 : 0);
   }
 
   loadedTiles(): Iterable<TileData> { return this.data.values(); }
   get hasTiles(): boolean { return this.available.size > 0; }
   get buildingCount(): number { let n = 0; for (const t of this.data.values()) n += t.b.length; return n; }
 
-  setXray(on: boolean): void { this.mats.setXray(on); for (const v of this.views.values()) v.windows.group.visible = !on; }
+  setXray(on: boolean): void { this.xray = on; this.mats.setXray(on); for (const v of this.views.values()) if (!this.reveal.some(q => q.o === v.windows.group)) v.windows.group.visible = !on; }
 
   /** Fizyczne okna przy kamerze; lit: odsetek zapalonych okien. */
   updateWindows(x: number, z: number, lit: number): void {

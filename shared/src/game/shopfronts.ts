@@ -21,7 +21,13 @@ export const isFrontPoi = (p: TilePoi) => p.b != null && (p.c === 'shop' || (p.c
 export function shopFronts(t: TileData, world: World | null, skip?: (o: number[]) => boolean): Front[] {
   const out: Front[] = [], used = new Map<string, [number, number][]>();
   const roads = t.r.filter(r => !r.tu && !r.br && r.k !== 'steps');
-  const nearRoad = (x: number, z: number, R: number) => roads.some(r => { for (let i = 0; i + 3 < r.p.length; i += 2) { const ax = r.p[i], az = r.p[i + 1], dx = r.p[i + 2] - ax, dz = r.p[i + 3] - az, L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < R + r.w / 2) return true; } return false; });
+  // odcinki dróg w siatce 25 m (wcześniej każde zapytanie przeglądało wszystkie drogi kafla – wolno przy wczytywaniu)
+  const RC = 25, rg = new Map<string, [number, number, number, number, number][]>();
+  for (const r of roads) for (let i = 0; i + 3 < r.p.length; i += 2) {
+    const sg: [number, number, number, number, number] = [r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], r.w / 2];
+    for (let gx = Math.floor((Math.min(sg[0], sg[2]) - 20) / RC); gx <= Math.floor((Math.max(sg[0], sg[2]) + 20) / RC); gx++) for (let gz = Math.floor((Math.min(sg[1], sg[3]) - 20) / RC); gz <= Math.floor((Math.max(sg[1], sg[3]) + 20) / RC); gz++) { const k = gx + ',' + gz; let l = rg.get(k); if (!l) rg.set(k, l = []); l.push(sg); }
+  }
+  const nearRoad = (x: number, z: number, R: number) => (rg.get(Math.floor(x / RC) + ',' + Math.floor(z / RC)) ?? []).some(([ax, az, bx, bz, hw]) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(ax + dx * u - x, az + dz * u - z) < R + hw; });
   for (const p of t.poi) {
     if (!isFrontPoi(p)) continue;
     const b = t.b.find(q => q.id === p.b && !q.part && q.mh < .5); if (!b || b.wd || skip?.(b.o)) continue; // skip: budynki zastąpione własnym modelem (landmarki, klient)

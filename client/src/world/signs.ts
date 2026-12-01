@@ -63,12 +63,21 @@ function wallNear(world: World, x: number, z: number, dx: number, dz: number, jx
 export class Signs {
   readonly group = new THREE.Group();
   private list: Sign[] = [];
-  private live = new Map<number, THREE.Object3D>();
+  private live = new Map<Sign, THREE.Object3D>();
+  /** tabliczki i witryny policzone dla kafla (ten sam obiekt kafla: bez ponownego liczenia) */
+  private cache = new Map<TileData, Sign[]>();
 
   /** Przebudowa listy po zmianie kafelków (tylko dane, bez sprite'ów). */
   rebuild(tiles: Iterable<TileData>, ground: (x: number, z: number) => number = () => 0, world: World | null = null): void {
-    this.list = [];
-    for (const t of tiles) {
+    // tylko nowe kafle są liczone; obiekty istniejących tabliczek i witryn zostają w scenie (płynność przy doczytywaniu)
+    const next = new Map<TileData, Sign[]>(), list: Sign[] = [];
+    for (const t of tiles) { let e = this.cache.get(t); if (!e) e = this.compute(t, ground, world); next.set(t, e); for (const q of e) list.push(q); }
+    this.cache = next; this.list = list;
+    const keep = new Set(list); for (const [k, o] of this.live) if (!keep.has(k)) this.drop(k, o);
+  }
+  private compute(t: TileData, ground: (x: number, z: number) => number, world: World | null): Sign[] {
+    const out: Sign[] = [];
+    {
       // skrzyżowania ulic o różnych nazwach: tabliczki na ścianach narożnych budynków, równolegle do każdej z ulic
       const legs = new Map<number, { name: string; dx: number; dz: number; hw: number }[]>();
       for (const r of t.r) if (r.n && !r.tu) for (let i = 0; i < r.j.length; i += 2) {
@@ -90,7 +99,7 @@ export class Signs {
             const w = wallNear(world, px, pz, leg.dx, leg.dz, g.x, g.z); if (!w || seen.some(([a, b]) => Math.hypot(a - w.x, b - w.z) < 2)) continue;
             seen.push([w.x, w.z]); n++;
             const name = leg.name, city = t.city, yaw = Math.atan2(w.nx, w.nz);
-            this.list.push({ x: w.x + w.nx * .06, z: w.z + w.nz * .06, y: ground(w.x + w.nx, w.z + w.nz) + 2.8, shared: true,
+            out.push({ x: w.x + w.nx * .06, z: w.z + w.nz * .06, y: ground(w.x + w.nx, w.z + w.nz) + 2.8, shared: true,
               make: () => { const m = new THREE.Mesh(PLATE_GEO, plateMat(name, city)); m.rotation.y = yaw; return m; } });
           }
           if (n) done.add(leg.name);
@@ -98,11 +107,11 @@ export class Signs {
       }
       // witryny sklepów i lokali na parterach (szyld z nazwą zamiast unoszącej się tabliczki)
       const fronts = shopFronts(t, world), withFront = new Set(fronts.map(f => f.p.id));
-      for (const f of fronts) this.list.push({ x: f.c[0], z: f.c[1], y: f.base, front: f, make: () => buildFront(f) });
+      for (const f of fronts) out.push({ x: f.c[0], z: f.c[1], y: f.base, front: f, make: () => buildFront(f) });
       // tabliczki unoszące się w powietrzu (biura, pomniki, inne punkty bez witryny): usunięte – zostają szyldy nad witrynami
       void withFront;
     }
-    this.clear();
+    return out;
   }
 
   /** Otwory witryn w pobliżu (dla shadera fasad: jak drzwi wejściowe) */
@@ -115,7 +124,7 @@ export class Signs {
   fronts: Front[] = [];
 
   update(x: number, z: number, r = 110): void {
-    const near = new Set<number>(); this.holes = [];
+    const near = new Set<Sign>(); this.holes = [];
     const doors = this.doorsAt?.() ?? [], hour = this.hourAt?.() ?? 12; this.fronts = [];
     // drzwi do wnętrza w miejscu witryny: witryna przesuwa się wzdłuż ściany (szklana witryna zawsze widoczna);
     // gdy na ścianie nie ma miejsca, znika tylko makieta wnętrza (drzwi zostają przejściem)
@@ -125,10 +134,10 @@ export class Signs {
       let blk = false;
       if (hit(f, f.t)) {
         let best: number | null = null; for (let t = f.w / 2 + .8; t <= f.L - f.w / 2 - .8; t += .5) if (!hit(f, t) && (best == null || Math.abs(t - f.t) < Math.abs(best - f.t))) best = t;
-        if (best != null) { f.t = best; f.c = [f.a[0] + f.u[0] * best, f.a[1] + f.u[1] * best]; s.x = f.c[0]; s.z = f.c[1]; const o = this.live.get(i); if (o) this.drop(i, o); }
+        if (best != null) { f.t = best; f.c = [f.a[0] + f.u[0] * best, f.a[1] + f.u[1] * best]; s.x = f.c[0]; s.z = f.c[1]; const o = this.live.get(s); if (o) this.drop(s, o); }
         else blk = true;
       }
-      const open = isOpen(shopKind(f.p), hour), o = this.live.get(i);
+      const open = isOpen(shopKind(f.p), hour), o = this.live.get(s);
       // poziom szczegółów: dalej niż 45 m tylko szyba, rama i szyld (wnętrze, półki i ekspedient ukryte – mniej wywołań rysowania)
       const close = Math.hypot(s.x - x, s.z - z) < 45;
       if (o) o.traverse(c => {
@@ -139,19 +148,19 @@ export class Signs {
       { const dc = doorOffset(f); this.holes.push({ c: [f.c[0] + f.u[0] * dc, f.c[1] + f.u[1] * dc], u: f.u, w: SHOP_DOOR_W + .1, y0: f.base - .05, y1: f.base + 2.3 }); } // otwór drzwi do podłogi
       this.fronts.push(f);
     });
-    this.list.forEach((s, i) => {
-      if (Math.abs(s.x - x) > r || Math.abs(s.z - z) > r) return; near.add(i); if (this.live.has(i)) return;
-      const o = s.make(); o.position.x = s.x; o.position.z = s.z; o.position.y += s.y; this.group.add(o); this.live.set(i, o);
+    this.list.forEach(s => {
+      if (Math.abs(s.x - x) > r || Math.abs(s.z - z) > r) return; near.add(s); if (this.live.has(s)) return;
+      const o = s.make(); o.position.x = s.x; o.position.z = s.z; o.position.y += s.y; this.group.add(o); this.live.set(s, o);
     });
-    for (const [i, o] of this.live) if (!near.has(i)) this.drop(i, o);
+    for (const [s, o] of this.live) if (!near.has(s)) this.drop(s, o);
   }
 
-  clear(): void { for (const [i, o] of this.live) this.drop(i, o); }
-  private drop(i: number, o: THREE.Object3D): void {
+  clear(): void { for (const [k, o] of this.live) this.drop(k, o); }
+  private drop(k: Sign, o: THREE.Object3D): void {
     o.traverse(c => {
       if (c instanceof THREE.Sprite) { c.material.map?.dispose(); c.material.dispose(); } // tabliczki: materiał wspólny, zostaje
       else if (c.userData.own && c instanceof THREE.Mesh) { c.geometry.dispose(); const m = c.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.dispose(); } // witryny
     });
-    this.group.remove(o); this.live.delete(i);
+    this.group.remove(o); this.live.delete(k);
   }
 }
