@@ -25,7 +25,7 @@ import { obb } from '@miasto/shared/interiors/geom';
 import { partsCover } from '@miasto/shared/tiles/parts';
 import { installWindows, type WindowUniforms } from './windows';
 import { FACADE, PAL } from '../../render/palette';
-import { QUAY_W, quaySegments } from '@miasto/shared/world/quays';
+import { QUAY_W, quaySegments, slopeW, slopeY } from '@miasto/shared/world/quays';
 import { assembleInst, buildProps, PropMaterials, type InstData, type StopPoint } from './props';
 import { installLamps, lampUniforms, MAX_LAMPS, type LampUniforms } from '../lampLight';
 
@@ -560,9 +560,9 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
   // --- nabrzeża: mur od wody do korony po gładkim obrysie z OSM, kamienna krawędź (opaska) i pas bruku w głąb lądu ---
   if (g) for (const q of quaySegments(t)) {
     const { a, b: c, ta, tb, n, wl } = q, w = QUAY_W, lo = wl - 1.2, nx = n[0], nz = n[1];
-    if (!q.wall) { // skarpa: od lustra wody do korony 4 m w głąb lądu (przy wodzie kamienny narzut, wyżej trawa)
-      const s = 4;
-      const y = (top: number, d: number) => wl - .4 + (top - wl + .4) * Math.min(1, (d + .3) / 4.3) + .03; // jak teren skarpy (tools/lib/waterBanks.ts)
+    if (!q.wall) { // skarpa: od lustra wody do korony (szerokość ≥ wysokość: najwyżej 45°; przy wodzie kamienny narzut, wyżej trawa)
+      const s = slopeW(Math.max(ta, tb), wl);
+      const y = (top: number, d: number) => slopeY(top, wl, d) + .03; // jak teren skarpy (tools/lib/waterBanks.ts, równy spadek ≤ 45°)
       S.quad([a[0] - nx * .3, y(ta, -.3), a[1] - nz * .3], [c[0] - nx * .3, y(tb, -.3), c[1] - nz * .3], [c[0] + nx * 1.2, y(tb, 1.2), c[1] + nz * 1.2], [a[0] + nx * 1.2, y(ta, 1.2), a[1] + nz * 1.2], C.quayWall);
       S.quad([a[0] + nx * 1.2, y(ta, 1.2), a[1] + nz * 1.2], [c[0] + nx * 1.2, y(tb, 1.2), c[1] + nz * 1.2], [c[0] + nx * s, y(tb, s), c[1] + nz * s], [a[0] + nx * s, y(ta, s), a[1] + nz * s], C.bankGrass);
       continue;

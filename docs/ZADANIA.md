@@ -107,13 +107,25 @@ System punktów nawigacyjnych (waypointów) albo nawigacji, która prowadzi grac
 
 ## 14. Chodniki na mostach
 
+Dodatkowo: kładka piesza przy x 1185, z -119 – w połowie kładki teren (-4,6 m) jest wyżej niż pomost (-7,2 m), przejście kończy się spadkiem. Test przejść po wszystkich mostach (3747 przejść) pokazuje ok. 30 takich spadków (głównie Mosty Jagiellońskie i kładki).
+
 Przykład: most w ciągu ul. Bolesława Krzywoustego nad Widawą. Po jezdni mostu da się chodzić, ale po zejściu na chodnik postać spada z mostu. Chodniki mostów muszą mieć pomost tak samo jak jezdnia (fizyka i wygląd).
 
 ## 15. Bez rowów melioracyjnych (ZROBIONE)
 
 Usunąć z mapy rowy melioracyjne (drobne cieki, ditch/drain). Nie wnoszą wiele do wyglądu, a psują teren.
 
-## 16. Nabrzeża rzek – ważny etap
+## 16. Nabrzeża rzek – ważny etap (ZROBIONE W GŁÓWNEJ CZĘŚCI – 01.12.2026)
+
+Zrobione (`tools/lib/waterBanks.ts`, `shared/src/world/quays.ts`):
+
+- linia brzegu wygładzona: uproszczenie do 2,5 m i uśrednienie, wierzchołek najwyżej 1,5 m od oryginału; bez zmian na granicach kafli i do 15 m od mostów;
+- rodzaj brzegu (mur / skarpa) wybierany dla dłuższych odcinków, bez krótkich przeskoków;
+- korona wyrównana (mediana ±4, potem średnia ±8 wierzchołków);
+- skarpa najwyżej 45° (szerokość ≥ wysokość, 3–10 m), ten sam profil w terenie i w rysowaniu, a pod wodą dalszy równy spadek;
+- teren wystający ponad taflę: z 4,1% do 0,9% punktów wody (ochrona dna przy końcach mostów zawężona z 18 do 12 m).
+
+Zostaje: ok. 1% punktów wody z terenem tuż nad taflą (głównie przy mostach).
 
 Nabrzeża nadal wyglądają źle i są popsute, a rzeki powodują najwięcej błędów na mapie. Uprościć je maksymalnie:
 

@@ -7,6 +7,10 @@ type XZ = [number, number];
 export interface QuaySeg { a: XZ; b: XZ; ta: number; tb: number; n: XZ; wl: number; wall: boolean }
 /** szerokość pasa bruku od muru w głąb lądu [m] */
 export const QUAY_W = 5.5;
+/** skarpa: szerokość [m] od linii wody do korony – nachylenie najwyżej 45° (szerokość ≥ wysokość), 3–10 m */
+export const slopeW = (top: number, wl: number): number => Math.max(3, Math.min(10, top - wl + .4));
+/** wysokość skarpy w odległości d [m] od linii brzegu (w głąb lądu): równy spadek od lustra wody do korony */
+export const slopeY = (top: number, wl: number, d: number): number => wl - .4 + (top - wl + .4) * Math.max(0, Math.min(1, (d + .3) / (slopeW(top, wl) + .3)));
 
 const pip = (r: XZ[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 
