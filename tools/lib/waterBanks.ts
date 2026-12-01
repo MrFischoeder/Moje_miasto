@@ -156,6 +156,42 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   }
   const small = (a: { o: number[] }) => areaOf(a.o) < 1500 && !attached.has(a);
   const inWater = (x: number, z: number) => { const t = tiles.get(Math.floor(x / TILE_SIZE) + '_' + Math.floor(z / TILE_SIZE)); if (!t) return false; for (const a of t.a) if (a.k === 'water' && !small(a) && pip(ring(a.o), x, z) && !(a.i ?? []).some(h => pip(ring(h), x, z))) return true; return false; };
+  // --- wąskie przerwy lądu między wodami (do ok. 6 m, woda po obu stronach – np. styk dwóch obrysów rzeki z OSM, często pod mostem):
+  //     wypełnione wodą (pasy 1 m dołączone do rzeki). Wcześniej teren w przerwie zostawał (pod mostem tylko obniżony do 1,5 m
+  //     pod pomost) i wystawał z wody jako ukośny grzbiet (punkt 32). Mapa wody kafla jako raster 1 m (wypełnianie liniami). ---
+  {
+    let gaps = 0, gid = -100000; const N = TILE_SIZE;
+    const fillRing = (M: Uint8Array, f: number[], x0: number, z0: number) => { // parzystość przecięć: XOR wierszami (dziury zdejmuje drugi XOR)
+      const n = f.length / 2;
+      for (let row = 0; row < N; row++) {
+        const z = z0 + row + .5, xs: number[] = [];
+        for (let i = 0; i < n; i++) { const ax = f[2 * i], az = f[2 * i + 1], bx = f[2 * ((i + 1) % n)], bz = f[2 * ((i + 1) % n) + 1]; if ((az > z) !== (bz > z)) xs.push(ax + (z - az) * (bx - ax) / (bz - az)); }
+        xs.sort((a, b) => a - b);
+        for (let k = 0; k + 1 < xs.length; k += 2) { const c0 = Math.max(0, Math.ceil(xs[k] - x0 - .5)), c1 = Math.min(N - 1, Math.floor(xs[k + 1] - x0 - .5)); for (let c = c0; c <= c1; c++) M[row * N + c] ^= 1; }
+      }
+    };
+    for (const t of tiles.values()) {
+      const W = t.a.filter(a => a.k === 'water' && !small(a)); if (!W.length) continue;
+      const x0 = t.x * TILE_SIZE, z0 = t.y * TILE_SIZE, M = new Uint8Array(N * N), B = new Uint8Array(N * N);
+      for (const a of W) { const m = new Uint8Array(N * N); for (const f of [a.o, ...(a.i ?? [])]) fillRing(m, f, x0, z0); for (let q = 0; q < m.length; q++) M[q] |= m[q]; }
+      for (const b of t.b) if (!b.part) fillRing(B, b.o, x0, z0);
+      const wet = (c: number, r: number) => c >= 0 && r >= 0 && c < N && r < N && M[r * N + c] === 1;
+      const near = (c: number, r: number, dc: number, dr: number) => { for (let d = 1; d <= 3; d++) if (wet(c + dc * d, r + dr * d)) return true; return false; };
+      const add: typeof t.a = [];
+      for (let r = 0; r < N; r++) {
+        let run = -1;
+        const flush = (c: number) => { if (run >= 0) { add.push({ id: gid--, k: 'water', o: [x0 + run, z0 + r, x0 + c, z0 + r, x0 + c, z0 + r + 1, x0 + run, z0 + r + 1] }); gaps += c - run; run = -1; } };
+        for (let c = 0; c < N; c++) {
+          let gap = false;
+          if (!M[r * N + c] && !B[r * N + c]) for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) if (near(c, r, dc, dr) && near(c, r, -dc, -dr)) { gap = true; break; }
+          if (gap) { if (run < 0) run = c; } else flush(c);
+        }
+        flush(N);
+      }
+      for (const a of add) { t.a.push(a); attached.add(a); }
+    }
+    console.log(`nabrzeża: wąskie przerwy lądu między wodami wypełnione wodą: ${gaps} m²`);
+  }
   for (const [k, t] of tiles) t.a.forEach((a, ai) => {
     if (a.k !== 'water' || small(a)) return;
     [a.o, ...(a.i ?? [])].forEach((f, ri) => { const R = ring(f); for (let i = 0; i < R.length; i++) {
