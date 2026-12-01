@@ -126,3 +126,10 @@ body.phoneOpen #jumpB{display:none !important}
 .touch.modesOpen #modes{display:flex}
 .touch #setBtn{display:inline-flex}
 .touch .btns{max-width:none}
+
+/* telefon w grze (punkt 35, poprawka): na ekranie tylko ikona telefonu; tryby i menu w aplikacji „Ustawienia” w telefonie */
+#phoneBtn svg{width:24px;height:40px}
+.touch #menuBtn,.touch #modes{display:none !important}
+.touch #phoneBtn{width:66px;height:84px;padding:0;background:transparent;border:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.touch #phoneBtn svg{width:46px;height:76px}
+.touch #phoneBtn .n{top:2px;right:2px;font-size:13px;min-width:22px;line-height:22px;border-radius:11px}

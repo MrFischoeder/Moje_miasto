@@ -31,6 +31,8 @@ async function forSending(url: string): Promise<string> {
   return shrink(url, 260, .4);
 }
 
+const GEAR = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="#fff" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6c0 .2.3.4.5.4h4c.2 0 .5-.2.5-.4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>';
+
 export class Phone {
   readonly el = h('div'); private screen = h('div', 'screen'); private view = h('div', 'view');
   private clock = h('span'); private open = false;
@@ -145,6 +147,7 @@ export class Phone {
       ['🎒', 'Plecak', '#8e5b2e', () => this.backpackApp()],
       ['🚗', 'Auta', '#5e5ce6', () => this.carsApp()],
       ['🏷️', 'Giełda', '#ff375f', () => this.marketApp()],
+      [GEAR, 'Ustawienia', 'linear-gradient(#a1a1a6,#6e6e73)', () => this.settingsApp()],
     ];
     for (const [ic, name, bg, fn, badge] of apps) {
       const a = h('div', 'app', `<div class="icon" style="background:${bg}">${ic}</div><span>${name}</span>${badge ? `<div class="badge">${badge}</div>` : ''}`); a.onclick = fn; home.append(a);
@@ -155,6 +158,32 @@ export class Phone {
       const a = h('div', 'app', `<div class="icon" style="background:${bg}">${ic}</div>`); a.onclick = fn; dock.append(a);
     }
     this.view.append(dock);
+  }
+
+  /** pełne menu gry (otwiera main.ts) */
+  onFullMenu: (() => void) | null = null;
+
+  /** Ustawienia: tryb (pieszo, auto, helikopter, lot), kamera, prześwietlanie i wejście do pełnego menu gry (punkt 35). */
+  settingsApp(): void {
+    this.current = () => this.settingsApp(); this.view.innerHTML = '';
+    const { page } = this.page('Ustawienia', () => this.home()), list = h('div', 'list'), g = this.game, m = g.mode;
+    const sec = (t: string) => { const d = h('div', 'sec', t); list.append(d); };
+    const row = (ic: string, bg: string, name: string, sub: string, on: boolean, fn: () => void) => {
+      const r = h('div', 'row' + (on ? ' on' : ''), `<div class="av" style="background:${bg}">${ic}</div><div class="tx"><b>${esc(name)}</b><span>${esc(sub)}</span></div>${on ? '<div class="tick">✓</div>' : ''}`);
+      r.onclick = fn; list.append(r);
+    };
+    const go = (a: 'modeWalk' | 'modeCar' | 'modeHeli' | 'modeFly') => { this.toggle(false); g.action(a); };
+    sec('Tryb');
+    row('🚶', '#30d158', 'Pieszo', 'chodzenie, bieganie, skok', m === 'walk', () => go('modeWalk'));
+    row('🚗', '#0a84ff', 'Samochód', 'twoje auto pojawi się obok', m === 'car', () => go('modeCar'));
+    row('🚁', '#ff9f0a', 'Helikopter', 'lot ponad miastem', m === 'heli', () => go('modeHeli'));
+    if (!g.online) row('🪽', '#bf5af2', 'Lot', 'tryb deweloperski: pierwsza osoba, bez helikoptera', m === 'fly', () => go('modeFly'));
+    sec('Widok');
+    if (m === 'car' || m === 'heli') row('🎥', '#636366', 'Kamera', 'zza pojazdu / z pierwszej osoby', false, () => { this.toggle(false); g.action('camera'); });
+    row('🩻', '#5e5ce6', 'Prześwietlanie', 'budynki półprzezroczyste', g.xray, () => { g.toggleXray(); this.settingsApp(); });
+    sec('Gra');
+    row('⚙️', '#8e8e93', 'Wszystkie ustawienia', 'miasto, grafika, wydajność, zapis, pomoc', false, () => { this.toggle(false); this.onFullMenu?.(); });
+    page.append(list);
   }
 
   /** Telefon: klawiatura, połączenia zablokowane w tej wersji */

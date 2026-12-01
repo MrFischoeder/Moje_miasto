@@ -290,7 +290,7 @@ Zgłoszone 01.12.2026:
 - część sklepów ma alarm: włamanie od razu wzywa policję (gwiazdki), bez alarmu – jak włamanie do mieszkania;
 - powiązane z punktami 17 (drzwi w witrynie) i 25 (włamania, narzędzia, hałas).
 
-## 35. Mniej przycisków na ekranie telefonu (ZROBIONE – 01.12.2026: na telefonie na ekranie tylko ikona telefonu (z licznikiem) i przycisk ☰; ☰ rozwija panel: Pieszo, Auto, Heli, Lot, Kamera (w aucie i helikopterze), Prześwietl, Ustawienia (pełne menu); wybór albo stuknięcie w obraz zamyka panel. Na komputerze bez zmian, tylko ikona telefonu zamiast napisu)
+## 35. Mniej przycisków na ekranie telefonu (ZROBIONE – 01.12.2026: na telefonie na ekranie tylko ikona smartfona (z licznikiem wiadomości); tryby i menu w telefonie: aplikacja „Ustawienia” (koło zębate) – Pieszo, Samochód, Helikopter, Lot (gra lokalna), Kamera (w aucie i helikopterze), Prześwietlanie, „Wszystkie ustawienia” (pełne menu gry); wybór trybu zamyka telefon. Na komputerze przyciski i klawisze bez zmian, aplikacja „Ustawienia” działa tak samo)
 
 Zgłoszone 01.12.2026: na telefonie przyciski zasłaniają za dużo ekranu.
 

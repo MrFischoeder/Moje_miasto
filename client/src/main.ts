@@ -165,7 +165,13 @@ vehSel.onchange = () => { game.vehicle = +vehSel.value; try { localStorage.setIt
 const phone: Phone = new Phone(game);
 const phoneBtn = $('phoneBtn');
 // ikona telefonu komórkowego (bez napisu) z licznikiem nieprzeczytanych (punkt 35)
-const PHONE_ICON = '<svg viewBox="0 0 22 30" aria-hidden="true"><rect x="2" y="1" width="18" height="28" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="5" y="5" width="12" height="17" rx="1" fill="currentColor" opacity=".35"/><circle cx="11" cy="25.5" r="1.6" fill="currentColor"/></svg>';
+const PHONE_ICON = '<svg viewBox="0 0 30 50" aria-hidden="true"><defs><linearGradient id="pScr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a8dff"/><stop offset=".55" stop-color="#7d5cff"/><stop offset="1" stop-color="#ff5ca8"/></linearGradient></defs>'
+  + '<rect x="0.5" y="12" width="1.6" height="7" rx=".8" fill="#9aa0a6"/><rect x="27.9" y="10" width="1.6" height="10" rx=".8" fill="#9aa0a6"/>'
+  + '<rect x="1.5" y="1" width="27" height="48" rx="6" fill="#1c1c1e" stroke="#c7c7cc" stroke-width="1.4"/>'
+  + '<rect x="3.6" y="3.2" width="22.8" height="43.6" rx="4.2" fill="url(#pScr)"/>'
+  + '<rect x="11" y="4.4" width="8" height="2.6" rx="1.3" fill="#000"/>'
+  + '<g fill="#fff" opacity=".9"><rect x="6.4" y="11" width="4.4" height="4.4" rx="1.2"/><rect x="12.8" y="11" width="4.4" height="4.4" rx="1.2"/><rect x="19.2" y="11" width="4.4" height="4.4" rx="1.2"/><rect x="6.4" y="18" width="4.4" height="4.4" rx="1.2"/><rect x="12.8" y="18" width="4.4" height="4.4" rx="1.2"/><rect x="19.2" y="18" width="4.4" height="4.4" rx="1.2"/></g>'
+  + '<rect x="10.5" y="43.6" width="9" height="1.2" rx=".6" fill="#fff" opacity=".8"/></svg>';
 phone.onUnread = n => { phoneBtn.innerHTML = PHONE_ICON + (n ? `<span class="n">${n}</span>` : ''); };
 phoneBtn.innerHTML = PHONE_ICON;
 phoneBtn.onclick = () => phone.toggle();
@@ -185,6 +191,7 @@ const touchUi = document.body.classList.contains('touch');
 if (touchUi) $('menuBtn').textContent = '☰';
 const closeModes = () => document.body.classList.remove('modesOpen');
 $('menuBtn').onclick = () => { if (touchUi) document.body.classList.toggle('modesOpen'); else openMenu(); };
+phone.onFullMenu = openMenu; // telefon → Ustawienia → „Wszystkie ustawienia”
 $('setBtn').onclick = () => { closeModes(); openMenu(); };
 for (const id of ['walkBtn', 'carBtn', 'heliBtn', 'flyBtn', 'camBtn', 'xrayBtn']) $(id).addEventListener('click', closeModes);
 $('phoneBtn').addEventListener('click', closeModes);
