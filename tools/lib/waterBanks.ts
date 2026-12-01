@@ -181,7 +181,11 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
           let nx = -(nx_[1] - pr[1]), nz = nx_[0] - pr[0]; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
           if (inThis(p[0] + nx * 1.5, p[1] + nz * 1.5)) { nx = -nx; nz = -nz; }
           let d = 1; for (; d < 12; d += .5) if (inWater(p[0] + nx * d, p[1] + nz * d)) break;
-          return Math.round(d * 10) / 10;
+          // odcinek do następnego wierzchołka z wodą za środkiem (styk dwóch obszarów wody): wartość ujemna = odcinek bez brzegu
+          const q = R[(i + 1) % R.length], dx = q[0] - p[0], dz = q[1] - p[1], L2 = Math.hypot(dx, dz) || 1, m: XZ = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+          let mx = -dz / L2, mz = dx / L2; if (inThis(m[0] + mx * .5, m[1] + mz * .5)) { mx = -mx; mz = -mz; }
+          const off = inWater(m[0] + mx * 1.5, m[1] + mz * 1.5) || inWater(m[0] + mx * 3, m[1] + mz * 3);
+          return (off ? -1 : 1) * Math.round(d * 10) / 10;
         }));
         return out;
       });
