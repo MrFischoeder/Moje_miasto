@@ -244,5 +244,6 @@ Kroki:
    - ścieżki w budynkach (bez bram): 7,5 km;
    - budynki dotknięte przez jezdnię lub chodnik: 2084; budynki z obrysem wchodzącym w wodę: 47.
    Wniosek: woda i drogi są już zgodne; główny konflikt to budynki i chodniki (krok 3: budynki do ulic, chodnik węższy albo przycięty przy fasadzie).
+   - Chodniki przy fasadach (ZROBIONE – 01.12.2026, `tools/lib/sidewalks.ts`): chodnik węższy, gdy fasada stoi bliżej niż 2,5 m od jezdni (304 strony ulic), albo bez chodnika, gdy bliżej niż 1 m (147); chodniki w budynkach 12,1 → 5,1 km, budynki z konfliktem 2084 → 1790. Zostaje: zwężanie na krótkich odcinkach (dziś jedna szerokość na całą ulicę), dojazdy (service) przez budynki 15 km, ścieżki w budynkach 7,5 km.
 2. Zmiana kolejności potoku.
 3. Reguły dopasowania kolejnych warstw.

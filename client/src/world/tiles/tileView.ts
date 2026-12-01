@@ -672,7 +672,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
     if (r.sw) for (const side of [-1, 1]) {
       if (!((side < 0 && r.sw & 1) || (side > 0 && r.sw & 2))) continue;
       // chodnik podniesiony o krawężnik: nawierzchnia, ściana krawężnika od jezdni, zewnętrzna krawędź
-      const e0 = offMap(H, v => side * v), e1 = offMap(H, v => side * (v + 2.5)), at = (o: Off, i: number) => typeof o === 'number' ? o : o[i];
+      const swW = r.swW?.[side < 0 ? 0 : 1] ?? 2.5, e0 = offMap(H, v => side * v), e1 = offMap(H, v => side * (v + swW)), at = (o: Off, i: number) => typeof o === 'number' ? o : o[i];
       // odcinki chodnika poza innymi jezdniami (przerwa na wylocie ulicy)
       const ok = p.map((q, i) => { const m = (at(e0, i) + at(e1, i)) / 2; return !onOtherRoad(q[0] + n[i][0] * m, q[1] + n[i][1] * m, r.id); });
       for (let i0 = 0; i0 < p.length;) {

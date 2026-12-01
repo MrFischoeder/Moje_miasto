@@ -43,7 +43,7 @@ for (const t of tiles) for (const r of t.r) {
         const kk = (byK[r.k] ??= [0, 0, 0]); kk[0] += 2; if (hb) kk[1] += 2;
         if (hb) { st.vehBldM += 2; bldHit.add(hb.id); if (spotsB.length < 8 && Math.random() < .02) spotsB.push(`${r.n ?? r.k} @ ${Math.round(x)},${Math.round(z)}`); }
         for (const [bit, sd] of [[1, -1], [2, 1]] as const) if ((r.sw ?? 0) & bit) {
-          st.swM += 2; const sx = x + nx * sd * (r.w / 2 + 1.25), sz = z + nz * sd * (r.w / 2 + 1.25);
+          st.swM += 2; const sW = r.swW?.[bit - 1] ?? 2.5, sx = x + nx * sd * (r.w / 2 + sW / 2), sz = z + nz * sd * (r.w / 2 + sW / 2);
           if (inW(sx, sz)) st.swWaterM += 2; const sb = inB(sx, sz); if (sb) { st.swBldM += 2; bldHit.add(sb.id); kk[2] += 2; }
         }
       } else { st.pathM += 2; if (inW(x, z)) st.pathWaterM += 2; if (inB(x, z)) st.pathBldM += 2; }
