@@ -1,7 +1,7 @@
 // Świat statyczny miasta: metro (zawsze całe) i kafelki z OSM (doładowywane wokół graczy).
 // Powstaje deterministycznie z danych miasta i plików kafelków, więc serwer i każdy klient
 // mają identyczny świat bez przesyłania go przez sieć.
-import { shopFronts, shopZones, type Front } from '../game/shopfronts';
+import { shopDoorId, shopDoorPos, shopFronts, shopZones, type Front } from '../game/shopfronts';
 import { CITIES, type CityData, type CityKey } from '../data/cities';
 import { makeProj, normName, type Proj } from '../data/projection';
 import type { Tags } from '../osm/features';
@@ -179,12 +179,27 @@ export class World implements Surface {
         for (let gx = Math.floor((Math.min(a[0], b[0]) - hw) / 16); gx <= Math.floor((Math.max(a[0], b[0]) + hw) / 16); gx++) for (let gz = Math.floor((Math.min(a[1], b[1]) - hw) / 16); gz <= Math.floor((Math.max(a[1], b[1]) + hw) / 16); gz++) {
           const key = gx + ',' + gz; let l = this.passages.get(key); if (!l) this.passages.set(key, l = []); l.push(s); } } }
   }
+  /** Najbliższe drzwi sklepu w witrynie w zasięgu ręki (pieszo, na poziomie ulicy). */
+  nearShopDoor(x: number, z: number, y: number, maxD = 1.6): { f: Front; id: string; dist: number } | null {
+    let best: { f: Front; id: string; dist: number } | null = null;
+    const tx = Math.floor(x / TILE_SIZE), tz = Math.floor(z / TILE_SIZE);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const f of this.fronts.get(tileKey(tx + i, tz + j)) ?? []) {
+      if (Math.abs(y - f.base) > 2.5) continue;
+      const [dx, dz] = shopDoorPos(f), d = Math.hypot(dx - x, dz - z);
+      if (d < maxD && (!best || d < best.dist)) best = { f, id: shopDoorId(f.p.id), dist: d };
+    }
+    return best;
+  }
   /** Woda w punkcie albo do r metrów obok (płoty z OSM nie wchodzą do rzeki ani na nabrzeże). */
   nearWater(x: number, z: number, r = 1.5): boolean { return this.water.hit(x, z) || this.water.hit(x + r, z) || this.water.hit(x - r, z) || this.water.hit(x, z + r) || this.water.hit(x, z - r); }
   /** Punkt w obrysie budynku (bez wody). */
   inBuilding(x: number, z: number): boolean { return this.buildings.hit(x, z); }
   blocked(x: number, z: number, y?: number): boolean {
-    if (this.buildings.hit(x, z) && !this.inPassage(x, z) && !this.shopRooms.hit(x, z) && !this.shopDoors.hit(x, z)) return true; // wnętrze sklepu za witryną: wejście tylko drzwiami
+    if (this.buildings.hit(x, z) && !this.inPassage(x, z)) { // wnętrze sklepu za witryną: wejście tylko drzwiami, zamknięte drzwi blokują (punkt 34)
+      const sd = this.shopDoors.containing(x, z);
+      if (sd.length) { if (!sd.some(q => this.interiors.isOpen(shopDoorId(q.h)))) return true; }
+      else if (!this.shopRooms.hit(x, z)) return true;
+    }
     if (this.fences.size && this.onFence(x, z) && (y == null || y < this.ground(x, z) + 1.4)) return true;
     if (!this.water.hit(x, z)) return false;
     // nad wodą tylko pomost w zasięgu kroku (nie wyżej niż 1,2 m, nie niżej niż 3 m): inaczej ruch zablokowany, bez schodzenia na dno rzeki pod mostem

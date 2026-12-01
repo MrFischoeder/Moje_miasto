@@ -14,6 +14,7 @@ import { TaxiService } from '../game/taxi';
 import { CabJobs } from '../game/cabJob';
 import { MarketService } from '../game/marketService';
 import { isOpen, shopKind, SHOP_R } from '../game/shops';
+import { shopAlarm, type Front } from '../game/shopfronts';
 import { CAB_OK, CAR_PRICE, DZIUPLA, DZIUPLA_R, REREG_SHARE } from '../game/cars';
 import { DOOR_BROKEN, DOOR_LOCKED, DOOR_OPEN } from '../interiors/interiors';
 import { SIM_DT } from './loop';
@@ -388,9 +389,36 @@ export class Simulation {
   door(p: PlayerState): boolean {
     if (p.vehicle != null || p.ride) return false;
     const w = this.entity(p.walker), I = this.world.interiors, d = I.nearDoor(w.x, w.z, w.y);
+    const sd = this.world.nearShopDoor(w.x, w.z, w.y);
+    if (sd && (!d || sd.dist < d.dist)) return this.shopDoor(p, sd.f, sd.id, false);
     if (!d || (d.dist > 1 && I.container(w.x, w.z, w.y))) return false;
     if ((d.code & DOOR_LOCKED) && !(d.code & DOOR_BROKEN)) { this.rules?.notify(p, 'Zamknięte na klucz — możesz wyważyć drzwi (B / przycisk Wyważ)'); return true; }
     this.setDoorCode(d.d.id, d.code ^ DOOR_OPEN);
+    return true;
+  }
+
+  /** Godzina lokalna w grze (0..24). */
+  private hourNow(): number { return this.transit ? this.transit.local().sec / 3600 : 12; }
+  /** Czy sklep jest teraz zamknięty (poza godzinami otwarcia). */
+  shopClosed(f: Front): boolean { return !isOpen(shopKind(f.p), this.hourNow()); }
+
+  /** Drzwi sklepu w witrynie (punkt 34): otwieranie i zamykanie (E), zamknięty sklep – drzwi zatrzaśnięte; wyważenie (B, 3 kopniaki):
+   *  sklep z alarmem – od razu policja (2 gwiazdki), bez alarmu – jak włamanie do mieszkania (1 gwiazdka). */
+  private shopDoor(p: PlayerState, f: Front, id: string, kick: boolean): boolean {
+    const code = this.world.interiors.doorCode(id), open = (code & DOOR_OPEN) !== 0, broken = (code & DOOR_BROKEN) !== 0, k = shopKind(f.p);
+    const locked = !broken && this.shopClosed(f);
+    if (!kick) {
+      if (!open && locked) { this.rules?.notify(p, `${f.text}: zamknięte (czynne ${k.open}:00–${k.close}:00). Możesz wyważyć drzwi (B)${shopAlarm(f.p.id) ? ' – uwaga, sklep może mieć alarm' : ''}.`); return true; }
+      this.setDoorCode(id, code ^ DOOR_OPEN); return true;
+    }
+    if (open) return false;
+    if (!locked) { this.setDoorCode(id, code | DOOR_OPEN); return true; } // otwarty sklep: kopniak otwiera
+    const t = this.tick * SIM_DT, kk = this.kicks.get(id), n = kk && t - kk[1] < 8 ? kk[0] + 1 : 1;
+    if (n < 3) { this.kicks.set(id, [n, t]); this.rules?.notify(p, `Kopniak w drzwi sklepu (${n}/3)`); return true; }
+    this.kicks.delete(id);
+    this.setDoorCode(id, DOOR_OPEN | DOOR_BROKEN);
+    if (shopAlarm(f.p.id)) this.rules?.crime(p, 2, `Włamanie do sklepu ${f.text}: włączył się alarm, policja w drodze`);
+    else this.rules?.crime(p, 1, `Włamanie do sklepu ${f.text}: wyważone drzwi`);
     return true;
   }
 
@@ -399,7 +427,10 @@ export class Simulation {
   /** Kopniak w najbliższe drzwi: zamknięte na klucz puszczają po 3 kopniakach (wyważone: otwarte, już bez zamka). */
   kick(p: PlayerState): boolean {
     if (p.vehicle != null || p.ride || p.dead) return false;
-    const w = this.entity(p.walker), d = this.world.interiors.nearDoor(w.x, w.z, w.y); if (!d || d.open) return false;
+    const w = this.entity(p.walker), d = this.world.interiors.nearDoor(w.x, w.z, w.y);
+    const sd = this.world.nearShopDoor(w.x, w.z, w.y);
+    if (sd && (!d || sd.dist < d.dist)) return this.shopDoor(p, sd.f, sd.id, true);
+    if (!d || d.open) return false;
     if (!(d.code & DOOR_LOCKED) || (d.code & DOOR_BROKEN)) { this.setDoorCode(d.d.id, d.code | DOOR_OPEN); return true; } // nie na klucz: kopniak otwiera
     const t = this.tick * SIM_DT, k = this.kicks.get(d.d.id), n = k && t - k[1] < 8 ? k[0] + 1 : 1;
     if (n < 3) { this.kicks.set(d.d.id, [n, t]); this.rules?.notify(p, `Kopniak w drzwi (${n}/3)`); return true; }

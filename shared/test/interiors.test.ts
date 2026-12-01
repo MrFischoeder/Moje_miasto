@@ -385,3 +385,29 @@ describe('sklep na parterze', () => {
     expect(withShop).toBeGreaterThan(20); expect(without).toBeGreaterThan(10);
   });
 });
+
+describe('drzwi sklepów (punkt 34)', () => {
+  it('zamknięte drzwi blokują wejście, E otwiera; sklep zamknięty – zatrzaśnięte, 3 kopniaki wyważają (alarm: 2 gwiazdki, bez: 1)', async () => {
+    const { shopDoorPos, shopDoorId, shopAlarm } = await import('../src/game/shopfronts');
+    const w = worldAround('wroclaw', 0, 0), sim = new Simulation(w); sim.enableTraffic();
+    const fronts = [...w.fronts.values()].flat();
+    expect(fronts.length).toBeGreaterThan(20);
+    const tryFront = (alarm: boolean) => fronts.find(f => shopAlarm(f.p.id) === alarm && !w.blocked(shopDoorPos(f)[0] + f.n[0] * 1.2, shopDoorPos(f)[1] + f.n[1] * 1.2))!;
+    for (const alarm of [true, false]) {
+      const f = tryFront(alarm); expect(f).toBeTruthy();
+      const p = sim.addPlayer('g' + alarm), wk = sim.entity(p.walker), [dx, dz] = shopDoorPos(f), id = shopDoorId(f.p.id);
+      const inX = dx - f.n[0] * .3, inZ = dz - f.n[1] * .3; // w progu drzwi (po stronie sklepu)
+      expect(w.blocked(inX, inZ)).toBe(true); // zamknięte: nie da się wejść przez witrynę
+      Object.assign(wk, { x: dx + f.n[0] * 1, z: dz + f.n[1] * 1, y: f.base, reg: -1 });
+      (sim as unknown as { shopClosed: () => boolean }).shopClosed = () => false;
+      sim.command(p.id, { type: 'enter' }); expect(w.interiors.isOpen(id)).toBe(true); expect(w.blocked(inX, inZ)).toBe(false);
+      sim.command(p.id, { type: 'enter' }); expect(w.interiors.isOpen(id)).toBe(false);
+      (sim as unknown as { shopClosed: () => boolean }).shopClosed = () => true; // poza godzinami otwarcia
+      const ev = () => sim.rules!.events.splice(0).map(e => e.text);
+      ev(); sim.command(p.id, { type: 'enter' }); expect(w.interiors.isOpen(id)).toBe(false); expect(ev().some(t => t.includes('zamknięte'))).toBe(true);
+      for (let k = 0; k < 3; k++) sim.command(p.id, { type: 'kick' });
+      expect(w.interiors.isOpen(id)).toBe(true); expect(p.wanted).toBe(alarm ? 2 : 1);
+      expect(ev().some(t => t.includes(alarm ? 'alarm' : 'wyważone'))).toBe(true);
+    }
+  });
+});

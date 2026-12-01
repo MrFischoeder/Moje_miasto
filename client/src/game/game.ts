@@ -32,6 +32,7 @@ import type { Action } from '../input/bindings';
 import { NetSession, type ChatLine } from '../net/netSession';
 import { WorkerTransport, WsTransport, type Transport, type WorkerIn } from '../net/transport';
 import { localTime } from '@miasto/shared/transit/clock';
+import { shopDoorId } from '@miasto/shared/game/shopfronts';
 import { litFraction } from '@miasto/shared/interiors/facade';
 import { InteriorView } from '../world/interiorView';
 import { PerfStats } from './perf';
@@ -271,6 +272,12 @@ export class Game {
     return out;
   }
   /** Godzina gry, np. „08:12 · śr”. */
+  /** Godzina lokalna w grze (0..24), jak na serwerze (godziny otwarcia sklepów). */
+  localHour(): number {
+    const s = this.session, w = s?.world; if (!s || !w) return 12;
+    const tz = this.transit?.tz ?? (w.key === 'londyn' ? 'Europe/London' : 'Europe/Warsaw'); return localTime(s.clock.now(), tz).sec / 3600;
+  }
+
   clockText(): string {
     if (!this.transit && !this.session) return '';
     const tz = this.transit?.tz ?? 'Europe/Warsaw', ms = this.session!.clock.now();
@@ -391,6 +398,7 @@ export class Game {
     if (this.interiors) {
       if (now - this.lastInt > 300) { this.lastInt = now; const me = s0Pos(this); w.interiors.sync(me ? [me] : []); }
       this.interiors.update(P.x, P.z, this.view!.streamer.mats.windows, this.view!.signs.holes);
+      this.view!.signs.animateDoors(id => w.interiors.isOpen(shopDoorId(id)), dt); // drzwi sklepów (punkt 34)
     }
     T.lap('wnętrza');
     if (now - this.lastSlow > 500) {

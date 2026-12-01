@@ -107,6 +107,16 @@ export function buildFront(f: Front): THREE.Object3D {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const sw = Math.min(f.w + .4, 6.2), sh = sw * 160 / 1024 * 1.25, sy = y1 + .25;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex })); sign.position.set(0, sy + sh / 2, .07); sign.userData.own = true; grp.add(sign);
+  // skrzydło drzwi (punkt 34): szklany panel w ramie na zawiasie przy d0, otwiera się do środka sklepu (−z); obrót ustawia Signs.animateDoors
+  {
+    const lw = d1 - d0 - .02, lh = DH - .1, pivot = new THREE.Group(); pivot.position.set(d0 + .01, .02, -.02);
+    const frameM = new THREE.MeshLambertMaterial({ color: new THREE.Color(...frame) }), glassM = new THREE.MeshBasicMaterial({ color: 0x9fc4d6, transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide });
+    const bar = (x0: number, x1: number, y0b: number, y1b: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1b - y0b, .05), frameM); m.position.set((x0 + x1) / 2, (y0b + y1b) / 2, 0); m.userData.own = true; pivot.add(m); };
+    bar(0, .07, 0, lh); bar(lw - .07, lw, 0, lh); bar(0, lw, lh - .08, lh); bar(0, lw, 0, .12); bar(0, lw, .98, 1.04); // rama, cokół, poprzeczka
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(lw - .14, lh - .2), glassM); gl.position.set(lw / 2, (lh + .04) / 2, 0); gl.userData.own = true; pivot.add(gl);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(.04, .3, .1), new THREE.MeshLambertMaterial({ color: 0xc8c8c8 })); handle.position.set(lw - .16, 1.05, 0); handle.userData.own = true; pivot.add(handle);
+    grp.add(pivot); grp.userData.leaf = pivot;
+  }
   // ułożenie: lokalne x = wzdłuż ściany (u), z = na zewnątrz (n)
   // układ prawoskrętny: x × y = z (inaczej odbicie lustrzane i wnętrze wychodzi na ulicę) – w razie potrzeby x odwrócony
   const sx = -f.u[1] * f.n[0] + f.u[0] * f.n[1] >= 0 ? 1 : -1; // (u × up) · n

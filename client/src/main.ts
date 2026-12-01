@@ -1,4 +1,5 @@
 // Wejście klienta: łączy grę z HUD, menu, minimapą i sterowaniem dotykowym.
+import { isOpen as isShopOpen, shopKind as shopKindOf } from '@miasto/shared/game/shops';
 import { PICK_R } from '@miasto/shared/game/loot';
 import { spawnsOf } from '@miasto/shared/game/spawns';
 import '@fontsource/chakra-petch/400.css';
@@ -94,9 +95,13 @@ const ui: GameUI = {
     const ride = g.ridePose(), clock = g.clockText();
     const I = g.world.interiors, box = g.mode === 'walk' && !ride ? I.container(e.x, e.z, e.y) : null, dr = g.mode === 'walk' && !ride ? I.nearDoor(e.x, e.z, e.y) : null;
     // akcja w pobliżu: drzwi (otwórz / zamknij / na klucz → wyważ), pojemnik, auto do wejścia, wysiadanie z komunikacji
-    const useDoor = dr && (dr.dist <= 1 || !box), locked = !!useDoor && (dr!.code & 2) !== 0 && (dr!.code & 4) === 0;
+    // drzwi sklepu w witrynie (punkt 34): zamknięte poza godzinami otwarcia
+    const sd = g.mode === 'walk' && !ride ? g.world.nearShopDoor(e.x, e.z, e.y) : null, useShop = !!sd && (!dr || sd.dist < dr.dist);
+    const sCode = useShop ? I.doorCode(sd!.id) : 0, sOpen = (sCode & 1) !== 0, sLocked = useShop && !(sCode & 4) && !isShopOpen(shopKindOf(sd!.f.p), g.localHour());
+    const useDoor = !useShop && dr && (dr.dist <= 1 || !box), locked = useShop ? sLocked && !sOpen : !!useDoor && (dr!.code & 2) !== 0 && (dr!.code & 4) === 0;
     let act = '', kick = false;
-    if (useDoor) { act = locked ? 'Zamknięte' : dr!.open ? 'Zamknij' : (dr!.code & 4) ? 'Otwórz (wyważone)' : 'Otwórz'; kick = locked; }
+    if (useShop) { act = sOpen ? 'Zamknij drzwi sklepu' : sLocked ? 'Sklep zamknięty' : (sCode & 4) ? 'Otwórz (wyważone)' : 'Otwórz drzwi sklepu'; kick = locked; }
+    else if (useDoor) { act = locked ? 'Zamknięte' : dr!.open ? 'Zamknij' : (dr!.code & 4) ? 'Otwórz (wyważone)' : 'Otwórz'; kick = locked; }
     else if (box) act = 'Przeszukaj';
     else if (ride || g.session?.me.taxi?.st === 'riding') act = 'Wysiądź';
     else if (g.mode === 'walk' && g.session) for (const q of g.session.entities()) if (q.kind !== 'walker' && Math.hypot(q.x - e.x, q.z - e.z) < 3.5 && Math.abs(q.y - e.y) < 2) { act = g.session.me.taxi?.id === q.id ? 'Wsiądź do taksówki' : q.npc && !q.parked ? 'Przejmij auto' : 'Wsiądź'; break; }
@@ -118,7 +123,7 @@ const ui: GameUI = {
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked ? 'ghost' : '';
     kb.hidden = !kick; kb.innerHTML = 'Wyważ<span class="k">B</span>';
     const cab = g.session?.me.cab, cabHint = cab?.target ? ` · ${cab.st === 'pickup' ? 'klient' : 'cel kursu'}: ${Math.round(Math.hypot(cab.target[0] - e.x, cab.target[1] - e.z))} m` : cab ? ' · czekasz na zlecenie' : '';
-    const hint = cabHint + (useDoor ? ` · E: ${locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '');
+    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor ? ` · E: ${locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '');
     $('loc').textContent = (clock ? clock + ' · ' : '') + (ride ? ride.desc : locText(g.world, g.mode, e)) + hint; info(g);
     // współrzędne do testów: szerokość/długość geograficzna, kratka mapy, układ gry
     const city = g.world.city; $('coords').textContent = `📍 ${fmtLatLon(unprojPoint(city.o, e.x, e.z))} · kratka ${cellName(gridOf(city), e.x, e.z)} · x ${Math.round(e.x)} z ${Math.round(e.z)}`;

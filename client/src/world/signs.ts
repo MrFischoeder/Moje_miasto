@@ -155,6 +155,12 @@ export class Signs {
     for (const [s, o] of this.live) if (!near.has(s)) this.drop(s, o);
   }
 
+  /** Skrzydła drzwi sklepów (punkt 34): obrót do stanu drzwi (otwarte: ok. 80° do środka), płynnie. */
+  animateDoors(isOpen: (poiId: number) => boolean, dt: number): void {
+    const k = Math.min(1, dt * 8);
+    for (const [s, o] of this.live) { const leaf = o.userData.leaf as THREE.Object3D | undefined; if (!leaf || !s.front) continue; const t = isOpen(s.front.p.id) ? 1.4 : 0; leaf.rotation.y += (t - leaf.rotation.y) * k; }
+  }
+
   clear(): void { for (const [k, o] of this.live) this.drop(k, o); }
   private drop(k: Sign, o: THREE.Object3D): void {
     o.traverse(c => {

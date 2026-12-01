@@ -69,6 +69,13 @@ export function shopFronts(t: TileData, world: World | null, skip?: (o: number[]
   return out;
 }
 
+/** Drzwi sklepu w witrynie (punkt 34): stan jak drzwi w budynkach (shared/src/interiors/interiors.ts, bity DOOR_*), id „sklep/<id punktu>”. */
+export const shopDoorId = (poiId: number): string => 'sklep/' + poiId;
+/** Czy sklep ma alarm (ok. 60%, stałe dla sklepu): wyważenie drzwi od razu wzywa policję. */
+export const shopAlarm = (poiId: number): boolean => { let h = (poiId | 0) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) % 100 < 60; };
+/** Środek drzwi w witrynie (na licu ściany). */
+export const shopDoorPos = (f: Front): XZ => { const dc = doorOffset(f); return [f.c[0] + f.u[0] * dc, f.c[1] + f.u[1] * dc]; };
+
 /** głębokość wnętrza witryny [m] (od lica ściany w głąb), szerokość drzwi [m] */
 export const SHOP_D = 3.4, SHOP_DOOR_W = 1.1;
 /** środek drzwi wzdłuż witryny (od jej środka): przy prawym brzegu, z zapasem na ościeżnicę */

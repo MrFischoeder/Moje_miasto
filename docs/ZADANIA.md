@@ -281,7 +281,7 @@ Zgłoszone 01.12.2026 (ul. Szewska, x ok. 226, z ok. −160 i x ok. 253, z ok. �
 - dotyczy drzew losowanych i drzew z OSM (pojedyncze drzewa z OSM przesunąć od ściany albo pominąć);
 - sprawdzić w trybie „Lot” na kilku ulicach Starego Miasta.
 
-## 34. Drzwi do sklepów: otwieranie, zamknięte sklepy, włamania i alarmy
+## 34. Drzwi do sklepów: otwieranie, zamknięte sklepy, włamania i alarmy (ZROBIONE – 01.12.2026: drzwi w witrynie mają stan jak drzwi w budynkach (id „sklep/<id>”, synchronizacja z serwera); zamknięte blokują wejście (world.blocked), E otwiera i zamyka; poza godzinami otwarcia drzwi zatrzaśnięte – B: 3 kopniaki wyważają; ok. 60% sklepów ma alarm: wyważenie = 2 gwiazdki („włączył się alarm”), bez alarmu 1 gwiazdka; w grze szklane skrzydło w ramie otwierane do środka, podpowiedź z godzinami otwarcia)
 
 Zgłoszone 01.12.2026:
 

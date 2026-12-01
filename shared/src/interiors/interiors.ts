@@ -22,7 +22,7 @@ const LEAF = .22;
 export const DOOR_OPEN = 1, DOOR_LOCKED = 2, DOOR_BROKEN = 4;
 const doorHash = (id: string) => { let h = 2166136261; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return h >>> 0; };
 /** Stan początkowy: ok. 15% otwartych, z zamkniętych ok. 35% na klucz. */
-export function doorDefault(id: string): number { const h = doorHash(id), r = h % 1000; return r < 150 ? DOOR_OPEN : ((h >>> 10) % 100) < 35 ? DOOR_LOCKED : 0; }
+export function doorDefault(id: string): number { if (id.startsWith('sklep/')) return 0; /* drzwi sklepu: zamknięte, zamek wg godzin otwarcia (sim.ts) */ const h = doorHash(id), r = h % 1000; return r < 150 ? DOOR_OPEN : ((h >>> 10) % 100) < 35 ? DOOR_LOCKED : 0; }
 export function doorOpenByDefault(id: string): boolean { return (doorDefault(id) & DOOR_OPEN) !== 0; }
 
 export interface InteriorsHost extends PlanWorld { readonly regions: RegionIndex }
