@@ -161,7 +161,7 @@ Płoty parceli (tools/lib/plots.ts) układają się dziś w przypadkowe wieloką
 - zwykle działka jest prostokątem lub ma kąty proste, wyrównane do ulicy i do domu;
 - tylko niewielki odsetek działek może zachować nieregularny kształt (wielokąt, skośne boki), jak w rzeczywistości.
 
-## 21. Puste bloki, do których da się zajrzeć
+## 21. Puste bloki, do których da się zajrzeć (ZROBIONE – 01.12.2026: przejścia bramne kończące się wewnątrz budynku dostają ścianę zamykającą sień – wcześniej przez otwór widać było puste wnętrze bryły i niebo; miejsce przy ul. Pomorskiej po wcześniejszych porządkach brył jest zamknięte)
 
 Bloki (np. przy ul. Pomorskiej, x -103, z -551) często renderują się tak, że brakuje części ścian albo stropów: widać przez nie niebo i pustą przestrzeń w środku. To nie jest pojedynczy przypadek. Każdy budynek ma być zamkniętą bryłą (ściany, dach, ściany przy przejazdach bramnych i przewiązkach).
 

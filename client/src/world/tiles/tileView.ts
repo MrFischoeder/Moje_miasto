@@ -498,6 +498,19 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
         B.quad([tA[0], top(tA[0], tA[1]), tA[1]], [tB[0], top(tB[0], tB[1]), tB[1]], [tC[0], top(tC[0], tC[1]), tC[1]], [tD[0], top(tD[0], tD[1]), tD[1]], CC, [0, -1, 0]);
       }
     }
+    // koniec przejścia wewnątrz budynku (bez dalszego ciągu): ściana zamykająca sień – inaczej przez otwór widać puste
+    // wnętrze bryły (ściany rysowane tylko od zewnątrz), a przez nie niebo
+    const gy2 = (x: number, z: number) => g ? g(x, z) : 0;
+    const ends: { p: XZ; u: XZ; hw: number }[] = [];
+    for (const r of t.r) if (r.bp) { const P = toXZ(r.p), hw = r.w / 2 + (r.sw ? 1.6 : .4); if (P.length < 2) continue;
+      for (const [e, q] of [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]] as [XZ, XZ][]) { const L = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1; ends.push({ p: e, u: [(e[0] - q[0]) / L, (e[1] - q[1]) / L], hw }); } }
+    for (const E of ends) {
+      if (!inB(E.p[0], E.p[1])) continue;
+      if (ends.some(o => o !== E && Math.hypot(o.p[0] - E.p[0], o.p[1] - E.p[1]) < .6)) continue; // ciąg dalej innym odcinkiem
+      const nx = -E.u[1] * E.hw, nz = E.u[0] * E.hw, A: XZ = [E.p[0] - nx, E.p[1] - nz], C2: XZ = [E.p[0] + nx, E.p[1] + nz], top = (x: number, z: number) => gy2(x, z) + PASS_H;
+      B.quad([A[0], gy2(A[0], A[1]) - .3, A[1]], [C2[0], gy2(C2[0], C2[1]) - .3, C2[1]], [C2[0], top(C2[0], C2[1]), C2[1]], [A[0], top(A[0], A[1]), A[1]], PC, [-E.u[0], 0, -E.u[1]]);
+      B.quad([C2[0], gy2(C2[0], C2[1]) - .3, C2[1]], [A[0], gy2(A[0], A[1]) - .3, A[1]], [A[0], top(A[0], A[1]), A[1]], [C2[0], top(C2[0], C2[1]), C2[1]], PC, [E.u[0], 0, E.u[1]]);
+    }
     facPad();
   }
 
