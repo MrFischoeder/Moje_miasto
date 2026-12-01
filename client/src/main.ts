@@ -118,6 +118,10 @@ const ui: GameUI = {
     if (!act && g.mode === 'walk' && !ride && g.session) { let bd = PICK_R; for (const q of g.session.loot) { const d = Math.hypot(q.x - e.x, q.z - e.z); if (d < bd) { bd = d; loot = q; } } } // przedmiot pod nogami
     if (!act && !loot && g.mode === 'walk' && !ride && g.view && g.world) { const ids = g.world.shopRooms.containing(e.x, e.z).map(q => q.h); for (const f of g.view.signs.fronts) if (ids.includes(f.p.id)) { shop = { p: f.p, name: f.text }; break; } } // zakupy tylko w środku sklepu
     if (shop) act = `🛒 ${shop.name}`;
+    // winda (punkt 23): przy drzwiach windy wybór piętra
+    const lift = !act && !loot && g.mode === 'walk' && !ride ? I.nearLift(e.x, e.z, e.y) : null;
+    if (lift) act = `🛗 Winda · ${lift.floor === 0 ? 'parter' : 'piętro ' + lift.floor}`;
+    ($('actBtn') as HTMLElement & { lift?: typeof lift }).lift = lift;
     if (loot) act = `✋ Podnieś: ${loot.n}`;
     const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop; (ab as HTMLElement & { loot?: boolean }).loot = !!loot;
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked ? 'ghost' : '';
@@ -180,11 +184,20 @@ const PHONE_ICON = '<svg viewBox="0 0 30 50" aria-hidden="true"><defs><linearGra
 phone.onUnread = n => { phoneBtn.innerHTML = PHONE_ICON + (n ? `<span class="n">${n}</span>` : ''); };
 phoneBtn.innerHTML = PHONE_ICON;
 phoneBtn.onclick = () => phone.toggle();
-game.action = a => { const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && ($('actBtn') as HTMLElement & { loot?: boolean }).loot && !$('actBtn').hidden) game.session?.sendCommand({ type: 'pickup' }); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
+// winda: okienko wyboru piętra (góra – najwyższe piętro)
+const ab0 = () => $('actBtn');
+const openLift = () => {
+  const L = (ab0() as HTMLElement & { lift?: { floor: number; levels: number } | null }).lift; if (!L) return false;
+  const box = $('liftFloors'); box.innerHTML = '';
+  for (let k = L.levels - 1; k >= 0; k--) { const b = document.createElement('button'); b.className = k === L.floor ? 'on' : 'ghost'; b.textContent = k === 0 ? 'P' : String(k); b.onclick = () => { $('liftUi').hidden = true; if (k !== L.floor) game.session?.sendCommand({ type: 'lift', floor: k }); setTimeout(() => ui.slowFrame(game), 200); }; box.append(b); }
+  $('liftUi').hidden = false; game.input.releasePointer(); return true;
+};
+$('liftX').onclick = () => { $('liftUi').hidden = true; };
+game.action = a => { if (a === 'interact' && !$('actBtn').hidden && openLift()) return; const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && ($('actBtn') as HTMLElement & { loot?: boolean }).loot && !$('actBtn').hidden) game.session?.sendCommand({ type: 'pickup' }); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
 game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB')); game.input.attachJump($('jumpB'));
 
 $('xrayBtn').onclick = () => game.toggleXray();
-$('actBtn').onclick = () => { const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
+$('actBtn').onclick = () => { if (openLift()) return; const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
 $('kickBtn').onclick = () => { game.action('kick'); setTimeout(() => ui.slowFrame(game), 150); };
 $('walkBtn').onclick = () => game.action('modeWalk');
 $('carBtn').onclick = () => game.action('modeCar');

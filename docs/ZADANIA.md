@@ -189,7 +189,7 @@ Bloki (np. przy ul. Pomorskiej, x -103, z -551) często renderują się tak, że
 
 Restauracja nad Odrą między mostami (okolice x -80, z -547) jest wkopana w teren, widać tylko dachy. Budynki przy nabrzeżach muszą stać na poziomie terenu po obróbce brzegów (do zrobienia razem z punktem 16).
 
-## 23. Windy i więcej dostępnych budynków
+## 23. Windy i więcej dostępnych budynków (ZROBIONE – 01.12.2026: windy w blokach i budynkach korytarzowych od 5 kondygnacji – szyb na całą szerokość klatki w głębi podestu na każdym piętrze, drzwi mieszkań nie wypadają za szybem; przy drzwiach windy przycisk „🛗 Winda”, E otwiera wybór piętra, serwer przenosi przed windę na wybranym piętrze (piętro wczytywane od razu). Nowe wnętrza: biura, urzędy, uczelnie i szkoły (od 2 kondygnacji) – układ korytarzowy z lokalami „Biuro” (sekretariat, open space, gabinet, aneks, toaleta), hotele – pokoje hotelowe z łazienką. Zamknięte bramy i klatki: jak dotąd ok. 35% zamkniętych drzwi na klucz (domofony – punkt 24). Narzędzie: teleport deweloperski z wysokością (piętro budynku))
 
 - Windy w wysokich budynkach mieszkalnych (bloki, wieżowce).
 - Więcej budynków i mieszkań, do których da się wejść, i więcej bram wejściowych, żeby miasto wyglądało realniej.

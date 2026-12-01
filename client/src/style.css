@@ -133,3 +133,10 @@ body.phoneOpen #jumpB{display:none !important}
 .touch #phoneBtn{width:66px;height:84px;padding:0;background:transparent;border:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
 .touch #phoneBtn svg{width:46px;height:76px}
 .touch #phoneBtn .n{top:2px;right:2px;font-size:13px;min-width:22px;line-height:22px;border-radius:11px}
+
+/* winda (punkt 23): wybór piętra */
+#liftUi{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;background:rgba(3,14,9,.95);border:1px solid var(--ph);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:stretch;max-height:80vh;min-width:200px}
+#liftUi[hidden]{display:none}
+#liftUi b{text-align:center;color:var(--ph)}
+#liftFloors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto}
+#liftFloors button{min-width:54px}

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { World } from '../src/world/world';
 import { Terrain } from '../src/world/terrain';
-import type { TileData } from '../src/tiles/types';
+import type { TileBuilding, TileData } from '../src/tiles/types';
 import { layoutTemplate, TEMPLATES } from '../src/interiors/layout';
 import { buildLevel, makePlan } from '../src/interiors/plan';
 import { classify, windowSlots } from '../src/interiors/facade';
@@ -28,10 +28,10 @@ const center = (o: number[]) => { let x = 0, z = 0; for (let i = 0; i < o.length
 
 describe('szablony wnętrz', () => {
   it('9 szablonów: wejście i każde pomieszczenie osiągalne drzwiami (wiele ziaren i rozmiarów)', () => {
-    expect(Object.keys(TEMPLATES).length).toBe(9);
+    expect(Object.keys(TEMPLATES).length).toBe(11);
     const sizes: Record<string, [number, number][]> = {
       'pl-m2': [[11, 4], [10, 5]], 'pl-m3': [[11, 5.5], [12, 6]], 'pl-kamienica': [[13, 8], [15, 9.5]], 'uk-terraced': [[5, 10], [5.8, 12]],
-      'uk-newbuild': [[6.5, 7], [7.5, 8.5]], 'uk-council': [[8, 7], [9, 8]], 'pl-maly': [[7, 9], [10, 11]], 'uk-conv': [[12, 16], [15, 18]], 'dyskont': [[30, 40], [40, 45]],
+      'uk-newbuild': [[6.5, 7], [7.5, 8.5]], 'uk-council': [[8, 7], [9, 8]], 'pl-maly': [[7, 9], [10, 11]], 'uk-conv': [[12, 16], [15, 18]], 'dyskont': [[30, 40], [40, 45]], 'pl-biuro': [[7, 7], [9, 8]], 'pl-hotel': [[4, 7], [4.6, 8]],
     };
     for (const [id, list] of Object.entries(sizes)) for (const [W, D] of list) for (let s = 0; s < 6; s++) {
       const t = TEMPLATES[id], lay = layoutTemplate(t, W, D, `test${s}`, .3, W - .3);
@@ -131,7 +131,7 @@ describe('przełącznik wnętrz', () => {
     const sim = new Simulation(w), p = sim.addPlayer('a'), wk = sim.entity(p.walker);
     Object.assign(wk, { x: cx, z: cz, y: -99 }); for (let i = 0; i < 5; i++) sim.syncInteriors();
     const lv = w.interiors.live.get(b.id)!, c = lv.plan.cores.find(q => !q.sealed)!;
-    const [x, z] = toWorld(lv.plan.frame, (c.r.x0 + c.r.x1) / 2, c.r.y1 - 1), s = w.support(x, z, lv.plan.f0)!;
+    const [x, z] = toWorld(lv.plan.frame, (c.r.x0 + c.r.x1) / 2, c.r.y1 - 1 - (c.lift ? 1.7 : 0)), s = w.support(x, z, lv.plan.f0)!; // przed szybem windy
     Object.assign(wk, { x, z, y: s.h, reg: s.r!.id });
     sim.setInteriors(false);
     expect(w.interiors.live.size).toBe(0); expect(w.regions.dyn.size).toBe(0);
@@ -409,5 +409,30 @@ describe('drzwi sklepów (punkt 34)', () => {
       expect(w.interiors.isOpen(id)).toBe(true); expect(p.wanted).toBe(alarm ? 2 : 1);
       expect(ev().some(t => t.includes(alarm ? 'alarm' : 'wyważone'))).toBe(true);
     }
+  });
+});
+
+describe('windy i nowe budynki (punkt 23)', () => {
+  it('blok od 5 kondygnacji ma windę: z parteru na wybrane piętro, przed drzwiami windy na podeście', () => {
+    const w = worldAround('wroclaw', 0, 0), sim = new Simulation(w), p = sim.addPlayer('a'), wk = sim.entity(p.walker);
+    let found: { b: TileBuilding; t: TileData } | null = null;
+    for (const t of w.tiles.values()) { for (const b of t.b) { const c = classify(b, t.city); if (!b.part && c.typ === 'blok' && c.levels >= 6) { const pl = makePlan(b, t, w); if (pl?.cores.some(q => q.lift && q.street)) { found = { b, t }; break; } } } if (found) break; }
+    expect(found).toBeTruthy();
+    const [cx, cz] = center(found!.b.o); Object.assign(wk, { x: cx, z: cz, y: -99 }); for (let i = 0; i < 60 && !w.interiors.live.get(found!.b.id)?.levels.has(0); i++) sim.syncInteriors();
+    const lv = w.interiors.live.get(found!.b.id)!, pl = lv.plan, co = pl.cores.find(q => q.lift && q.street)!;
+    const [lx, lz] = toWorld(pl.frame, (co.r.x0 + co.r.x1) / 2, co.r.y1 - 1.7 - .45);
+    const s0 = w.support(lx, lz, pl.f0)!; expect(s0).toBeTruthy(); // przed windą na parterze da się stanąć
+    Object.assign(wk, { x: lx, z: lz, y: s0.h, reg: s0.r!.id });
+    expect(w.interiors.nearLift(wk.x, wk.z, wk.y)?.floor).toBe(0);
+    sim.command(p.id, { type: 'lift', floor: 4 });
+    expect(wk.y).toBeCloseTo(pl.f0 + 4 * pl.H, 1); expect(w.regions.get(wk.reg)?.info.nm).toContain('piętro 4');
+    expect(w.interiors.nearLift(wk.x, wk.z, wk.y)?.floor).toBe(4);
+    sim.command(p.id, { type: 'lift', floor: 0 }); expect(wk.y).toBeCloseTo(pl.f0, 1);
+  });
+
+  it('biura i hotele mają wnętrza (budynek korytarzowy z lokalami „Biuro” / pokojami hotelowymi)', () => {
+    const w = worldAround('wroclaw', 0, 0); const uses = new Set<string>();
+    for (const t of w.tiles.values()) for (const b of t.b) { const c = classify(b, t.city); if (b.part || !c.use) continue; const pl = makePlan(b, t, w); if (pl?.units.length) uses.add(pl.units[0].tpl.id); }
+    expect(uses.has('pl-biuro')).toBe(true); expect(uses.has('pl-hotel')).toBe(true);
   });
 });

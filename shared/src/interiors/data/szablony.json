@@ -1203,6 +1203,176 @@
      "biuro"
     ]
    ]
+  },
+  {
+   "id": "pl-biuro",
+   "name": "Biuro",
+   "kind": "flat",
+   "country": "PL",
+   "area": [
+    25,
+    140
+   ],
+   "entry": "sekretariat",
+   "floors": [
+    {
+     "split": "x",
+     "parts": [
+      {
+       "flex": 1,
+       "node": {
+        "room": "openspace",
+        "kind": "office",
+        "name": "Biuro (open space)"
+       }
+      },
+      {
+       "size": [
+        2.6,
+        3.4
+       ],
+       "node": {
+        "split": "y",
+        "parts": [
+         {
+          "size": [
+           1.8,
+           2.4
+          ],
+          "node": {
+           "room": "sekretariat",
+           "kind": "hall",
+           "name": "Sekretariat"
+          }
+         },
+         {
+          "flex": 1,
+          "node": {
+           "room": "gabinet",
+           "kind": "study",
+           "name": "Gabinet"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "size": [
+        1.8,
+        2.4
+       ],
+       "node": {
+        "split": "y",
+        "parts": [
+         {
+          "flex": 1,
+          "node": {
+           "room": "aneks",
+           "kind": "staff",
+           "name": "Aneks kuchenny"
+          }
+         },
+         {
+          "size": [
+           1.5,
+           1.9
+          ],
+          "node": {
+           "room": "wc",
+           "kind": "wc",
+           "name": "Toaleta"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "doors": [
+    [
+     "sekretariat",
+     "openspace"
+    ],
+    [
+     "sekretariat",
+     "gabinet"
+    ],
+    [
+     "openspace",
+     "aneks"
+    ],
+    [
+     "aneks",
+     "wc"
+    ]
+   ]
+  },
+  {
+   "id": "pl-hotel",
+   "name": "Pokój hotelowy",
+   "kind": "flat",
+   "country": "PL",
+   "area": [
+    14,
+    40
+   ],
+   "entry": "przedpokoj",
+   "floors": [
+    {
+     "split": "y",
+     "parts": [
+      {
+       "size": [
+        1.8,
+        2.3
+       ],
+       "node": {
+        "split": "x",
+        "parts": [
+         {
+          "size": [
+           1.7,
+           2.2
+          ],
+          "node": {
+           "room": "lazienka",
+           "kind": "bath",
+           "name": "Łazienka"
+          }
+         },
+         {
+          "flex": 1,
+          "node": {
+           "room": "przedpokoj",
+           "kind": "hall",
+           "name": "Przedpokój"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "flex": 1,
+       "node": {
+        "room": "pokoj",
+        "kind": "bedroom",
+        "name": "Pokój hotelowy"
+       }
+      }
+     ]
+    }
+   ],
+   "doors": [
+    [
+     "przedpokoj",
+     "pokoj"
+    ],
+    [
+     "przedpokoj",
+     "lazienka"
+    ]
+   ]
   }
  ]
 }

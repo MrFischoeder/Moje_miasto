@@ -32,7 +32,10 @@ export interface Unit {
   o: XZ; ax: XZ; ay: XZ; W: number; D: number; ea: number; eb: number; ext: boolean;
   name: string; accent?: string; lay?: TLayout;
 }
-export interface Core { r: Rect; street: boolean; yv: number; sealed?: boolean }
+/** lift: szyb windy na całą szerokość klatki w głębi podestu (głębokość LIFT_D), na każdym piętrze (punkt 23) */
+export interface Core { r: Rect; street: boolean; yv: number; sealed?: boolean; lift?: boolean }
+/** głębokość szybu windy [m]; szerokość otworu drzwi windy [m] */
+export const LIFT_D = 1.7, LIFT_DOOR = 1.0;
 /** Drzwi zewnętrzne: x, szerokość, wyjście na ulicę tOut, grunt g, poziom wnętrza yIn; fd = głębokość fasady przed wnętrzem
  *  (sień bramy od lica fasady y = -fd do wnętrza y = 0), hf = poziom podłogi przy licu fasady (tu stoją drzwi). */
 export interface ExtDoor { x: number; w: number; tOut: number; g: number; yIn: number; c: XZ; u: XZ; y0: number; y1: number; fd: number; hf: number }
@@ -180,25 +183,30 @@ export function makePlan(b: TileBuilding, t: TileData, w: PlanWorld): Plan | nul
     const segs: [number, number, number][] = []; // x0, x1, cx0
     if (W < Wc + 2 * 3.2) { if (W - Wc < 3.2) return null; segs.push([0, W, 0]); }
     else { const n = Math.max(1, Math.round(W / (2 * Wf + Wc))), Ls = W / n; for (let s = 0; s < n; s++) segs.push([s * Ls, (s + 1) * Ls, s * Ls + (Ls - Wc) / 2]); }
-    for (const [, , cx0] of segs) p.cores.push({ r: rect(cx0, 0, cx0 + Wc, D), street: true, yv: f });
+    // winda: bloki od 5 kondygnacji z miejscem na podeście (drzwi mieszkań nie wypadają za szybem)
+    const lift = typ === 'blok' && cls.levels >= 5 && D - yl >= LIFT_D + 1.6, eEnd = D - .15 - (lift ? LIFT_D + .1 : 0);
+    for (const [, , cx0] of segs) p.cores.push({ r: rect(cx0, 0, cx0 + Wc, D), street: true, yv: f, ...(lift ? { lift } : {}) });
     for (let k = 0; k < p.levels; k++) for (const [x0, x1, cx0] of segs) {
       const cx1 = cx0 + Wc;
-      if (cx0 - x0 >= 3) { const s = rect(x0, 0, cx0, D); unit(flatTpl(rw(s) * D), k, 1, s, [cx0, 0], [0, 1], [-1, 0], D, cx0 - x0, yl + .15, D - .15, false); }
-      if (x1 - cx1 >= 3) { const s = rect(cx1, 0, x1, D); unit(flatTpl(rw(s) * D), k, 1, s, [cx1, 0], [0, 1], [1, 0], D, x1 - cx1, yl + .15, D - .15, false); }
+      if (cx0 - x0 >= 3) { const s = rect(x0, 0, cx0, D); unit(flatTpl(rw(s) * D), k, 1, s, [cx0, 0], [0, 1], [-1, 0], D, cx0 - x0, yl + .15, eEnd, false); }
+      if (x1 - cx1 >= 3) { const s = rect(cx1, 0, x1, D); unit(flatTpl(rw(s) * D), k, 1, s, [cx1, 0], [0, 1], [1, 0], D, x1 - cx1, yl + .15, eEnd, false); }
     }
   } else if (typ === 'korytarz') {
     const Wc = T.core!, cw = T.corr!, yc0 = D / 2 - cw / 2, yc1 = D / 2 + cw / 2;
     if (yc0 < yl + .7 || W < Wc + 5) return null;
     const two = W > 45, xa = Wc, xb = two ? W - Wc : W;
-    p.cores.push({ r: rect(0, 0, Wc, D), street: false, yv: f }); if (two) p.cores.push({ r: rect(W - Wc, 0, W, D), street: false, yv: f });
+    const lift = cls.levels >= 5 && D - yl >= LIFT_D + 1.6 && yc1 + .6 < D - LIFT_D; // winda od 5 kondygnacji (szyb w głębi klatki, za drzwiami korytarza)
+    p.cores.push({ r: rect(0, 0, Wc, D), street: false, yv: f, ...(lift ? { lift } : {}) }); if (two) p.cores.push({ r: rect(W - Wc, 0, W, D), street: false, yv: f, ...(lift ? { lift } : {}) });
     p.corr = rect(xa, yc0, xb, yc1);
-    const fw = country === 'UK' && cls.levels >= 8 ? [7.5, 9.5] : T.flat!; // mieszkania komunalne 2-pokojowe są szersze
+    // biura i hotele (punkt 23): własne szablony lokali i szerokości
+    const use = cls.use, useTpl = use === 'biuro' ? TEMPLATES['pl-biuro'] : use === 'hotel' ? TEMPLATES['pl-hotel'] : null;
+    const fw = use === 'hotel' ? [3.8, 4.8] : use === 'biuro' ? [6, 9] : country === 'UK' && cls.levels >= 8 ? [7.5, 9.5] : T.flat!; // mieszkania komunalne 2-pokojowe są szersze
     const n = Math.max(1, Math.round((xb - xa) / pickR(fw))), uw = (xb - xa) / n, lobbyI = Math.floor(n / 2);
     p.lobby = rect(xa + lobbyI * uw, 0, xa + (lobbyI + 1) * uw, yc0);
     for (let k = 0; k < p.levels; k++) for (let i = 0; i < n; i++) {
       const ux0 = xa + i * uw, ux1 = ux0 + uw;
-      if (!(k === 0 && i === lobbyI)) { const s = rect(ux0, 0, ux1, yc0); unit(flatTpl(uw * yc0), k, 1, s, [ux0, yc0], [1, 0], [0, -1], uw, yc0, .2, uw - .2, false); }
-      const s2 = rect(ux0, yc1, ux1, D); unit(flatTpl(uw * (D - yc1)), k, 1, s2, [ux0, yc1], [1, 0], [0, 1], uw, D - yc1, .2, uw - .2, false);
+      if (!(k === 0 && i === lobbyI)) { const s = rect(ux0, 0, ux1, yc0); unit(useTpl ?? flatTpl(uw * yc0), k, 1, s, [ux0, yc0], [1, 0], [0, -1], uw, yc0, .2, uw - .2, false); }
+      const s2 = rect(ux0, yc1, ux1, D); unit(useTpl ?? flatTpl(uw * (D - yc1)), k, 1, s2, [ux0, yc1], [1, 0], [0, 1], uw, D - yc1, .2, uw - .2, false);
     }
   } else if (typ === 'szereg') {
     const n = Math.max(1, Math.round(W / pickR(T.house!))), hw = W / n;
@@ -333,7 +341,11 @@ export function buildLevel(p: Plan, k: number): Level {
     const yBot = k === 0 && c.street ? Math.min(c.yv, F(0)) : F(k), yTop = k < top ? F(k + 1) : F(k) + H - .2;
     L.boxes.push({ name: 'Klatka schodowa', kind: 'core', r: c.r, y: yBot, h: yTop - yBot, holes: [], floor: false, ceil: k === top, unit: -1 });
     L.slabs.push({ r: rect(cx0, yl, cx1, Dc), axis: 'y', ya: F(k), yb: F(k), steps: false });
-    L.walks.push({ r: rect(cx0 + .3, yl - .05, cx1 - .3, Dc - .3), axis: 'y', ya: F(k), yb: F(k), nm });
+    L.walks.push({ r: rect(cx0 + .3, yl - .05, cx1 - .3, Dc - .3 - (c.lift ? LIFT_D : 0)), axis: 'y', ya: F(k), yb: F(k), nm });
+    if (c.lift) { // szyb windy w głębi podestu: kabina widoczna przez otwarte drzwi (wybór piętra: Interiors.nearLift, sim.lift)
+      const lb: Box = { name: 'Winda', kind: 'lift', r: rect(cx0, Dc - LIFT_D, cx1, Dc), y: F(k), h: H - .2, holes: [], floor: true, ceil: true, unit: -1 };
+      L.boxes.push(lb); addHole(L.boxes, { axis: 'y', at: Dc - LIFT_D, a: cxm - LIFT_DOOR / 2, b: cxm + LIFT_DOOR / 2 }, F(k), F(k) + 2.1, 'door', [lb]);
+    }
     if (k < top) {
       const mid = F(k) + H / 2;
       L.slabs.push({ r: rect(cx0, M, cxm, yl), axis: 'y', ya: mid, yb: F(k), steps: true }, { r: rect(cxm, M, cx1, yl), axis: 'y', ya: mid, yb: F(k + 1), steps: true }, { r: rect(cx0, 0, cx1, M), axis: 'y', ya: mid, yb: mid, steps: false });
@@ -434,7 +446,7 @@ export function buildLevel(p: Plan, k: number): Level {
   // okna z fasady
   const W = p.frame.W, D = p.frame.D, { sill, wh } = p.cls;
   for (const bx of L.boxes) {
-    if (bx.kind === 'club' || bx.kind === 'clubstair') continue; // piwnica i zejście: bez okien
+    if (bx.kind === 'club' || bx.kind === 'clubstair' || bx.kind === 'lift') continue; // piwnica, zejście i szyb windy: bez okien
     const r = bx.r, sides: [Side, boolean, number, number][] = [[0, r.y0 < .05, r.x0, r.x1], [2, r.y1 > D - .05, r.x0, r.x1], [3, r.x0 < .05, r.y0, r.y1], [1, r.x1 > W - .05, r.y0, r.y1]];
     for (const [s, on, lo, hi] of sides) if (on) for (const [a, b, out] of p.slots[s]) if (a > lo + .12 && b < hi - .12 && !bx.holes.some(h => h.side === s && h.kind !== 'win' && h.a < b + .2 && h.b > a - .2))
       bx.holes.push({ side: s, a, b, y0: F(k) + sill, y1: F(k) + sill + wh, kind: 'win', ...(out > .02 ? { out: Math.min(out, 1.2) } : {}) });

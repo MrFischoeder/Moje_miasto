@@ -22,7 +22,7 @@ export function unreachable(w: World, lv: Live, floors: number[]): string[] {
   for (const k of floors) {
     const L = lv.levels.get(k); if (!L) continue;
     for (const bx of L.level.boxes) {
-      if (bx.kind === 'stair') continue;
+      if (bx.kind === 'stair' || bx.kind === 'lift') continue; // kabina windy: nie do chodzenia (przejazd poleceniem windy)
       const F = p.f0 + k * p.H;
       const m = Math.min(.3, Math.min(bx.r.x1 - bx.r.x0, bx.r.y1 - bx.r.y0) / 2 - .15);
       const ok = hits.some(([x, z, y]) => { const [lx, ly] = toLocal(f, x, z); return Math.abs(y - F) < .3 && inRect(bx.r, lx, ly, -m); });

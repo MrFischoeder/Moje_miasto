@@ -6,7 +6,7 @@ import { partsCover } from '../tiles/parts';
 import { DCELL, type Region, type RegionIndex } from '../world/regions';
 import { cellKey, CELL } from '../world/grid';
 import { nOf, toLocal, toWorld } from './geom';
-import { buildLevel, clubPick, hasInterior, makePlan, OBST_PAD, type Club, type DoorDef, type Item, type Level, type Plan, type PlanWorld } from './plan';
+import { buildLevel, clubPick, hasInterior, LIFT_D, makePlan, OBST_PAD, type Club, type DoorDef, type Item, type Level, type Plan, type PlanWorld } from './plan';
 
 export const R_ON = 45, R_OFF = 70;
 
@@ -254,6 +254,28 @@ export class Interiors {
       }
     }
     return out;
+  }
+
+  /** Drzwi windy w zasięgu ręki (punkt 23): budynek, klatka, bieżące piętro i liczba pięter; pozycja przed drzwiami na danym piętrze. */
+  nearLift(x: number, z: number, y: number, maxD = 1.6): { plan: Plan; core: number; floor: number; levels: number; at: (k: number) => { x: number; z: number; y: number } } | null {
+    for (const lv of this.live.values()) {
+      const [a, b2, c, d] = lv.box; if (x < a - 3 || x > b2 + 3 || z < c - 3 || z > d + 3) continue;
+      const p = lv.plan, [lx, ly] = toLocal(p.frame, x, z);
+      for (let ci = 0; ci < p.cores.length; ci++) {
+        const co = p.cores[ci]; if (!co.lift || co.sealed) continue;
+        const cxm = (co.r.x0 + co.r.x1) / 2, dy = co.r.y1 - LIFT_D - .45; // przed drzwiami, na podeście
+        if (Math.hypot(lx - cxm, ly - dy) > maxD) continue;
+        const k = Math.max(0, Math.min(p.levels - 1, Math.round((y - p.f0) / p.H))); if (Math.abs(y - (p.f0 + k * p.H)) > 1.2) continue;
+        const at = (kk: number) => { const [wx, wz] = toWorld(p.frame, cxm, dy); return { x: wx, z: wz, y: p.f0 + kk * p.H }; };
+        return { plan: p, core: ci, floor: k, levels: p.levels, at };
+      }
+    }
+    return null;
+  }
+  /** Wczytuje piętro k budynku od razu (przejazd windą na piętro dalej niż ±1 od gracza). */
+  ensureLevel(planId: number, k: number): void {
+    const lv = this.live.get(planId); if (!lv || k < 0 || k >= lv.plan.levels || lv.levels.has(k)) return;
+    lv.levels.set(k, this.level(lv, k)); this.version++;
   }
 
   /** Drzwi wejściowe aktywnych budynków (wycięcia w ścianach po stronie klienta). */

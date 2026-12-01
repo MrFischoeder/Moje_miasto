@@ -20,11 +20,13 @@ export interface Facade {
   seed: number;
 }
 
-export interface BuildingClass extends Facade { typ: Typology | null; country: 'PL' | 'UK'; box: Frame }
+export interface BuildingClass extends Facade { typ: Typology | null; country: 'PL' | 'UK'; box: Frame; /** przeznaczenie budynku korytarzowego innego niż mieszkalny */ use?: 'biuro' | 'hotel' }
 
 const RES = ['apartments', 'residential', 'yes', 'dormitory', 'flats'];
 const HOUSE = ['house', 'terrace', 'semidetached_house', 'detached'];
 const SHOP = ['retail', 'commercial', 'supermarket', 'kiosk'];
+/** biura, urzędy, uczelnie i szkoły oraz hotele (punkt 23): budynek korytarzowy z lokalami „Biuro” albo pokojami hotelowymi */
+const OFFICE = ['office', 'civic', 'government', 'university', 'college', 'school', 'public'], HOTEL = ['hotel'];
 const NONE = ['garage', 'garages', 'roof', 'shed', 'outbuilding', 'allotment_house', 'farm_auxiliary', 'carport', 'hut', 'cabin', 'container',
   'greenhouse', 'storage_tank', 'silo', 'transformer_tower', 'bunker', 'ruins', 'construction', 'tank', 'water_tower', 'parking', 'barn', 'stable', 'toilets', 'bridge'];
 const BIG = ['industrial', 'warehouse', 'service', 'hangar', 'manufacture', 'train_station', 'transportation', 'sports_hall', 'stadium', 'grandstand'];
@@ -37,11 +39,12 @@ export function classify(b: TileBuilding, city: string): BuildingClass {
   const r = rng('fasada' + b.id), country = city === 'londyn' ? 'UK' : 'PL', t = b.t, H = b.h - b.mh;
   const box = obb(ringXZ(b.o)), D = box.D;
   const lv0 = b.lv ?? Math.max(1, Math.round(H / (country === 'UK' && HOUSE.includes(t) ? 2.9 : 3.1)));
-  let typ: Typology | null = null;
+  let typ: Typology | null = null, use: BuildingClass['use'];
   if (!b.part && b.mh < 2 && !NONE.includes(t)) {
     const lh = H / lv0;
     if (country === 'PL') {
       if (RES.includes(t) && lv0 >= 2 && D >= 7) typ = lh >= 3.25 && lv0 <= 7 ? 'kamienica' : D > 14.5 ? 'korytarz' : 'blok';
+      else if ((OFFICE.includes(t) || HOTEL.includes(t)) && lv0 >= 2 && D >= 9) { typ = 'korytarz'; use = HOTEL.includes(t) ? 'hotel' : 'biuro'; }
       else if (SHOP.includes(t)) typ = 'sklep';
     } else {
       if ((HOUSE.includes(t) || ((t === 'yes' || t === 'residential') && lv0 <= 3 && D <= 13)) && D >= 5.5 && lv0 <= 4) typ = 'szereg';
@@ -65,7 +68,7 @@ export function classify(b: TileBuilding, city: string): BuildingClass {
   else if (b.part) { spacing = pick(2.6, 3.2); ww = 1.4; wh = 1.6; sill = .8; }
   else if (BIG.includes(t)) { spacing = 6; ww = 2.5; wh = 1; sill = Math.max(.9, levelH - 1.6); }
   wh = Math.max(.6, Math.min(wh, levelH - sill - .35));
-  const out: BuildingClass = { typ, country, box, levels, levelH, raise, spacing, ww, wh, sill, seed: r() };
+  const out: BuildingClass = { typ, country, box, levels, levelH, raise, spacing, ww, wh, sill, seed: r(), ...(use ? { use } : {}) };
   if (cache.size > 60000) cache.clear(); cache.set(b.id, out); return out;
 }
 

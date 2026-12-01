@@ -230,7 +230,12 @@ export class Simulation {
     }
     if (c.type === 'teleport') {
       this.exitVehicle(p, false); const w = this.entity(p.walker);
-      w.x = c.x; w.z = c.z; w.y = this.world.surfaceAt(c.x, c.z, 1e6); w.reg = -1; p.viewSeq++; p.viewYaw = w.yaw; p.viewPitch = 0; this.unstuck.set(p.id, 300); return;
+      w.x = c.x; w.z = c.z; w.y = this.world.surfaceAt(c.x, c.z, 1e6); w.reg = -1; p.viewSeq++; p.viewYaw = w.yaw; p.viewPitch = 0;
+      if (c.y != null && Number.isFinite(c.y)) { // na wysokość (np. piętro budynku): wnętrze wczytane od razu, stanie na podłodze
+        this.syncInteriors(); for (const lv of this.world.interiors.live.values()) { const k = Math.round((c.y - lv.plan.f0) / lv.plan.H); if (k >= 0 && k < lv.plan.levels) this.world.interiors.ensureLevel(lv.plan.id, k); }
+        const s = this.world.support(c.x, c.z, c.y); if (s) { w.y = s.h; w.reg = s.r ? s.r.id : -1; return; }
+      }
+      this.unstuck.set(p.id, 300); return;
     }
     if (c.type === 'shopBuy') return this.shopBuy(p, Number(c.poi), Number(c.item));
     if (c.type === 'pickup') { // podniesienie przedmiotu do plecaka
@@ -260,6 +265,7 @@ export class Simulation {
     if (c.type === 'enter' && this.taxi?.tryBoard(p)) return;
     if (c.type === 'mode') this.setMode(p, c.mode, c.v);
     else if (c.type === 'kick') this.kick(p);
+    else if (c.type === 'lift') return this.lift(p, c.floor);
     else if (c.type === 'enter') { if (!this.board(p) && !this.door(p) && !this.search(p)) this.enterNearest(p); }
     else if (c.type === 'goStation') {
       const s = this.world.stations[c.station]; if (!s) return;
@@ -395,6 +401,17 @@ export class Simulation {
     if ((d.code & DOOR_LOCKED) && !(d.code & DOOR_BROKEN)) { this.rules?.notify(p, 'Zamknięte na klucz — możesz wyważyć drzwi (B / przycisk Wyważ)'); return true; }
     this.setDoorCode(d.d.id, d.code ^ DOOR_OPEN);
     return true;
+  }
+
+  /** Winda (punkt 23): gracz przy drzwiach windy jedzie na wybrane piętro – staje przed drzwiami windy na tym piętrze. */
+  lift(p: PlayerState, floor: number): string | undefined {
+    if (p.vehicle != null || p.ride || p.dead) return;
+    const w = this.entity(p.walker), I = this.world.interiors, L = I.nearLift(w.x, w.z, w.y); if (!L) return 'Podejdź do drzwi windy.';
+    const k = Math.max(0, Math.min(L.levels - 1, Math.floor(floor))); if (k === L.floor) return;
+    I.ensureLevel(L.plan.id, k);
+    const q = L.at(k), s = this.world.support(q.x, q.z, q.y);
+    Object.assign(w, { x: q.x, z: q.z, y: s ? s.h : q.y, reg: s?.r ? s.r.id : -1 }); w.vy = 0; w.jy = 0;
+    this.rules?.notify(p, `Winda: ${k === 0 ? 'parter' : 'piętro ' + k}`);
   }
 
   /** Godzina lokalna w grze (0..24). */

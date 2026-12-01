@@ -16,7 +16,7 @@ const FILL: Record<string, RGB> = {
   core: [.78, .8, .76], corridor: [.82, .82, .78], lobby: [.86, .84, .78], hall: [.86, .82, .74], kitchen: [.9, .9, .82],
   bath: [.78, .86, .9], wc: [.78, .86, .9], living: [.9, .84, .74], bedroom: [.84, .8, .88], room: [.82, .86, .8], study: [.86, .8, .7],
   maid: [.84, .82, .76], storage: [.7, .7, .68], office: [.8, .84, .86], staff: [.82, .86, .8], sala: [.92, .92, .9], open: [.9, .88, .78], stair: [.78, .8, .76],
-  club: [.24, .2, .3], clubstair: [.32, .29, .34],
+  club: [.24, .2, .3], clubstair: [.32, .29, .34], lift: [.72, .74, .76],
 };
 const FLOOR: Record<string, RGB> = { club: [.16, .14, .18], clubstair: [.3, .29, .3], bath: [.7, .74, .78], wc: [.7, .74, .78], kitchen: [.72, .7, .66], sala: [.78, .78, .76], core: [.6, .6, .58], corridor: [.6, .6, .58], lobby: [.62, .6, .56] };
 const EDGE: RGB = [.25, .26, .28], EDGE_DIM: RGB = [.4, .4, .42], STEP: RGB = [.35, .35, .36];

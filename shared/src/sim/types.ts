@@ -114,8 +114,10 @@ export type Command =
   /** sklep / lokal (punkt OSM): kupno towaru u ekspedienta */
   | { type: 'shopBuy'; poi: number; item: number }
   | { type: 'alight' }
+  /** winda (punkt 23): przejazd na piętro (0 = parter) z drzwi windy, przy których stoi gracz */
+  | { type: 'lift'; floor: number }
   /** tylko gra jednoosobowa (testy): przeniesienie pieszego w punkt */
-  | { type: 'teleport'; x: number; z: number }
+  | { type: 'teleport'; x: number; z: number; /** wysokość (piętro budynku) – stanie na podłodze w tym miejscu */ y?: number }
   | { type: 'goStation'; station: number; street: boolean }
   /** start w jednym z miejsc startu miasta (shared/src/game/spawns.ts); tylko bez poszukiwania przez policję */
   | { type: 'spawnAt'; i: number }
