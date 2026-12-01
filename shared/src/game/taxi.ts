@@ -37,7 +37,7 @@ interface Taxi {
   /** trasa: kolejne krawędzie po bieżącej; czas do przeliczenia; postęp (najmniejsza odległość do celu i kiedy) */
   route: Edge[]; plan: number; best: number; bestT: number;
   /** miejsce podjazdu: najbliższy punkt jezdni przy graczu */
-  pick: XZ;
+  pick: XZ; pickE: Edge | null; pickS: number;
 }
 
 const d2 = (a: XZ, b: XZ) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -78,7 +78,7 @@ export class TaxiService {
     const pq = { x: 0, z: 0, yaw: 0 }; G.pose(pk.e, pk.s, this.h.side * .5 * LANE_W, pq);
     G.pose(pick.e, pick.s, this.h.side * .5 * LANE_W, q);
     const e = this.h.spawnCar(q.x, this.h.world.surfaceAt(q.x, q.z, 1e6), q.z, q.yaw); e.npc = true; e.v = TAXI.taxiVariant;
-    this.taxis.set(p.id, { p, e, st: 'coming', edge: pick.e, s: pick.s, v: 0, t: 0, dest, from: me, scale: this.scale, route: [], plan: 0, best: 1e9, bestT: 0, pick: [pq.x, pq.z] });
+    this.taxis.set(p.id, { p, e, st: 'coming', edge: pick.e, s: pick.s, v: 0, t: 0, dest, from: me, scale: this.scale, route: [], plan: 0, best: 1e9, bestT: 0, pick: [pq.x, pq.z], pickE: pk.e, pickS: pk.s });
     return `Taksówka zamówiona: przyjedzie za ok. ${Math.max(10, Math.round(d2(me, [q.x, q.z]) / 9))} s. Szacunkowo ${est.toFixed(0)} ${this.h.cur}.`;
   }
 
@@ -121,7 +121,7 @@ export class TaxiService {
       const w = this.h.walker(t.p);
       if (t.st === 'coming') {
         const me: XZ = t.pick;
-        if (Math.hypot(t.e.x - w.x, t.e.z - w.z) < 14 || d2([t.e.x, t.e.z], t.pick) < 12) { t.st = 'waiting'; t.t = 0; t.v = 0; t.e.speed = 0; this.h.notify(t.p, 'Taksówka czeka – podejdź i wsiądź (E albo przycisk „Wsiądź”).'); continue; }
+        if (Math.hypot(t.e.x - w.x, t.e.z - w.z) < 14 || d2([t.e.x, t.e.z], t.pick) < 12 || (t.edge === t.pickE && t.s >= t.pickS - 6)) { t.st = 'waiting'; t.t = 0; t.v = 0; t.e.speed = 0; this.h.notify(t.p, 'Taksówka czeka – podejdź i wsiądź (E albo przycisk „Wsiądź”).'); continue; }
         if (t.t > TAXI.comeMax * 3 || !t.edge) { const n = this.nearest(G, me); if (n) { t.edge = n.e; t.s = n.s; this.place(G, t); } t.st = 'waiting'; t.t = 0; t.v = 0; t.e.speed = 0; this.h.notify(t.p, 'Taksówka czeka – podejdź i wsiądź (E albo przycisk „Wsiądź”).'); continue; }
         this.drive(G, t, me, dt);
       } else if (t.st === 'waiting') {
@@ -162,6 +162,7 @@ export class TaxiService {
     while (t.s > e.len) {
       const cur: Edge = e, outs: Edge[] = G.out.get(cur.to) ?? [];
       let nx: Edge | undefined = t.route.length && outs.includes(t.route[0]) ? t.route.shift() : undefined;
+      if (!nx && t.st === 'coming' && t.pickE && outs.includes(t.pickE)) nx = t.pickE; // wjazd na odcinek podjazdu
       if (!nx) {
         const fwd = outs.filter(o => o.to !== cur.from), back = outs.filter(o => o.to === cur.from), cands = fwd.length ? fwd : back;
         if (!cands.length) { t.s = cur.len; t.v = 0; break; }

@@ -2,7 +2,7 @@
 
 Lista zapisana na prośbę właściciela projektu (26.11.2026). **Jeszcze nie wykonywać.** Kiedy zaczniemy nowy etap pracy, najpierw przypomnieć te punkty i zapytać, od którego zacząć.
 
-## 30. PRIORYTET – zacząć od tego: osobne aplikacje w telefonie i prawdziwa jazda taksówką
+## 30. Osobne aplikacje w telefonie i prawdziwa jazda taksówką (ZROBIONE – 01.12.2026; GPS do wybranego auta czeka na punkt 13)
 
 Zgłoszone 26.11.2026. Ma być jednym z pierwszych punktów przy następnej pracy.
 

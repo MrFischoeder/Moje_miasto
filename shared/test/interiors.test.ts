@@ -182,12 +182,13 @@ describe('taksówka', () => {
     const dest: [number, number] = [q.x + 900, q.z + 300];
     const msg = sim.command(p.id, { type: 'taxi', x: dest[0], z: dest[1] }); expect(msg).toContain('Taksówka zamówiona');
     let info = sim.taxi!.info(p.id)!; expect(info.st).toBe('coming');
-    for (let i = 0; i < 30 * 60 && sim.taxi!.info(p.id)?.st !== 'waiting'; i++) sim.stepTraffic(i / 30, 12);
+    for (let i = 0; i < 30 * 180 && sim.taxi!.info(p.id)?.st !== 'waiting'; i++) sim.stepTraffic(i / 30, 12);
     info = sim.taxi!.info(p.id)!; expect(info.st).toBe('waiting');
     const cab = sim.entity(info.id); Object.assign(wk, { x: cab.x + 2, z: cab.z }); // podejście do auta
     sim.command(p.id, { type: 'enter' }); expect(p.vehicle).toBe(info.id); expect(p.passenger).toBe(true);
     const m0 = p.money;
-    for (let i = 0; i < 30 * 20 && sim.taxi!.info(p.id); i++) { sim.stepTraffic(i / 30, 12); sim.endStep(); }
+    // kurs bez przewijania: taksówka jedzie całą drogę ulicami (ok. 1 km)
+    for (let i = 0; i < 30 * 400 && sim.taxi!.info(p.id); i++) { sim.stepTraffic(i / 30, 12); sim.endStep(); }
     expect(sim.taxi!.info(p.id)).toBeNull(); expect(p.vehicle).toBeNull();
     expect(p.money).toBeLessThan(m0); expect(Math.hypot(wk.x - dest[0], wk.z - dest[1])).toBeLessThan(60);
   });
