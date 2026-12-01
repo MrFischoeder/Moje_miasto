@@ -48,7 +48,7 @@ export class WalkGraph {
         const P = toXZ(r.p);
         for (let i = 0; i + 3 < r.j.length; i += 2) {
           const seg = P.slice(r.j[i], r.j[i + 2] + 1);
-          for (const sd of sides) add(r.j[i + 1], r.j[i + 3], seg, sd * (walk ? 0 : r.w / 2 + Math.min(1.3, (r.swW?.[sd < 0 ? 0 : 1] ?? 2.5) / 2 + .05)));
+          for (const sd of sides) { const sv = r.swV?.[sd < 0 ? 0 : 1], wMin = sv ? Math.min(...sv.slice(r.j[i], r.j[i + 2] + 1)) : (r.swW?.[sd < 0 ? 0 : 1] ?? 2.5); add(r.j[i + 1], r.j[i + 3], seg, sd * (walk ? 0 : r.w / 2 + Math.min(1.3, wMin / 2 + .05))); }
         }
       }
       this.byTile.set(k, list);

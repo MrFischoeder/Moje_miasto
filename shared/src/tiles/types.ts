@@ -61,6 +61,8 @@ export interface TileRoad {
   sw?: number;
   /** szerokość chodnika [m] po stronach [1, 2] (bit 1, bit 2 w sw); brak = 2,5 m. Węższy przy fasadach stojących blisko jezdni (tools/lib/sidewalks.ts) */
   swW?: [number, number];
+  /** szerokość chodnika w wierzchołkach drogi [strona bit 1, strona bit 2] (null: stała z swW); zwężenia tylko tam, gdzie fasada podchodzi do jezdni */
+  swV?: [number[] | null, number[] | null];
   /** węzły grafu: [indeks wierzchołka, id węzła OSM, ...] */
   j: number[];
 }
