@@ -264,9 +264,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 {
   let prompt: (Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }) | null = null;
   const btn = $('installBtn') as HTMLButtonElement;
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e as typeof prompt; btn.hidden = false; });
+  // przycisk zawsze w menu (poza samą zainstalowaną aplikacją); Chrome nie zawsze daje okno instalacji – wtedy instrukcja
+  const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || new URLSearchParams(location.search).has('app');
+  btn.hidden = installed;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e as typeof prompt; });
   addEventListener('appinstalled', () => { btn.hidden = true; prompt = null; logEvent('aplikacja zainstalowana'); });
-  btn.onclick = async () => { if (!prompt) return; await prompt.prompt(); const r = await prompt.userChoice; logEvent('instalacja aplikacji: ' + r.outcome); prompt = null; btn.hidden = true; };
+  btn.onclick = async () => {
+    if (prompt) { await prompt.prompt(); const r = await prompt.userChoice; logEvent('instalacja aplikacji: ' + r.outcome); prompt = null; if (r.outcome === 'accepted') btn.hidden = true; return; }
+    logEvent('instalacja aplikacji: instrukcja');
+    alert('Instalacja aplikacji „Moje miasto”:\n\n1. Otwórz grę w przeglądarce Chrome (nie w Messengerze).\n2. Stuknij menu Chrome ⋮ (prawy górny róg).\n3. Wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego” → „Zainstaluj”.\n\nIkona „Moje miasto” pojawi się na ekranie głównym; gra z niej otwiera się na pełnym ekranie.\n\nJeśli w menu jest tylko „Dodaj skrót”, odśwież stronę i spróbuj ponownie za chwilę.');
+  };
 }
 const intBtn = $<HTMLButtonElement>('intBtn'), perfBtn = $<HTMLButtonElement>('perfBtn');
 const showTestBtns = () => {
