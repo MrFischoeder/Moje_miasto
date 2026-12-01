@@ -211,9 +211,11 @@ Gracz nie jest zwykłym kurierem, tylko bandytą. Przykładowe zajęcia: przewo�
 
 Mechanika walki wręcz i strzelania (broń, trafienia, obrażenia, reakcja NPC i policji). Podstawa dla punktów 25–27.
 
-## 29. Wygląd fasad na podstawie zdjęć z Mapillary
+## 29. Wygląd fasad na podstawie zdjęć właściciela projektu (Google Drive)
 
-Mapillary to otwarta baza zdjęć ulicznych (licencja CC BY-SA, dobre pokrycie Wrocławia). Na podstawie zdjęć dobieramy parametry fasad, bez kopiowania samych zdjęć do gry:
+Zmiana z 01.12.2026: zamiast Mapillary źródłem są zdjęcia, które dostarcza właściciel projektu: własne fotografie i zrzuty ekranu z różnych stron. Leżą w folderze na Google Drive razem z małymi plikami HTML, w których opisane są lokalizacje budynków (np. adres albo dokładne współrzędne). Celem są fasady wyglądające bardziej jak prawdziwe.
+
+Na podstawie zdjęć dobieramy parametry fasady konkretnego budynku (albo stylu okolicy):
 
 - kolor ścian, dachu i stolarki;
 - liczba pięter, rozstaw i kształt okien;
@@ -222,12 +224,12 @@ Mapillary to otwarta baza zdjęć ulicznych (licencja CC BY-SA, dobre pokrycie W
 
 Kroki:
 
-1. Właściciel projektu zakłada darmowe konto Mapillary i przekazuje klucz API. Klucz trafia do sekretów środowiska, nigdy do repozytorium.
-2. Narzędzie w `tools/` pobiera zdjęcia dla wybranych ulic lub budynków.
-3. Parametry stylu zapisujemy dla konkretnych budynków albo dla stylu całej okolicy (np. kamienice na Nadodrzu).
-4. W grze (np. w menu „O grze”) podajemy źródło: „zdjęcia referencyjne: Mapillary, CC BY-SA”.
-
-Nie korzystamy z Google Street View: regulamin Google Maps Platform zabrania tworzenia treści na podstawie tych zdjęć.
+1. Właściciel projektu podaje nazwę lub link folderu na Google Drive. Format pliku HTML ustalamy razem (np. dla każdego budynku: lokalizacja, opcjonalnie adres i opis, odnośniki do zdjęć w tym samym folderze).
+2. Claude czyta folder przez połączenie z Google Drive: pliki HTML z lokalizacjami i dołączone zdjęcia.
+3. Każdą lokalizację dopasowujemy do budynku w kaflach (obrys z OSM pod współrzędnymi albo adresem).
+4. Ze zdjęć odczytujemy parametry fasady i zapisujemy je w danych budynku (plik z nadpisaniami w repozytorium, użyty w potoku kafli), z odnośnikiem do źródła.
+5. Gra rysuje budynek wg tych parametrów (kolory, okna, dach, parter). Same zdjęcia nie trafiają do gry ani do repozytorium (zrzuty z cudzych stron mogą być chronione prawem autorskim), tylko odczytane z nich parametry.
+6. Nowe zdjęcia w folderze: ponowny odczyt dodaje lub aktualizuje budynki.
 
 ## 31. Hierarchia warstw: woda → ulice → budynki (przebudowa potoku kafli)
 
