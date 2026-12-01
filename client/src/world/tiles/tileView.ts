@@ -537,7 +537,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       let A2 = 0, cx = 0, cz = 0; for (let i = 0; i < outer.length; i++) { const p = outer[i], q = outer[(i + 1) % outer.length]; A2 += p[0] * q[1] - q[0] * p[1]; cx += p[0]; cz += p[1]; }
       const area = Math.abs(A2) / 2; cx /= outer.length; cz /= outer.length;
       const rimG = outer.map(p => { const dx = p[0] - cx, dz = p[1] - cz, d = Math.hypot(dx, dz) || 1; return g(p[0] + dx / d * 1.5, p[1] + dz / d * 1.5); }).sort((u, v) => u - v)[Math.floor(outer.length / 2)];
-      if (area < 1500) { // mała woda (bez poziomu z tools/lib/waterBanks.ts): fontanna / oczko wodne
+      if (area < 1500 && a.wl == null) { // mała woda (bez poziomu z tools/lib/waterBanks.ts): fontanna / oczko wodne; mała woda przy rzece ma poziom tafli i jest częścią rzeki
         const top = rimG + .45, wy = rimG + .3, rimC: RGB = [.62, .6, .56], capC: RGB = [.74, .72, .68];
         fillPoly(F[0], outer, holes, 0, C.waterTop, () => wy);
         for (const ring of [outer, ...holes]) for (let i = 0; i < ring.length; i++) {

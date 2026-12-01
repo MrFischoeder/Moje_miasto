@@ -97,7 +97,16 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   };
   /** małe zbiorniki (fontanny, oczka wodne): bez obróbki terenu i poziomu wody – rysowane jako niecki fontann */
   const areaOf = (f: number[]) => { let s = 0; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length; s += f[i] * f[j + 1] - f[j] * f[i + 1]; } return Math.abs(s) / 2; };
-  const small = (a: { o: number[] }) => areaOf(a.o) < 1500;
+  // mały obszar wody stykający się z dużym (kawałek rzeki przy śluzie, grobli, kanale): część rzeki, nie fontanna (punkt 16)
+  const attached = new Set<object>();
+  {
+    const segD = (r: number[], x: number, z: number) => { let d = Infinity; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, ax = r[i], az = r[i + 1], dx = r[j] - ax, dz = r[j + 1] - az, L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); d = Math.min(d, Math.hypot(ax + dx * u - x, az + dz * u - z)); } return d; };
+    for (const t of tiles.values()) {
+      const big = t.a.filter(a => a.k === 'water' && areaOf(a.o) >= 1500);
+      for (const a of t.a) if (a.k === 'water' && areaOf(a.o) < 1500 && big.some(b => { for (let i = 0; i < a.o.length; i += 2) if (pip(ring(b.o), a.o[i], a.o[i + 1]) || segD(b.o, a.o[i], a.o[i + 1]) < 6) return true; return false; })) attached.add(a);
+    }
+  }
+  const small = (a: { o: number[] }) => areaOf(a.o) < 1500 && !attached.has(a);
   const inWater = (x: number, z: number) => { const t = tiles.get(Math.floor(x / TILE_SIZE) + '_' + Math.floor(z / TILE_SIZE)); if (!t) return false; for (const a of t.a) if (a.k === 'water' && !small(a) && pip(ring(a.o), x, z) && !(a.i ?? []).some(h => pip(ring(h), x, z))) return true; return false; };
   for (const [k, t] of tiles) t.a.forEach((a, ai) => {
     if (a.k !== 'water' || small(a)) return;
