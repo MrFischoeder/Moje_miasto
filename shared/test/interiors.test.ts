@@ -15,6 +15,7 @@ import { pip } from '../src/world/collision';
 import { ringXZ, toWorld } from '../src/interiors/geom';
 import { Simulation } from '../src/sim/sim';
 import { NO_INPUT } from '../src/sim/types';
+import { DOOR_OPEN as DOOR_OPEN_ } from '../src/interiors/interiors';
 
 const ROOT = join(__dirname, '../..');
 const tile = (city: string, x: number, y: number): TileData => JSON.parse(gunzipSync(readFileSync(join(ROOT, `client/public/tiles/${city}/${x}_${y}.json.gz`))).toString());
@@ -321,5 +322,47 @@ describe('przepisy ruchu', () => {
         if (legal) expect(fines.length).toBe(f0 + 1); else expect(crimes.length).toBe(c0 + 1);
       }
     }
+  });
+});
+
+describe('kluby w piwnicach', () => {
+  it('kamienice przy Rynku: wejście z ulicy, zejście po schodach do sali pod parterem (oba warianty schodów), bar z kasą', () => {
+    const w = worldAround('wroclaw', 0, 0), tiles = [...w.tiles.values()];
+    void tiles; const plans = w.interiors.clubs(0, 0, 1500, 10000).map(q => q.plan); // te same budynki co w grze (neony)
+    expect(plans.length).toBeGreaterThan(8);
+    const kinds = new Set(plans.map(p => p!.club!.flight.axis)); expect(kinds.size).toBe(2);
+    const sim = new Simulation(w), pl = sim.addPlayer('a'), wk = sim.entity(pl.walker);
+    for (const p of [...plans.filter(q => q!.club!.flight.axis === 'y').slice(0, 4), ...plans.filter(q => q!.club!.flight.axis === 'x').slice(0, 4)]) {
+      const c = p!.club!, e = p!.ext[c.ext], f = p!.frame;
+      expect(c.yB + c.hh).toBeLessThan(Math.min(e.g, p!.base) - .3); // sala w całości pod ziemią
+      Object.assign(wk, { x: e.c[0], z: e.c[1], y: e.g }); for (let i = 0; i < 200 && !w.interiors.live.get(p!.id)?.levels.has(0); i++) sim.syncInteriors();
+      const L = w.interiors.live.get(p!.id)!.levels.get(0)!.level;
+      expect(L.items.some(it => it.c === 'kasa_bar' && it.y === c.yB)).toBe(true);
+      for (const d of L.doors) if (d.ext) w.interiors.setDoor(d.id, DOOR_OPEN_);
+      // ścieżka: ulica → drzwi → podest → bieg → (podest dolny) → przejście → środek sali; podłoże ciągłe, bez skoków wysokości
+      const fl = c.flight.r, pts: [number, number][] = [[e.x, -e.tOut - .5], [e.x, (c.land.y0 + c.land.y1) / 2]];
+      if (c.flight.axis === 'y') pts.push([e.x, fl.y1 + .6]);
+      else { const bm = (c.bottom!.x0 + c.bottom!.x1) / 2; pts.push([bm, (fl.y0 + fl.y1) / 2], [bm, fl.y1 + .6]); }
+      pts.push([(c.open.a + c.open.b) / 2, c.hall.y0 + .8]); // za przejściem (strefa wolna od mebli)
+      let y = e.g, on = false;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [a, b] = [pts[i], pts[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .15);
+        for (let k = 0; k <= n; k++) {
+          const [x, z] = toWorld(f, a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n), s = w.support(x, z, y);
+          if (!on && !s) continue; on = true; // ulica: chodzenie po gruncie (bez regionu)
+          expect(s, `${c.name}: brak podłoża ${i}/${k}`).not.toBeNull(); expect(Math.abs(s!.h - y), `${c.name}: skok ${i}/${k}`).toBeLessThan(.45); y = s!.h;
+        }
+      }
+      expect(y).toBeCloseTo(c.yB, 1);
+    }
+    // prawdziwy spacer (zejście w głąb): otwarte drzwi, prosto do sali
+    const p = plans.find(q => q!.club!.flight.axis === 'y')!, c = p.club!, e = p.ext[c.ext], f = p.frame;
+    const [sx, sz] = toWorld(f, e.x, -e.tOut - .3), yaw = Math.atan2(f.uz, -f.ux);
+    Object.assign(wk, { x: sx, z: sz, y: e.g, yaw, reg: -1 }); for (let i = 0; i < 200 && !w.interiors.live.get(p.id)?.levels.has(0); i++) sim.syncInteriors();
+    const d = w.interiors.live.get(p.id)!.levels.get(0)!.level.doors.find(q => q.ext && Math.abs((q.a + q.b) / 2 - e.x) < .1)!;
+    w.interiors.setDoor(d.id, DOOR_OPEN_);
+    for (let i = 0; i < 900 && wk.y > c.yB + .05; i++) sim.stepPlayer(pl.id, { ...NO_INPUT, f: 1, yaw });
+    expect(wk.y).toBeCloseTo(c.yB, 1);
+    expect(w.regions.get(wk.reg)?.info.nm).toContain(c.name);
   });
 });

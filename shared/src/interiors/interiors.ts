@@ -6,7 +6,7 @@ import { partsCover } from '../tiles/parts';
 import { DCELL, type Region, type RegionIndex } from '../world/regions';
 import { cellKey, CELL } from '../world/grid';
 import { nOf, toLocal, toWorld } from './geom';
-import { buildLevel, hasInterior, makePlan, OBST_PAD, type DoorDef, type Item, type Level, type Plan, type PlanWorld } from './plan';
+import { buildLevel, clubPick, hasInterior, makePlan, OBST_PAD, type Club, type DoorDef, type Item, type Level, type Plan, type PlanWorld } from './plan';
 
 export const R_ON = 45, R_OFF = 70;
 
@@ -36,6 +36,7 @@ export class Interiors {
   /** czas składania ostatnich pięter [ms] (pomiar) */
   readonly stats = { plans: 0, levels: 0, planMs: 0, levelMs: 0, maxLevelMs: 0 };
   private plans = new Map<number, Plan | null>();
+  private noClub = new Set<number>();
   private grid = new Map<string, Cand[]>();
   private byTile = new Map<string, Cand[]>();
   private obst = new Map<string, Obst[]>();
@@ -234,6 +235,25 @@ export class Interiors {
       }
     }
     return best;
+  }
+
+  /** Kluby w piwnicach w promieniu r (neony widoczne z daleka): plan budynku liczony wcześniej niż wnętrze (najwyżej maxNew nowych na wywołanie). */
+  clubs(x: number, z: number, r: number, maxNew = 2): { plan: Plan; club: Club }[] {
+    const out: { plan: Plan; club: Club }[] = [], seen = new Set<number>(), n = Math.ceil(r / CELL); let made = 0;
+    for (let i = Math.floor(x / CELL) - n; i <= Math.floor(x / CELL) + n; i++) for (let j = Math.floor(z / CELL) - n; j <= Math.floor(z / CELL) + n; j++) {
+      for (const c of this.grid.get(i + ',' + j) || []) {
+        if (seen.has(c.b.id)) continue; seen.add(c.b.id);
+        if (Math.hypot(Math.max(c.a - x, 0, x - c.b2), Math.max(c.c - z, 0, z - c.d)) > r) continue;
+        let plan = this.plans.get(c.b.id);
+        if (plan === undefined) {
+          if (made >= maxNew || this.noClub.has(c.b.id)) continue;
+          if (!clubPick(c.b, c.t)) { this.noClub.add(c.b.id); continue; }
+          plan = makePlan(c.b, c.t, this.host); this.plans.set(c.b.id, plan); made++;
+        }
+        if (plan?.club) out.push({ plan, club: plan.club });
+      }
+    }
+    return out;
   }
 
   /** Drzwi wejściowe aktywnych budynków (wycięcia w ścianach po stronie klienta). */

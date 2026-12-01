@@ -35,10 +35,31 @@ export interface Core { r: Rect; street: boolean; yv: number; sealed?: boolean }
 /** Drzwi zewnętrzne: x, szerokość, wyjście na ulicę tOut, grunt g, poziom wnętrza yIn; fd = głębokość fasady przed wnętrzem
  *  (sień bramy od lica fasady y = -fd do wnętrza y = 0), hf = poziom podłogi przy licu fasady (tu stoją drzwi). */
 export interface ExtDoor { x: number; w: number; tOut: number; g: number; yIn: number; c: XZ; u: XZ; y0: number; y1: number; fd: number; hf: number }
+/** Klub / bar w piwnicy kamienicy (docs/ZADANIA.md, punkt 4): wejście z ulicy jak do budynku (z neonem), zaraz za drzwiami
+ *  podest i schody w dół, sala pod parterem (nie koliduje ze schodami klatki). stair: podest + bieg (od frontu), hall: sala za biegiem. */
+export interface Club {
+  name: string; accent: string; stair: Rect; hall: Rect; yv: number; yB: number; hh: number; ext: number;
+  /** podłoga zejścia: podest przy drzwiach (yv), bieg (oś, wysokość przy mniejszej / większej współrzędnej), podest dolny (yB, opcjonalny) */
+  land: Rect; flight: { r: Rect; axis: 'x' | 'y'; ya: number; yb: number }; bottom: Rect | null;
+  /** przejście z zejścia do sali (linia y = at, x od a do b, na poziomie yB) */
+  open: { at: number; a: number; b: number };
+}
 export interface Plan {
   id: number; city: string; typ: Typology; cls: BuildingClass; frame: Frame; base: number; f0: number; H: number; levels: number;
   units: Unit[]; cores: Core[]; corr: Rect | null; lobby: Rect | null; ext: ExtDoor[]; slots: [number, number, number][][];
-  label: string; outer: XZ[]; holes: XZ[][];
+  label: string; outer: XZ[]; holes: XZ[][]; club?: Club;
+}
+
+const CLUB_NAMES = ['Klub Nokturn', 'Bar Piwnica', 'Klub Echo', 'Bar Pod Lampą', 'Klub Szuflada', 'Bar Kryształ', 'Klub Puls', 'Bar Pod Zegarem',
+  'Klub Labirynt', 'Bar Stara Studnia', 'Klub Mgła', 'Bar U Kowala', 'Klub Orbita', 'Bar Pod Schodami', 'Klub Kontrast', 'Bar Ciemnia'];
+const CLUB_COLORS = ['#ff2d95', '#29e6ff', '#ffd23f', '#7cff4f', '#b26bff', '#ff6b2d'];
+const hashId = (n: number) => { let h = (n | 0) ^ 0x5bd1e995; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return (h ^ (h >>> 15)) >>> 0; };
+/** Czy kamienica ma klub w piwnicy (stałe dla budynku): gęsto w okolicy Rynku (środek układu Wrocławia), rzadziej dalej. */
+export function clubPick(b: TileBuilding, t: TileData): boolean {
+  let cx = 0, cz = 0; const n = b.o.length / 2; for (let i = 0; i < b.o.length; i += 2) { cx += b.o[i]; cz += b.o[i + 1]; }
+  const d = Math.hypot(cx / n, cz / n), ch = t.city === 'wroclaw' ? (d < 500 ? .4 : d < 1300 ? .14 : .05) : .06;
+  if (hashId(b.id) % 1000 >= ch * 1000) return false;
+  return classify(b, t.city).typ === 'kamienica';
 }
 
 export interface PlanWorld { ground(x: number, z: number): number; baseOf(pts: XZ[]): number; blocked(x: number, z: number): boolean; inBuilding?(x: number, z: number): boolean }
@@ -227,6 +248,39 @@ export function makePlan(b: TileBuilding, t: TileData, w: PlanWorld): Plan | nul
     const fr = freeIn(p.lobby.x0 + .3, p.lobby.x1 - .3); if (!fr) return null;
     p.ext.push(ext(Math.max(fr[0] + .9, Math.min(fr[1] - .9, (p.lobby.x0 + p.lobby.x1) / 2)), 1.6, f));
   }
+  // klub w piwnicy: zamiast mieszkania na parterze od ulicy (wejście z ulicy, schody w dół, sala pod parterem).
+  // Zejście: w głąb budynku (głęboki lokal) albo wzdłuż frontu z dolnym podestem (płytki, szeroki lokal).
+  if (typ === 'kamienica' && clubPick(b, t)) {
+    const cands = p.units.filter(u => u.floor0 === 0 && !u.ext && rw(u.slot) >= 4.2 && u.slot.y0 < .05).sort((a, c) => rw(c.slot) - rw(a.slot));
+    for (const u of cands) {
+      const s = u.slot, fr = freeIn(s.x0 + .3, s.x1 - .3); if (!fr) continue;
+      const mid = Math.max(fr[0] + .6, Math.min(fr[1] - .6, (fr[0] + fr[1]) / 2)), [gx, gz] = toWorld(frame, mid, -1.2), yv = Math.max(base, Math.min(f, w.ground(gx, gz)));
+      let gMin = Math.min(base, yv, w.ground(gx, gz)); // sala w całości pod gruntem (teren bywa niżej niż podstawa budynku)
+      for (const [qx, qy] of [[s.x0, 0], [s.x1, 0], [s.x0, D], [s.x1, D], [(s.x0 + s.x1) / 2, D / 2], [mid, -2.5]]) { const [ax, az] = toWorld(frame, qx, qy); gMin = Math.min(gMin, w.ground(ax, az)); }
+      const hh = 2.75, yB = gMin - hh - .4, run = Math.ceil((yv - yB) / .175) * .28, hk = hashId(b.id * 7 + 3);
+      let club: Omit<Club, 'ext' | 'name' | 'accent'> | null = null, dx = mid;
+      const SW = 2.0, sx = Math.max(s.x0 + .05, Math.min(s.x1 - SW - .05, mid - SW / 2)), yS = 1.2 + run;
+      if (D - yS >= 3.2 && rw(s) >= SW + .1) { // w głąb
+        dx = Math.max(sx + .7, Math.min(sx + SW - .7, mid));
+        if (dx >= fr[0] + .5 && dx <= fr[1] - .5) club = { stair: rect(sx, 0, sx + SW, yS), hall: rect(s.x0, yS, s.x1, D), yv, yB, hh, land: rect(sx, 0, sx + SW, 1.2), flight: { r: rect(sx, 1.2, sx + SW, yS), axis: 'y', ya: yv, yb: yB }, bottom: null, open: { at: yS, a: sx + .15, b: sx + SW - .15 } };
+      }
+      const SD = 1.4;
+      if (!club && D - SD >= 3.2) for (const dir of mid - s.x0 < s.x1 - mid ? [1, -1] : [-1, 1]) { // wzdłuż frontu, w stronę, gdzie więcej miejsca
+        const l0 = dir > 0 ? Math.max(s.x0 + .05, mid - .7) : Math.min(s.x1 - .05, mid + .7), l1 = l0 + dir * 1.4, f1 = l1 + dir * run, b1 = f1 + dir * 1.4;
+        if (dir > 0 ? b1 > s.x1 - .05 : b1 < s.x0 + .05) continue;
+        dx = (l0 + l1) / 2; if (dx < fr[0] + .5 || dx > fr[1] - .5) continue;
+        const lo = Math.min(l0, b1), hi = Math.max(l0, b1), bot = rect(Math.min(f1, b1), 0, Math.max(f1, b1), SD);
+        club = { stair: rect(lo, 0, hi, SD), hall: rect(s.x0, SD, s.x1, D), yv, yB, hh, land: rect(Math.min(l0, l1), 0, Math.max(l0, l1), SD),
+          flight: { r: rect(Math.min(l1, f1), 0, Math.max(l1, f1), SD), axis: 'x', ya: dir > 0 ? yv : yB, yb: dir > 0 ? yB : yv }, bottom: bot, open: { at: SD, a: bot.x0 + .15, b: bot.x1 - .15 } };
+        break;
+      }
+      if (!club) continue;
+      p.units.splice(p.units.indexOf(u), 1);
+      p.ext.push(ext(dx, 1.1, yv));
+      p.club = { ...club, name: CLUB_NAMES[hk % CLUB_NAMES.length], accent: CLUB_COLORS[(hk >>> 8) % CLUB_COLORS.length], ext: p.ext.length - 1 };
+      break;
+    }
+  }
   for (const u of p.units) if (u.ext && u.floor0 === 0) {
     const lay = unitLayout(p, u); if (!lay.entry) continue;
     const [x0] = mapT(u, lay.entry.a, 0), [x1] = mapT(u, lay.entry.b, 0);
@@ -304,6 +358,22 @@ export function buildLevel(p: Plan, k: number): Level {
     addHole(L.boxes, l, F(0), F(0) + DOOR_H, 'door'); door(l, F(0), F(0) + DOOR_H); L.walks.push(doorWalk(l, F(0), nm));
   }
 
+  // --- klub w piwnicy ---
+  if (k === 0 && p.club) {
+    const c = p.club, nm = `${addr}${c.name}`, fl0 = c.flight;
+    const sb: Box = { name: 'Zejście do klubu', kind: 'clubstair', r: c.stair, y: c.yB, h: c.yv + 2.6 - c.yB, holes: [], floor: true, ceil: true, unit: -1, accent: c.accent };
+    const hb: Box = { name: c.name, kind: 'club', r: c.hall, y: c.yB, h: c.hh, holes: [], floor: true, ceil: true, unit: -1, accent: c.accent };
+    L.boxes.push(sb, hb);
+    L.slabs.push({ r: c.land, axis: 'y', ya: c.yv, yb: c.yv, steps: false }, { r: fl0.r, axis: fl0.axis, ya: fl0.ya, yb: fl0.yb, steps: true });
+    if (c.bottom) L.slabs.push({ r: c.bottom, axis: 'y', ya: c.yB, yb: c.yB, steps: false });
+    const ins = (r: Rect, ax: 'x' | 'y') => ax === 'y' ? rect(r.x0 + .25, r.y0 - .05, r.x1 - .25, r.y1 + .05) : rect(r.x0 - .05, r.y0 + .25, r.x1 + .05, r.y1 - .25);
+    L.walks.push({ r: c.flight.axis === 'y' ? rect(c.land.x0 + .25, .3, c.land.x1 - .25, c.land.y1 + .02) : rect(c.land.x0 - .02, .3, c.land.x1 + .02, c.land.y1 - .25), axis: 'y', ya: c.yv, yb: c.yv, nm: `${nm} · zejście` },
+      { r: ins(fl0.r, fl0.axis), axis: fl0.axis, ya: fl0.ya, yb: fl0.yb, nm: `${nm} · schody` },
+      { r: inset(c.hall, INSET), axis: 'x', ya: c.yB, yb: c.yB, nm: `${nm} · sala` });
+    if (c.bottom) L.walks.push({ r: rect(c.bottom.x0 - .02, .3, c.bottom.x1 + .02, c.bottom.y1 + .02), axis: 'y', ya: c.yB, yb: c.yB, nm: `${nm} · zejście` });
+    const l: Line = { axis: 'y', ...c.open };
+    addHole(L.boxes, l, c.yB, c.yB + 2.3, 'open', [sb, hb]); L.walks.push(doorWalk(l, c.yB, `${nm} · sala`, .05));
+  }
   // --- lokale ---
   const unitBoxes = new Map<Unit, Box[]>();
   for (const u of p.units) {
@@ -358,6 +428,7 @@ export function buildLevel(p: Plan, k: number): Level {
   // okna z fasady
   const W = p.frame.W, D = p.frame.D, { sill, wh } = p.cls;
   for (const bx of L.boxes) {
+    if (bx.kind === 'club' || bx.kind === 'clubstair') continue; // piwnica i zejście: bez okien
     const r = bx.r, sides: [Side, boolean, number, number][] = [[0, r.y0 < .05, r.x0, r.x1], [2, r.y1 > D - .05, r.x0, r.x1], [3, r.x0 < .05, r.y0, r.y1], [1, r.x1 > W - .05, r.y0, r.y1]];
     for (const [s, on, lo, hi] of sides) if (on) for (const [a, b, out] of p.slots[s]) if (a > lo + .12 && b < hi - .12 && !bx.holes.some(h => h.side === s && h.kind !== 'win' && h.a < b + .2 && h.b > a - .2))
       bx.holes.push({ side: s, a, b, y0: F(k) + sill, y1: F(k) + sill + wh, kind: 'win', ...(out > .02 ? { out: Math.min(out, 1.2) } : {}) });
@@ -365,7 +436,7 @@ export function buildLevel(p: Plan, k: number): Level {
   // meble
   const R = rng(`meble${p.id}/${k}`);
   for (const bx of L.boxes) {
-    if (bx.unit < 0 && bx.kind !== 'lobby') continue;
+    if (bx.unit < 0 && bx.kind !== 'lobby' && bx.kind !== 'club') continue;
     const u = p.units.find(q => q.idx === bx.unit);
     const rm = u ? unitLayout(p, u).rooms.find(q => q.name === bx.name && q.floor === k - u.floor0) : undefined;
     if (rm?.shop) shopFill(bx, rm.shop, R, L, p, k);

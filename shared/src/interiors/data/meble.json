@@ -70,5 +70,13 @@
   ],
   "lobby": [
     { "k": "skrzynki", "n": "Skrzynki pocztowe", "w": [1.0, 1.6], "d": 0.3, "h": 1.2, "p": 1, "c": "skrzynki" }
+  ],
+  "club": [
+    { "k": "bar", "n": "Bar", "w": [2.6, 4.0], "d": 1.3, "h": 1.1, "p": 1, "c": "kasa_bar" },
+    { "k": "polka", "n": "Półka z alkoholem", "w": [1.6, 2.4], "d": 0.35, "h": 1.9, "p": 1 },
+    { "k": "lodowka_sklep", "n": "Lodówka z piwem", "w": [0.7, 0.7], "d": 0.7, "h": 1.9, "p": 0.9, "c": "lodowka_bar" },
+    { "k": "dj", "n": "Konsola DJ", "w": [2.4, 2.8], "d": 0.7, "h": 1.0, "p": 0.8 },
+    { "k": "kanapa", "n": "Loża", "w": [1.8, 2.4], "d": 0.8, "h": 0.8, "p": 0.9, "n2": [1, 3] },
+    { "k": "stolik", "n": "Stolik", "w": [0.6, 0.8], "d": 0.6, "h": 0.75, "p": 0.9, "mid": true }
   ]
 }

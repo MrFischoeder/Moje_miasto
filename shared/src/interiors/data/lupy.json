@@ -21,6 +21,8 @@
     "szafki_pracownicze": { "p": 0.6, "money": [5, 60], "items": [["kanapka", 0.3], ["telefon", 0.04]] },
     "skrzynki": { "p": 0.4, "money": [0, 0], "items": [["ulotka", 0.7], ["list", 0.3]] },
     "kasa": { "p": 1, "money": [80, 450], "items": [], "crime": [2, "Napad na sklep"] },
+    "kasa_bar": { "p": 1, "money": [150, 700], "items": [], "crime": [2, "Napad na bar"] },
+    "lodowka_bar": { "p": 0.9, "money": [0, 0], "items": [["piwo", 0.8], ["napój", 0.4]] },
     "polka": { "p": 1, "money": [0, 0], "items": [["chipsy", 0.4], ["batonik", 0.4], ["woda", 0.4]], "crime": [1, "Kradzież sklepowa"] },
     "lodowka_sklep": { "p": 1, "money": [0, 0], "items": [["napój", 0.7], ["piwo", 0.3]], "crime": [1, "Kradzież sklepowa"] }
   }

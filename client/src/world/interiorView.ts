@@ -2,7 +2,7 @@
 // (przez okno widać miasto, bo ściana zewnętrzna od środka nie jest rysowana), schody, meble.
 import * as THREE from 'three';
 import type { World } from '@miasto/shared/world/world';
-import type { Box, DoorDef, Level, Plan, Slab } from '@miasto/shared/interiors/plan';
+import type { Box, Club, DoorDef, Level, Plan, Slab } from '@miasto/shared/interiors/plan';
 import { toLocal, toWorld } from '@miasto/shared/interiors/geom';
 import { hex, mix, type RGB } from '@miasto/shared/util/rng';
 import { GeoBuilder, type V3 } from './geometry';
@@ -16,15 +16,16 @@ const FILL: Record<string, RGB> = {
   core: [.78, .8, .76], corridor: [.82, .82, .78], lobby: [.86, .84, .78], hall: [.86, .82, .74], kitchen: [.9, .9, .82],
   bath: [.78, .86, .9], wc: [.78, .86, .9], living: [.9, .84, .74], bedroom: [.84, .8, .88], room: [.82, .86, .8], study: [.86, .8, .7],
   maid: [.84, .82, .76], storage: [.7, .7, .68], office: [.8, .84, .86], staff: [.82, .86, .8], sala: [.92, .92, .9], open: [.9, .88, .78], stair: [.78, .8, .76],
+  club: [.24, .2, .3], clubstair: [.32, .29, .34],
 };
-const FLOOR: Record<string, RGB> = { bath: [.7, .74, .78], wc: [.7, .74, .78], kitchen: [.72, .7, .66], sala: [.78, .78, .76], core: [.6, .6, .58], corridor: [.6, .6, .58], lobby: [.62, .6, .56] };
+const FLOOR: Record<string, RGB> = { club: [.16, .14, .18], clubstair: [.3, .29, .3], bath: [.7, .74, .78], wc: [.7, .74, .78], kitchen: [.72, .7, .66], sala: [.78, .78, .76], core: [.6, .6, .58], corridor: [.6, .6, .58], lobby: [.62, .6, .56] };
 const EDGE: RGB = [.25, .26, .28], EDGE_DIM: RGB = [.4, .4, .42], STEP: RGB = [.35, .35, .36];
 const ITEM: Record<string, RGB> = {
   szafa: [.75, .6, .4], szafka: [.75, .6, .4], blat: [.85, .85, .7], kuchenka: [.9, .9, .9], lodowka: [.85, .95, 1], stol: [.75, .6, .4],
   wanna: [.85, .95, 1], umywalka: [.85, .95, 1], pralka: [.85, .95, 1], sedes: [.85, .95, 1], kanapa: [.9, .5, .4], meblosciana: [.75, .6, .4],
   rtv: [.6, .7, .9], fotel: [.9, .5, .4], stolik: [.75, .6, .4], lozko: [.6, .7, 1], lozko1: [.6, .7, 1], komoda: [.75, .6, .4], nocna: [.75, .6, .4],
   wersalka: [.6, .7, 1], biurko: [.75, .6, .4], regal: [.75, .6, .4], regal_mag: [.6, .6, .6], sejf: [.9, .8, .3], skrzynki: [.7, .8, .8],
-  kasa: [1, .85, .3], samoobsluga: [1, .85, .3], polka: [.5, .9, .6], gondola: [.5, .9, .6], lodowka_sklep: [.6, .85, 1], piekarnia: [1, .75, .4], szafki: [.6, .6, .7],
+  kasa: [1, .85, .3], samoobsluga: [1, .85, .3], polka: [.5, .9, .6], gondola: [.5, .9, .6], lodowka_sklep: [.6, .85, 1], piekarnia: [1, .75, .4], szafki: [.6, .6, .7], bar: [.4, .28, .2], dj: [.2, .2, .24],
 };
 
 export class InteriorView {
@@ -33,11 +34,14 @@ export class InteriorView {
   private version = -1;
   /** skrzydła drzwi (przebudowa po zmianie stanu drzwi albo zestawu pięter) */
   private doorObjs: THREE.Object3D[] = []; private doorKey = '';
+  /** neony klubów w piwnicach (z daleka, niezależnie od wnętrz) */
+  private neons = new Map<number, THREE.Mesh>(); private neonT = -1e9;
   constructor(private world: World) { this.group.name = 'wnętrza'; }
 
   /** Przebudowa po zmianie zestawu pięter; wycięcia drzwi w ścianach budynków. */
   update(x: number, z: number, doors: WindowUniforms | null, extra: { c: [number, number]; u: [number, number]; w: number; y0: number; y1: number; up?: number }[] = []): void {
     const I = this.world.interiors;
+    const tn = performance.now(); if (tn - this.neonT > 1000) { this.neonT = tn; this.updateNeons(x, z); }
     if (I.version !== this.version) {
       this.version = I.version;
       const want = new Map<string, { p: Plan; L: Level }>();
@@ -58,8 +62,37 @@ export class InteriorView {
     }
   }
 
-  dispose(): void { for (const objs of this.levels.values()) for (const o of objs) { this.group.remove(o); dispose(o); } this.levels.clear(); for (const o of this.doorObjs) { this.group.remove(o); dispose(o); } this.doorObjs = []; }
+  private updateNeons(x: number, z: number): void {
+    const list = this.world.interiors.clubs(x, z, 170), keep = new Set<number>();
+    for (const { plan, club } of list) {
+      keep.add(plan.id); if (this.neons.has(plan.id)) continue;
+      const m = buildNeon(plan, club); this.group.add(m); this.neons.set(plan.id, m);
+    }
+    for (const [id, m] of this.neons) if (!keep.has(id)) { this.group.remove(m); disposeNeon(m); this.neons.delete(id); }
+  }
+
+  dispose(): void { for (const m of this.neons.values()) { this.group.remove(m); disposeNeon(m); } this.neons.clear(); for (const objs of this.levels.values()) for (const o of objs) { this.group.remove(o); dispose(o); } this.levels.clear(); for (const o of this.doorObjs) { this.group.remove(o); dispose(o); } this.doorObjs = []; }
 }
+
+const NEON_GEO = new THREE.BoxGeometry(1, 1, 1);
+/** Neon nad wejściem do klubu: blok (gruby szyld świetlny) przy licu fasady nad drzwiami, napis w kolorze klubu (materiał nieoświetlony – świeci). */
+function buildNeon(p: Plan, c: Club): THREE.Mesh {
+  const e = p.ext[c.ext], f = p.frame;
+  const F = Math.max(facadeDepth(p, e.x - e.w / 2, e.fd), facadeDepth(p, e.x, e.fd), facadeDepth(p, e.x + e.w / 2, e.fd));
+  const text = c.name.toUpperCase(), Wn = Math.max(3.2, Math.min(5.6, text.length * .4)), Hn = 1.3, Dn = .35;
+  const cw = 1024, ch = Math.round(cw * Hn / Wn), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d')!;
+  g.fillStyle = '#0d0812'; g.fillRect(0, 0, cw, ch);
+  g.shadowColor = c.accent; g.shadowBlur = 28; g.strokeStyle = c.accent; g.lineWidth = 10; g.strokeRect(18, 18, cw - 36, ch - 36);
+  let fs = Math.round(ch * .5); g.font = `700 ${fs}px "Chakra Petch", sans-serif`; while (g.measureText(text).width > cw - 110 && fs > 20) { fs -= 4; g.font = `700 ${fs}px "Chakra Petch", sans-serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeText(text, cw / 2, ch / 2 + 4); g.shadowBlur = 14; g.fillStyle = '#fff6fb'; g.fillText(text, cw / 2, ch / 2 + 4);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.MeshBasicMaterial({ map: tex, fog: true }), side = new THREE.MeshBasicMaterial({ color: '#17121c' });
+  const m = new THREE.Mesh(NEON_GEO, [side, side, side, side, face, face]);
+  const [wx, wz] = toWorld(f, e.x, -F - Dn / 2 - .03);
+  m.position.set(wx, e.hf + 2.45 + Hn / 2, wz); m.scale.set(Wn, Hn, Dn); m.rotation.y = Math.atan2(-f.uz, f.ux);
+  m.name = `neon ${c.name}`; return m;
+}
+function disposeNeon(m: THREE.Mesh): void { for (const mt of m.material as THREE.MeshBasicMaterial[]) { mt.map?.dispose(); mt.dispose(); } }
 
 function dispose(o: THREE.Object3D): void {
   const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material)?.dispose();

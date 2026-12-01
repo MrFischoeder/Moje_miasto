@@ -52,7 +52,7 @@ Pętla dodająca je w `client/src/world/signs.ts` została usunięta w commicie 
 - sprawdzić na serwerze, czy po odświeżeniu (wyczyszczeniu pamięci przeglądarki) już ich nie ma;
 - jeśli nadal są, znaleźć inne źródło.
 
-## 4. Kluby i bary w piwnicach
+## 4. Kluby i bary w piwnicach (ZROBIONE – 01.12.2026: `shared/src/interiors/plan.ts` (`clubPick`, `Club`) – część kamienic (ok. 40% przy Rynku, 14% do 1,3 km, 5% dalej) ma klub albo bar w piwnicy zamiast mieszkania na parterze od ulicy; wejście z ulicy jak do budynku, nad drzwiami duży neon w kolorze klubu (widoczny z ok. 170 m), za drzwiami podest i schody w dół – w głąb budynku albo wzdłuż frontu z dolnym podestem (płytkie kamienice) – sala w całości pod gruntem, poza klatką schodową; w sali bar z kasą (napad: 2 gwiazdki), lodówka z piwem, półka z alkoholem, konsola DJ, loże, stolik. Kamienice bez wolnego wejścia od ulicy klubu nie dostają)
 
 W gęstej zabudowie, zwłaszcza w Rynku:
 

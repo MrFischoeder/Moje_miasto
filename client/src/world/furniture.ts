@@ -182,6 +182,24 @@ export function drawItem(G: GeoBuilder, it: Item, P: Loc, N: Dir, seed: number):
       box(.06, W - .06, .18, D - .04, 0, .3, CERAMIC); box(.03, W - .03, .16, D, .3, .4, CERAMIC); top(.09, W - .09, .24, D - .08, .4, [.75, .85, .9]);
       break;
     }
+    case 'bar': {
+      // lada barowa (głębokość .7 od ściany) z blatem, podnóżkiem, kasą i nalewakiem; przed nią hokery (reszta prostokąta mebla)
+      const cd = Math.min(.7, D * .6);
+      box(0, W, .05, cd - .06, 0, H - .05, WOOD_D, true); box(-.03, W + .03, 0, cd + .04, H - .05, H, [.25, .16, .1]);
+      box(0, W, cd - .06, cd + .02, .12, .17, STEEL);
+      box(W * .15, W * .15 + .35, .1, .4, H, H + .2, DARK); box(W * .15 + .05, W * .15 + .3, .15, .2, H + .2, H + .4, BLACK); // kasa
+      for (let i = 0; i < 3; i++) { const u = W * .55 + i * .14; box(u, u + .05, .15, .2, H, H + .38, STEEL); box(u - .01, u + .06, .15, .3, H + .33, H + .38, STEEL); } // nalewak
+      for (let u = .45; u < W - .3; u += .9) { box(u - .18, u + .18, cd + .2, cd + .52, .7, .76, [.75, .2, .25]); box(u - .03, u + .03, cd + .33, cd + .39, 0, .7, STEEL); } // hokery
+      break;
+    }
+    case 'dj': {
+      // konsola DJ: głośniki na brzegach, pośrodku stół z dwoma gramofonami i mikserem
+      for (const u of [0, W - .4]) { box(u, u + .4, 0, .4, 0, 1.25, BLACK, true); ring(u + .2, .85, .14, .4, [.25, .25, .3]); ring(u + .2, .35, .09, .4, [.25, .25, .3]); }
+      const a = .45, b = W - .45; box(a, b, 0, D, 0, .85, DARK, true);
+      for (const u of [a + .06, b - .48]) { box(u, u + .42, .12, .54, .85, .9, BLACK); box(u + .06, u + .36, .18, .48, .9, .92, [.45, .45, .5]); }
+      box((a + b) / 2 - .15, (a + b) / 2 + .15, .15, .5, .85, .95, [.3, .3, .35]);
+      break;
+    }
     case 'sejf': {
       box(0, W, 0, D, 0, H, [.3, .32, .34], true); ring(W / 2, H * .55, .08, D, [.75, .7, .5]); box(W * .75, W * .8, D, D + .03, H * .35, H * .75, HANDLE);
       break;
