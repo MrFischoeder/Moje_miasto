@@ -184,9 +184,10 @@ export class World implements Surface {
   /** Podłoże dla pieszego (region podziemny albo powierzchnia). */
   support(x: number, z: number, y: number): Support | null {
     if (this.inPassage(x, z)) { const g = this.surfaceAt(x, z, y); if (Math.abs(y - g) < 1.2) return { h: g, r: null }; } // brama: po gruncie
-    if (this.shopRooms.hit(x, z) || this.shopDoors.hit(x, z)) { const g = this.surfaceAt(x, z, y); if (Math.abs(y - g) < 1.2) return { h: g, r: null }; } // sklep za witryną: po podłodze (grunt)
     const s = this.regions.support(x, z, y, this);
     if (s && s.r && s.r.info.b != null && this.interiors.blocked(x, z, s.h)) return null; // mebel
+    // sklep za witryną (bez wnętrza z planu w tym miejscu): po podłodze na poziomie gruntu
+    if (!s && (this.shopRooms.hit(x, z) || this.shopDoors.hit(x, z))) { const g = this.surfaceAt(x, z, y); if (Math.abs(y - g) < 1.2) return { h: g, r: null }; }
     return s;
   }
   /** Najwyższa powierzchnia w punkcie: dach albo grunt (dla helikoptera i kamery). */
