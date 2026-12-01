@@ -224,3 +224,25 @@ Kroki:
 4. W grze (np. w menu „O grze”) podajemy źródło: „zdjęcia referencyjne: Mapillary, CC BY-SA”.
 
 Nie korzystamy z Google Street View: regulamin Google Maps Platform zabrania tworzenia treści na podstawie tych zdjęć.
+
+## 31. Hierarchia warstw: woda → ulice → budynki (przebudowa potoku kafli)
+
+Pomysł właściciela projektu (01.12.2026): każda warstwa dopasowuje się do poprzedniej, zamiast łatać konflikty po fakcie.
+
+1. **Woda najpierw:** linia brzegu, rodzaj brzegu (mur / skarpa), mosty. Obróbka terenu nad wodą zostaje na końcu, bo potrzebuje gotowych dróg i mostów.
+2. **Ulice do wody:** jezdnia nie wchodzi do wody poza mostami, drogi wzdłuż nabrzeży w stałej odległości od muru, standardowe szerokości, skrzyżowania jako jedna nawierzchnia, chodniki z zaokrąglonymi narożnikami (punkt 19).
+3. **Budynki do ulic:** bryła nie wchodzi na jezdnię ani chodnik (przycięcie), równe pierzeje; na końcu witryny, bramy i płoty (punkt 20).
+
+Zasada: przesunięcia i przycięcia ograniczone do kilku metrów, żeby Wrocław pozostał rozpoznawalny. Po każdym etapie pomiar konfliktów.
+
+Kroki:
+
+1. Pomiar obecnych konfliktów (ZROBIONE – 01.12.2026, narzędzie `npx tsx tools/conflicts.ts`):
+   - jezdnie w wodzie poza mostami: 0 km, chodniki w wodzie: 0 km, ścieżki w wodzie: 0,7 km;
+   - jezdnie w budynkach: 17,1 km (0,39%), prawie wyłącznie dojazdy (service 15 km – wjazdy do garaży, przez bramy, na podwórka);
+   - chodniki w budynkach: 12,1 km (0,34%), głównie przy ulicach osiedlowych (residential 11 km) – chodniki dodane przez grę wchodzą pod fasady;
+   - ścieżki w budynkach (bez bram): 7,5 km;
+   - budynki dotknięte przez jezdnię lub chodnik: 2084; budynki z obrysem wchodzącym w wodę: 47.
+   Wniosek: woda i drogi są już zgodne; główny konflikt to budynki i chodniki (krok 3: budynki do ulic, chodnik węższy albo przycięty przy fasadzie).
+2. Zmiana kolejności potoku.
+3. Reguły dopasowania kolejnych warstw.
