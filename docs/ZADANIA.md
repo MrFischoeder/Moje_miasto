@@ -152,6 +152,12 @@ Trop z panelu wydajności (PC, 26.11): minimapa zajmuje 9–12 ms na klatkę, pr
 
 ## 19. Gładkie, ciągłe drogi i ścieżki
 
+Próba 01.12.2026 (wycofana): dokładne ucięcie chodnika na krawędzi przecinającej jezdni dawało przy skośnych skrzyżowaniach nowe „ząbki”. Właściwe rozwiązanie wymaga przebudowy rysowania skrzyżowań:
+
+1. Wielokąt skrzyżowania (asfalt) liczony w potoku z węzłów `jx` (tools/lib/intersections.ts), a jezdnie przycięte do jego krawędzi, więc kawałki nawierzchni nie nachodzą na siebie.
+2. Narożniki chodników jako łuki (zaokrąglone krawężniki) między sąsiednimi wlotami skrzyżowania, zamiast urwanych prostokątów.
+3. Jednolita wysokość nawierzchni w skrzyżowaniu (bez schodków między kawałkami jezdni o różnej wysokości).
+
 Drogi i chodniki powinny być ładnymi, gładkimi, ciągłymi pasami. Dziś miejscami nakładają się na siebie kawałki nawierzchni (kafle) z ostrymi krawędziami i schodkami (przykład: ul. Świętego Antoniego, x -373, z 91). Do zrobienia: jednolita siatka nawierzchni na łączeniach, zaokrąglone zakręty, bez zachodzących na siebie płatów.
 
 ## 20. Płoty posesji pod kątami prostymi
