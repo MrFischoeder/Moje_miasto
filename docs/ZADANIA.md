@@ -289,3 +289,12 @@ Zgłoszone 01.12.2026:
 - sklep zamknięty (poza godzinami otwarcia): drzwi zatrzaśnięte, nie da się ich otworzyć – tylko włamanie (wyważenie);
 - część sklepów ma alarm: włamanie od razu wzywa policję (gwiazdki), bez alarmu – jak włamanie do mieszkania;
 - powiązane z punktami 17 (drzwi w witrynie) i 25 (włamania, narzędzia, hałas).
+
+## 35. Mniej przycisków na ekranie telefonu
+
+Zgłoszone 01.12.2026: na telefonie przyciski zasłaniają za dużo ekranu.
+
+- przyciski trybów (Pieszo, Auto, Heli, Lot) i „Prześwietl” chowane w rozwijanym menu: widoczne dopiero po stuknięciu przycisku menu, wybór trybu zamyka menu;
+- przycisk telefonu jako ikona telefonu komórkowego (bez napisu „Telefon”), z licznikiem nieprzeczytanych wiadomości;
+- na ekranie zostają tylko: joystick, przyciski akcji zależne od trybu (skok, góra/dół, wejdź, wyważ), ikona telefonu i przycisk menu;
+- na komputerze bez zmian albo podobnie (do ustalenia).
