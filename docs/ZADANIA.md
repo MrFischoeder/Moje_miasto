@@ -66,7 +66,7 @@ Jeśli na parterze kamienicy jest sklep, a wejście do klatki jest obok lub z dr
 - na parterze nie tworzymy mieszkań;
 - mieszkania zaczynają się od 1. piętra.
 
-## 6. Pasy dla pieszych w poprzek jezdni
+## 6. Pasy dla pieszych w poprzek jezdni (ZROBIONE – 01.12.2026: kierunek pasów z jezdni przechodzącej przez węzeł; poprawione 1704 przejścia leżące wzdłuż ulicy, pominięte 1768 przejść bez jezdni)
 
 Przejścia dla pieszych często generują się wzdłuż drogi zamiast w poprzek, co wygląda absurdalnie. Zebra ma zawsze przecinać jezdnię prostopadle do jej osi.
 

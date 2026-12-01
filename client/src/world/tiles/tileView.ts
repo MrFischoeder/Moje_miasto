@@ -731,9 +731,17 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       light(3.9, [.9, .15, .1]); light(3.55, [.9, .7, .1]); light(3.2, [.15, .9, .35]);
     }
   }
+  // kierunek jezdni w węzłach (przejścia dla pieszych: pasy zawsze w poprzek jezdni, kierunek z jezdni przez węzeł,
+  // a nie z danych węzła – ten bywał wzięty z chodnika i pasy leżały wzdłuż ulicy)
+  const vehDir = new Map<number, number>();
+  for (const r of t.r) if (isVehicleRoad(r.k) && !r.tu) for (let k = 0; k < r.j.length; k += 2) {
+    const v = r.j[k], n2 = r.p.length / 2, a0 = Math.max(0, v - 1), a1 = Math.min(n2 - 1, v + 1); if (a0 === a1) continue;
+    vehDir.set(r.j[k + 1], Math.atan2(r.p[2 * a1 + 1] - r.p[2 * a0 + 1], r.p[2 * a1] - r.p[2 * a0]));
+  }
   for (const nd of t.n) {
     if (nd.k === 'signals' && inJunction.has(nd.id)) continue; // sygnalizatory skrzyżowania rysowane przy wlotach (wyżej)
-    const d = nd.d ?? 0, ux = Math.cos(d), uz = Math.sin(d), nx = -uz, nz = ux, gy = g ? g(nd.x, nd.z) + LIFT : 0;
+    if (nd.k === 'crossing' && !vehDir.has(nd.id)) continue; // przejście bez jezdni (np. na samym chodniku): bez pasów
+    const d = nd.k === 'crossing' ? vehDir.get(nd.id)! : nd.d ?? 0, ux = Math.cos(d), uz = Math.sin(d), nx = -uz, nz = ux, gy = g ? g(nd.x, nd.z) + LIFT : 0;
     if (nd.k === 'crossing') {
       const w = (roadW.get(nd.id) || 7) / 2;
       for (let s = -w + .25; s < w - .2; s += 1) {
