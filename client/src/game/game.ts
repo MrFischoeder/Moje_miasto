@@ -1,5 +1,6 @@
 // Gra po stronie klienta: ładowanie miasta, sesja (lokalny serwer w Workerze albo serwer sieciowy),
 // przewidywanie własnego ruchu, interpolacja innych graczy, renderowanie.
+import { Navigator } from '@miasto/shared/game/nav';
 import * as THREE from 'three';
 import { CITIES, type CityKey } from '@miasto/shared/data/cities';
 import type { RawOsm } from '@miasto/shared/osm/raw';
@@ -76,6 +77,8 @@ export class Game {
   readonly input: Input;
   readonly rig: CameraRig;
   session: NetSession | null = null;
+  /** nawigacja (GPS) do celu wybranego w telefonie */
+  readonly nav = new Navigator();
   view: CityView | null = null;
   interiors: InteriorView | null = null;
   /** ustawienie: wnętrza budynków (gra jednoosobowa; w sieciowej decyduje serwer) */

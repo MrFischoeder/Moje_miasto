@@ -5,7 +5,7 @@ import type { Mode } from '@miasto/shared/sim/types';
 import type { World } from '@miasto/shared/world/world';
 import type { TileData } from '@miasto/shared/tiles/types';
 
-export interface MiniView { x: number; y: number; z: number; yaw: number; mode: Mode; xray: boolean; under: boolean; height: number; others?: { x: number; z: number; color: string }[]; transit?: { x: number; z: number; color: string }[] }
+export interface MiniView { x: number; y: number; z: number; yaw: number; mode: Mode; xray: boolean; under: boolean; height: number; others?: { x: number; z: number; color: string }[]; transit?: { x: number; z: number; color: string }[]; route?: [number, number][]; goal?: { x: number; z: number } }
 
 const layers: HTMLCanvasElement[] = []; let li = 0;
 /** Pomocnicza warstwa rysowania (po jednej na wywołanie, wielokrotnego użytku). */
@@ -56,6 +56,9 @@ export function renderMinimap(mini: HTMLCanvasElement, world: World | null, C: M
     mctx.beginPath(); c.forEach((q, k) => k ? mctx.lineTo(q[0], q[1]) : mctx.moveTo(q[0], q[1])); mctx.closePath(); mctx.fill();
   }
   mctx.globalAlpha = 1;
+  // nawigacja: trasa i cel
+  if (C.route && C.route.length > 1) { mctx.strokeStyle = '#ffd60a'; mctx.lineWidth = 5 * lw; mctx.lineCap = 'round'; mctx.lineJoin = 'round'; mctx.beginPath(); C.route.forEach((q, k) => k ? mctx.lineTo(q[0], q[1]) : mctx.moveTo(q[0], q[1])); mctx.stroke(); }
+  if (C.goal) { mctx.fillStyle = '#ffd60a'; mctx.strokeStyle = '#000'; mctx.lineWidth = 1.5 * lw; mctx.beginPath(); mctx.arc(C.goal.x, C.goal.z, 8 * lw, 0, 7); mctx.fill(); mctx.stroke(); }
   for (const o of C.transit || []) { mctx.fillStyle = o.color; mctx.fillRect(o.x - 3 * lw, o.z - 3 * lw, 6 * lw, 6 * lw); }
   for (const o of C.others || []) { mctx.fillStyle = o.color; mctx.beginPath(); mctx.arc(o.x, o.z, 5 * lw, 0, 7); mctx.fill(); }
   mctx.restore();

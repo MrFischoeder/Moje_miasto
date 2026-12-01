@@ -91,3 +91,14 @@ body.dead #deadOv{display:grid}
 @media(max-width:600px){.touch #heliCtl{bottom:215px;left:12px}.touch #heliCtl button{width:60px;height:60px}}
 /* otwarty telefon: przyciski gry, joystick i przyciski akcji schowane (nie zasłaniają ikon telefonu) */
 body.phoneOpen .btns, body.phoneOpen #joy, body.phoneOpen #ctx, body.phoneOpen #heliCtl{display:none !important}
+
+/* nawigacja (GPS): strzałka kierunku, odległość, cel */
+#nav{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(10,14,18,.78);border:1px solid #ffd60a;color:#ffd60a;border-radius:14px;padding:6px 10px 6px 12px;font:600 15px "Chakra Petch",sans-serif;z-index:6;max-width:calc(100vw - 280px)}
+#nav[hidden]{display:none}
+#navArrow{display:inline-block;font-size:22px;transform-origin:50% 50%}
+#navArrow::before{content:''}
+#navTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#navX{background:none;border:0;color:#ffd60a;font-size:16px;padding:2px 4px;cursor:pointer;min-height:0}
+#navToast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:rgba(10,14,18,.85);color:#ffd60a;border-radius:10px;padding:8px 14px;z-index:6}
+#navToast[hidden]{display:none}
+@media(max-width:600px){#nav{top:auto;bottom:290px;max-width:calc(100vw - 24px);font-size:14px}}

@@ -131,7 +131,16 @@ const ui: GameUI = {
     const s = g.session, me = s?.player(), others = [];
     if (s && me) for (const p of s.players.values()) if (p.id !== me.id) { const e = s.entity(p.vehicle ?? p.walker); if (e) others.push({ x: e.x, z: e.z, color: p.color }); }
     const cabT = g.session?.me.cab?.target; if (cabT) others.push({ x: cabT[0], z: cabT[1], color: '#ffcc00' }); // praca kierowcy: klient / cel kursu
-    if (miniOn) renderMinimap(mini, w, { ...P, yaw: g.mode === 'walk' ? g.viewYaw : P.yaw, mode: g.mode, xray: g.xray, under: P.y < gr - 1, height: P.y - gr, others, transit: g.transitDots() });
+    // nawigacja: aktualizacja trasy, strzałka i odległość na ekranie
+    const yawV = g.mode === 'walk' ? g.viewYaw : P.yaw, nav = g.nav; nav.update(w, P.x, P.z, g.mode === 'car', 1 / 60);
+    if (nav.arrived) { toastNav(`Jesteś u celu: ${nav.arrived.label}`); nav.arrived = null; }
+    const navEl = $('nav'); navEl.hidden = !nav.target;
+    if (nav.target) {
+      const a = nav.aheadPoint(P.x, P.z), yT = a ? Math.atan2(-(a[0] - P.x), -(a[1] - P.z)) : yawV;
+      $('navArrow').style.transform = `rotate(${(yawV - yT) * 180 / Math.PI}deg)`;
+      $('navTxt').textContent = `${nav.dist >= 1000 ? (nav.dist / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(nav.dist / 10) * 10 + ' m'} · ${nav.target.label}`;
+    }
+    if (miniOn) renderMinimap(mini, w, { ...P, yaw: g.mode === 'walk' ? g.viewYaw : P.yaw, mode: g.mode, xray: g.xray, under: P.y < gr - 1, height: P.y - gr, others, transit: g.transitDots(), route: g.nav.target ? g.nav.route : undefined, goal: g.nav.target ?? undefined });
   },
 };
 
@@ -163,6 +172,8 @@ $('menuBtn').onclick = openMenu;
 $('cityWr').onclick = () => { game.loadCity('wroclaw', null); closeMenu(); };
 $('cityW').onclick = () => { game.loadCity('warszawa', null); closeMenu(); };
 $('cityL').onclick = () => { game.loadCity('londyn', null); closeMenu(); };
+$('navX').onclick = () => game.nav.clear();
+function toastNav(text: string): void { const t = $('navToast'); t.textContent = text; t.hidden = false; setTimeout(() => { t.hidden = true; }, 4000); }
 $('spBtn').onclick = () => { game.session?.sendCommand({ type: 'spawnAt', i: +$<HTMLSelectElement>('spSel').value }); closeMenu(); };
 $('goBtn').onclick = () => { game.goStation(+stSel.value, false); closeMenu(); };
 $('upBtn').onclick = () => { game.goStation(+stSel.value, true); closeMenu(); };

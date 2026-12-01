@@ -99,7 +99,7 @@ Tryb głodu, na razie tylko jako pomysł.
 
 Usunąć przycisk „Czat” z ekranu gry. Gracze komunikują się w grze przez komunikator w swoim telefonie.
 
-## 13. Nawigacja do wybranych miejsc
+## 13. Nawigacja do wybranych miejsc (ZROBIONE – 01.12.2026)
 
 System punktów nawigacyjnych (waypointów) albo nawigacji, która prowadzi gracza do wybranej lokacji (np. z mapy w telefonie).
 

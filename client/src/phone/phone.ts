@@ -229,7 +229,8 @@ export class Phone {
       if (this.job?.target) {
         const p = this.myPos(), d = p ? Math.round(Math.hypot(this.job.target[0] - p.x, this.job.target[1] - p.z)) : 0;
         const r = h('div', 'row', `<div class="av" style="background:#ff453a">💼</div><div class="tx"><b>${esc(this.job.npc)}</b><span>Cel: ${esc(this.place(...this.job.target))} · ${d} m</span></div>`);
-        r.onclick = () => this.mapApp(this.job!.target, false, () => this.job?.target ? [{ x: this.job.target[0], z: this.job.target[1], color: '#ff453a', label: 'Cel zlecenia', kind: 'job' }] : []); list.append(r);
+        const jg = h('button', 'btn ok', '🧭 Prowadź do celu zlecenia'); jg.style.cssText = 'display:block;margin:12px auto'; jg.onclick = () => { if (this.job?.target) { this.game.nav.set(this.job.target[0], this.job.target[1], 'Cel zlecenia'); this.toggle(false); } };
+        r.onclick = () => this.mapApp(this.job!.target, false, () => this.job?.target ? [{ x: this.job.target[0], z: this.job.target[1], color: '#ff453a', label: 'Cel zlecenia', kind: 'job' }] : []); list.append(r, jg);
       } else list.append(h('div', 'empty', 'Brak aktywnego zlecenia.<br>Kontakty (Mietek, Pani Halina, Szef, Kurier Expres) piszą z ofertami w Wiadomościach.'));
       page.append(list);
     };
@@ -306,7 +307,8 @@ export class Phone {
         const acts = h('div', 'acts'), map = h('button', 'btn blue', '🗺️ Pokaż na mapie'), buy = h('button', 'btn ok', sold.has(item.id) ? 'Sprzedane' : `Kup za ${item.price} ${cur}`);
         map.onclick = () => this.mapApp([item.x, item.z], false, () => [{ x: item.x, z: item.z, color: '#ff375f', label: item.title.replace('Sprzedam ', ''), kind: 'job' }]);
         buy.onclick = () => { if (sold.has(item.id)) return; s?.sendCommand({ type: 'marketBuy', id: item.id }); setTimeout(render, 600); };
-        acts.append(map, buy); acts.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:12px'; box.append(acts);
+        const go = h('button', 'btn blue', '🧭 Prowadź do auta'); go.onclick = () => { this.game.nav.set(item.x, item.z, item.title.replace('Sprzedam ', '')); this.toggle(false); };
+        acts.append(map, go, buy); acts.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:12px'; box.append(acts);
         page.append(box); this.live = true; return;
       }
       const { page } = this.page('Giełda', () => this.home()), list = h('div', 'list');
@@ -398,7 +400,9 @@ export class Phone {
       cp.onclick = () => { navigator.clipboard?.writeText(`${fmtLatLon(ll)} (${cellName(m.grid, x, z)})`).catch(() => {}); cp.textContent = '✓ Skopiowano'; };
       tp.onclick = () => { this.game.session?.sendCommand({ type: 'teleport', x, z }); pop.classList.remove('show'); sel = null; setTimeout(() => { const p = this.myPos(); if (p) m.center(p.x, p.z); refresh(); }, 600); };
       close.onclick = () => { pop.classList.remove('show'); sel = null; refresh(); };
-      if (taxi) acts.append(cab, close); else acts.append(tp, cp, close); pop.append(acts); pop.classList.add('show');
+      const nav = h('button', 'btn ok', '🧭 Nawiguj tutaj');
+      nav.onclick = () => { this.game.nav.set(x, z, name && name !== '—' ? name : 'Wybrany punkt'); pop.classList.remove('show'); sel = null; this.toggle(false); };
+      if (taxi) acts.append(cab, close); else acts.append(nav, tp, cp, close); pop.append(acts); pop.classList.add('show');
     };
     const p = this.myPos();
     if (focus) m.center(focus[0], focus[1], Math.max(m.s, .5)); else if (p) m.center(p.x, p.z);

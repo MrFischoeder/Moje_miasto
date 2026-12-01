@@ -260,3 +260,17 @@ describe('sklepy i ekspedient', () => {
     expect(isOpen(bar, 1)).toBe(true); expect(isOpen(bar, 9)).toBe(false); expect(bar.items.some(i => i.n === 'Piwo')).toBe(true);
   });
 });
+
+describe('nawigacja (GPS)', () => {
+  it('trasa ulicami do celu, pozostała odległość, dotarcie kończy nawigację', async () => {
+    const { Navigator } = await import('../src/game/nav');
+    const w = worldAround('warszawa', -3, 1), sim = new Simulation(w); sim.enableTraffic(); sim.stepTraffic(0, 12);
+    const G = sim.traffic!.graph, e0 = G.edges.find(e => e.len > 60)!, q = { x: 0, z: 0, yaw: 0 }; G.pose(e0, 5, 0, q);
+    const far = G.edges.filter(e => Math.hypot(e.pts[0][0] - q.x, e.pts[0][1] - q.z) > 400)[0]; expect(far).toBeTruthy();
+    const goal = far.pts[0], n = new Navigator(); n.set(goal[0], goal[1], 'cel');
+    n.update(w, q.x, q.z, false, 0);
+    expect(n.route.length).toBeGreaterThan(3); expect(n.dist).toBeGreaterThanOrEqual(Math.hypot(goal[0] - q.x, goal[1] - q.z) - 1);
+    expect(n.aheadPoint(q.x, q.z)).not.toBeNull();
+    n.update(w, goal[0] + 3, goal[1], false, 0); expect(n.target).toBeNull(); expect(n.arrived?.label).toBe('cel');
+  });
+});
