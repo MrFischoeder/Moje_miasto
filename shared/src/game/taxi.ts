@@ -57,6 +57,17 @@ export class TaxiService {
     const B = seed < 0 ? new Set<number>() : bfs(seed, n => back.get(n) ?? []), scc = new Set<number>(); for (const n of best) if (B.has(n)) scc.add(n);
     this.main = { key: ne, nodes: scc }; return scc;
   }
+  /** Główna sieć wyznaczona od węzła najbliższego graczowi (gdy losowe ziarna trafiły w mały fragment sieci daleko od gracza). */
+  private refocus(G: RoadGraph, p: XZ): void {
+    let best = -1, bd = Infinity;
+    for (const e of G.edges) { const a = e.pts[0], d = Math.hypot(a[0] - p[0], a[1] - p[1]); if (d < bd) { bd = d; best = e.from; } }
+    if (best < 0) return;
+    const back = new Map<number, number[]>(); for (const [n, l] of G.out) for (const e of l) { let b = back.get(e.to); if (!b) back.set(e.to, b = []); b.push(n); }
+    const bfs = (s0: number, nb: (n: number) => Iterable<number>) => { const seen = new Set([s0]), q = [s0]; while (q.length) { const n = q.pop()!; for (const m of nb(n)) if (!seen.has(m)) { seen.add(m); q.push(m); } } return seen; };
+    const F = bfs(best, n => (G.out.get(n) ?? []).map(e => e.to)), B = bfs(best, n => back.get(n) ?? []), scc = new Set<number>(); for (const n of F) if (B.has(n)) scc.add(n);
+    let ne = 0; for (const l of G.out.values()) ne += l.length;
+    if (scc.size > (this.main?.nodes.size ?? 0) * .2 || !this.main) this.main = { key: ne, nodes: scc };
+  }
   constructor(private h: TaxiHost, private scale = 1) {}
 
   /** Szacowana opłata za kurs z punktu a do b. */
@@ -70,6 +81,8 @@ export class TaxiService {
     if (p.money < est) return `Za mało pieniędzy na kurs (ok. ${est.toFixed(0)} ${this.h.cur}).`;
     // start: punkt na jezdni 70–160 m od gracza (dojazd widać), inaczej najbliższy
     const q = { x: 0, z: 0, yaw: 0 }; let pick: { e: Edge; s: number } | null = null;
+    // główna sieć bez dróg przy graczu (losowe ziarna trafiły w inny fragment): wyznaczona od nowa od węzła przy graczu
+    if (!this.nearest(G, me)) this.refocus(G, me);
     const M = this.mainNodes(G);
     for (let k = 0; k < 200 && !pick; k++) { const e = G.edges[Math.floor(Math.random() * G.edges.length)], s = Math.random() * e.len; if (!M.has(e.from) || !M.has(e.to)) continue; G.pose(e, s, 0, q); const d = Math.hypot(q.x - w.x, q.z - w.z); if (d > 70 && d < 160) pick = { e, s }; }
     pick ??= this.nearest(G, me);
