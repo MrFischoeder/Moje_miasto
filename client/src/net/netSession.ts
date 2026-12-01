@@ -36,6 +36,8 @@ export class NetSession {
   private history: { seq: number; cmd: InputCmd }[] = [];
   private seq = 0;
   private acc = 0;
+  /** przedmioty do podniesienia w pobliżu (z serwera) */
+  loot: import('@miasto/shared/game/loot').LootItem[] = []; lootVer = 0;
   private input: InputCmd = { f: 0, s: 0, run: false, brake: false, lift: 0, yaw: 0, pitch: 0 };
   private qprev = new Map<number, QState>();
   private samples = new Map<number, Sample[]>();
@@ -100,6 +102,7 @@ export class NetSession {
       else if (m.t === 'time') this.clock.set(m.time, m.scale);
       else if (m.t === 'me') Object.assign(this.me, { hp: m.hp, money: m.money, wanted: m.wanted, dead: m.dead, cur: m.cur, taxi: m.taxi ?? null, cab: m.cab ?? null, legal: !!m.legal, owned: m.owned ?? [], sold: m.sold ?? [], inv: m.inv ?? {} });
       else if (m.t === 'event') this.onEvent(m.text, m.kind);
+      else if (m.t === 'loot') { this.loot = m.items; this.lootVer++; }
       else if (m.t === 'interiors') { this.world.interiors.setEnabled(m.on); this.onInteriors(m.on); }
       else if (m.t === 'doors') { const I = this.world.interiors; if (m.all) I.resetDoors(); for (const [id, code] of m.s) I.setDoor(id, typeof code === 'boolean' ? (code ? 1 : 0) : code); }
       else if (m.t === 'stats') { const { t: _t, ...rest } = m; void _t; this.serverStats = rest; }

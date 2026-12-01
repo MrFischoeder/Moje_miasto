@@ -1,5 +1,6 @@
 // Gra po stronie klienta: ładowanie miasta, sesja (lokalny serwer w Workerze albo serwer sieciowy),
 // przewidywanie własnego ruchu, interpolacja innych graczy, renderowanie.
+import { LootView } from '../world/lootView';
 import { Navigator } from '@miasto/shared/game/nav';
 import * as THREE from 'three';
 import { CITIES, type CityKey } from '@miasto/shared/data/cities';
@@ -79,6 +80,8 @@ export class Game {
   session: NetSession | null = null;
   /** nawigacja (GPS) do celu wybranego w telefonie */
   readonly nav = new Navigator();
+  /** przedmioty do podniesienia na ziemi */
+  readonly lootView = new LootView();
   view: CityView | null = null;
   interiors: InteriorView | null = null;
   /** ustawienie: wnętrza budynków (gra jednoosobowa; w sieciowej decyduje serwer) */
@@ -209,6 +212,7 @@ export class Game {
     const view = this.view = new CityView(world, source, this.xray);
     this.world3d.add(view.group);
     this.interiors = new InteriorView(world); this.world3d.add(this.interiors.group);
+    this.world3d.add(this.lootView.group);
     this.view!.signs.doorsAt = () => world.interiors.doors().map(d => ({ c: d.c, w: d.w }));
     this.view!.signs.hourAt = () => this.transit ? this.transit.local().sec / 3600 : 12;
     if (transit) {
@@ -361,7 +365,7 @@ export class Game {
     const pv = s.previous(me.id) ?? me, P = this.pose, ride = this.ridePose();
     if (ride) { P.x = ride.x; P.y = ride.y + 1.0; P.z = ride.z; P.yaw = ride.yaw; }
     else { P.x = lerp(pv.x, me.x, alpha); P.y = lerp(pv.y, me.y, alpha); P.z = lerp(pv.z, me.z, alpha); P.yaw = lerpAngle(pv.yaw, me.yaw, alpha); }
-    this.renderEntities(alpha, dt); T.lap('auta i postacie');
+    this.renderEntities(alpha, dt); if (this.session) this.lootView.update(this.session.loot, this.session.lootVer, performance.now() / 1000); T.lap('auta i postacie');
     const mode = this.lastMode, w = s.world, cam = this.rig, gr = w.ground(P.x, P.z), alt = P.y - gr, under = mode === 'walk' && P.y < gr - 1;
     if (mode === 'walk') {
       const bob = (f || st) ? Math.sin(now / 140) * .04 : 0;

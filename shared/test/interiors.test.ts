@@ -274,3 +274,24 @@ describe('nawigacja (GPS)', () => {
     n.update(w, goal[0] + 3, goal[1], false, 0); expect(n.target).toBeNull(); expect(n.arrived?.label).toBe('cel');
   });
 });
+
+describe('skok, przedmioty i plecak', () => {
+  it('skok unosi pieszego i opada; podniesienie do plecaka, pojemność, wyrzucenie', async () => {
+    const { BACKPACK, invCount } = await import('../src/game/loot');
+    const w = worldAround('warszawa', -3, 1), sim = new Simulation(w); sim.enableTraffic(); sim.stepTraffic(0, 12);
+    const p = sim.addPlayer('a'), wk = sim.entity(p.walker), G = sim.traffic!.graph, e0 = G.edges.find(e => e.len > 60)!, q = { x: 0, z: 0, yaw: 0 }; G.pose(e0, e0.len / 2, 4, q);
+    Object.assign(wk, { x: q.x, z: q.z, y: w.surfaceAt(q.x, q.z, 1e6), reg: -1 });
+    const y0 = wk.y; let top = y0;
+    sim.stepPlayer(p.id, { f: 0, s: 0, run: false, brake: true, lift: 0, yaw: 0, pitch: 0 });
+    for (let i = 0; i < 60; i++) { sim.stepPlayer(p.id, { f: 0, s: 0, run: false, brake: false, lift: 0, yaw: 0, pitch: 0 }); top = Math.max(top, wk.y); }
+    expect(top - y0).toBeGreaterThan(.6); expect(top - y0).toBeLessThan(1.3); expect(Math.abs(wk.y - y0)).toBeLessThan(.05);
+    // przedmiot pod nogami: podniesienie
+    const it = sim.loot.drop('Portfel', wk.x + .5, wk.y, wk.z);
+    expect(sim.command(p.id, { type: 'pickup' })).toContain('Podniesiono'); expect(p.inv?.Portfel).toBe(1); expect(sim.loot.items.has(it.id)).toBe(false);
+    // pełny plecak
+    p.inv = { Klucze: BACKPACK }; sim.loot.drop('Zegarek', wk.x, wk.y, wk.z);
+    expect(sim.command(p.id, { type: 'pickup' })).toContain('pełny'); expect(invCount(p.inv)).toBe(BACKPACK);
+    // wyrzucenie
+    expect(sim.command(p.id, { type: 'drop', n: 'Klucze' })).toContain('Wyrzucono'); expect(p.inv.Klucze).toBe(BACKPACK - 1);
+  });
+});

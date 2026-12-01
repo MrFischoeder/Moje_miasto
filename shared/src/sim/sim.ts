@@ -1,5 +1,6 @@
 // Symulacja gry: stały krok, byty, gracze, polecenia. Bez three.js i DOM,
 // więc ten sam kod działa w przeglądarce i na serwerze Node.js.
+import { BACKPACK, invCount, LootService } from '../game/loot';
 import { spawnsOf } from '../game/spawns';
 import { VEH } from './vehicles';
 import { TILE_SIZE, tileKey } from '../tiles/types';
@@ -51,6 +52,8 @@ export class Simulation {
   peds: Pedestrians | null = null;
   /** taksówki na wezwanie (telefon) */
   taxi: TaxiService | null = null;
+  /** przedmioty w mieście do podniesienia (shared/src/game/loot.ts) */
+  readonly loot: LootService;
   /** praca gracza jako kierowca taksówki */
   cab: CabJobs | null = null;
   /** giełda samochodowa: auta i sprzedający na miejscach ogłoszeń */
@@ -141,7 +144,7 @@ export class Simulation {
     v.speed = 0; this.enter(p, v); return true;
   }
 
-  constructor(readonly world: World) {}
+  constructor(readonly world: World) { this.loot = new LootService(this.world); }
 
   // ---------- byty ----------
   spawn(kind: EntityKind, x: number, y: number, z: number, yaw = 0): Entity {
@@ -208,6 +211,19 @@ export class Simulation {
       w.x = c.x; w.z = c.z; w.y = this.world.surfaceAt(c.x, c.z, 1e6); w.reg = -1; p.viewSeq++; p.viewYaw = w.yaw; p.viewPitch = 0; this.unstuck.set(p.id, 300); return;
     }
     if (c.type === 'shopBuy') return this.shopBuy(p, Number(c.poi), Number(c.item));
+    if (c.type === 'pickup') { // podniesienie przedmiotu do plecaka
+      if (p.vehicle != null || p.ride) return;
+      const w = this.entity(p.walker), q = this.loot.nearest(w.x, w.z, w.y); if (!q) return 'Nic tu nie leży.';
+      if (invCount(p.inv) >= BACKPACK) return `Plecak pełny (${BACKPACK} rzeczy). Wyrzuć coś w telefonie (Plecak).`;
+      this.loot.items.delete(q.id); const inv = p.inv ??= {}; inv[q.n] = (inv[q.n] ?? 0) + 1;
+      return `Podniesiono: ${q.n} (plecak ${invCount(p.inv)}/${BACKPACK}).`;
+    }
+    if (c.type === 'drop') { // wyrzucenie z plecaka pod nogi
+      const n = String(c.n), inv = p.inv ?? {}; if (!inv[n]) return 'Nie masz tego w plecaku.';
+      inv[n]--; if (inv[n] <= 0) delete inv[n];
+      const w = this.entity(p.walker); this.loot.drop(n, Math.round(w.x * 10) / 10, Math.round((w.y - (w.jy ?? 0)) * 100) / 100, Math.round(w.z * 10) / 10);
+      return `Wyrzucono: ${n}.`;
+    }
     if (c.type === 'buyCar') return this.buyCar(p, c.v);
     if (c.type === 'marketBuy') return this.market ? this.market.buy(p, this.entity(p.walker), String(c.id)) : 'Giełda jest niedostępna.';
     if (c.type === 'rereg') return this.rereg(p);
@@ -265,6 +281,7 @@ export class Simulation {
   }
 
   endStep(): void {
+    this.loot.step(SIM_DT, [...this.players.values()].filter(p => p.vehicle == null && !p.dead).map(p => this.entity(p.walker)));
     for (const [pid, n] of this.unstuck) {
       const p = this.players.get(pid); if (!p || n <= 0) { this.unstuck.delete(pid); continue; } this.unstuck.set(pid, n - 1);
       const w = this.entity(p.walker); if (!this.world.tiles.has(tileKey(Math.floor(w.x / TILE_SIZE), Math.floor(w.z / TILE_SIZE)))) continue;
@@ -377,6 +394,7 @@ export class Simulation {
     if (!isOpen(k, h)) return `Zamknięte. Otwarte ${k.open}:00–${k.close}:00.`;
     const price = Math.round(it.price * (this.world.key === 'londyn' ? .35 : 1) * 100) / 100;
     if (p.money < price) return `${k.clerk}: „Brakuje panu ${(price - p.money).toFixed(2)} ${cur}.”`;
+    if (invCount(p.inv) >= BACKPACK) return `Plecak pełny (${BACKPACK} rzeczy) – wyrzuć coś w telefonie (Plecak).`;
     p.money = Math.round((p.money - price) * 100) / 100;
     const inv = p.inv ??= {}; inv[it.n] = (inv[it.n] ?? 0) + 1;
     if (it.heal && p.hp < 100) p.hp = Math.min(100, p.hp + it.heal);

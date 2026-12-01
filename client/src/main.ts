@@ -1,4 +1,5 @@
 // Wejście klienta: łączy grę z HUD, menu, minimapą i sterowaniem dotykowym.
+import { PICK_R } from '@miasto/shared/game/loot';
 import { spawnsOf } from '@miasto/shared/game/spawns';
 import '@fontsource/chakra-petch/400.css';
 import '@fontsource/chakra-petch/600.css';
@@ -107,9 +108,12 @@ const ui: GameUI = {
     if (sale) act = `Kup auto (${sale.price} ${g.session!.me.cur})`;
     // sklep / lokal przy witrynie (pieszo): ekspedient i towary w telefonie
     let shop: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null = null;
-    if (!act && g.mode === 'walk' && !ride && g.view && g.world) { const ids = g.world.shopRooms.containing(e.x, e.z).map(q => q.h); for (const f of g.view.signs.fronts) if (ids.includes(f.p.id)) { shop = { p: f.p, name: f.text }; break; } } // zakupy tylko w środku sklepu
+    let loot: import('@miasto/shared/game/loot').LootItem | null = null;
+    if (!act && g.mode === 'walk' && !ride && g.session) { let bd = PICK_R; for (const q of g.session.loot) { const d = Math.hypot(q.x - e.x, q.z - e.z); if (d < bd) { bd = d; loot = q; } } } // przedmiot pod nogami
+    if (!act && !loot && g.mode === 'walk' && !ride && g.view && g.world) { const ids = g.world.shopRooms.containing(e.x, e.z).map(q => q.h); for (const f of g.view.signs.fronts) if (ids.includes(f.p.id)) { shop = { p: f.p, name: f.text }; break; } } // zakupy tylko w środku sklepu
     if (shop) act = `🛒 ${shop.name}`;
-    const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop;
+    if (loot) act = `✋ Podnieś: ${loot.n}`;
+    const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop; (ab as HTMLElement & { loot?: boolean }).loot = !!loot;
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked ? 'ghost' : '';
     kb.hidden = !kick; kb.innerHTML = 'Wyważ<span class="k">B</span>';
     const cab = g.session?.me.cab, cabHint = cab?.target ? ` · ${cab.st === 'pickup' ? 'klient' : 'cel kursu'}: ${Math.round(Math.hypot(cab.target[0] - e.x, cab.target[1] - e.z))} m` : cab ? ' · czekasz na zlecenie' : '';
@@ -157,11 +161,11 @@ const phone: Phone = new Phone(game);
 const phoneBtn = $('phoneBtn');
 phone.onUnread = n => { phoneBtn.innerHTML = 'Telefon' + (n ? `<span class="n">${n}</span>` : ''); };
 phoneBtn.onclick = () => phone.toggle();
-game.action = a => { const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
-game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB'));
+game.action = a => { const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && ($('actBtn') as HTMLElement & { loot?: boolean }).loot && !$('actBtn').hidden) game.session?.sendCommand({ type: 'pickup' }); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
+game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB')); game.input.attachJump($('jumpB'));
 
 $('xrayBtn').onclick = () => game.toggleXray();
-$('actBtn').onclick = () => { const el = $('actBtn') as HTMLElement & { sale?: string | null; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
+$('actBtn').onclick = () => { const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
 $('kickBtn').onclick = () => { game.action('kick'); setTimeout(() => ui.slowFrame(game), 150); };
 $('walkBtn').onclick = () => game.action('modeWalk');
 $('carBtn').onclick = () => game.action('modeCar');

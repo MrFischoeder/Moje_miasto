@@ -5,7 +5,7 @@ export class Input {
   private keys: Record<string, boolean> = {};
   private joy = { id: null as number | null, x: 0, y: 0, ox: 0, oy: 0 };
   private lk = { id: null as number | null, x: 0, y: 0 };
-  private touchUp = false; private touchDn = false;
+  private touchUp = false; private touchDn = false; private touchJump = false;
   private locked = false; private drag = false;
   private actionKeys = new Map<string, Action[]>();
 
@@ -31,6 +31,7 @@ export class Input {
   }
   button(b: Button): boolean {
     if (b === 'run' && Math.hypot(this.joy.x, this.joy.y) > .95) return true;
+    if (b === 'handbrake' && this.touchJump) return true; // przycisk „Skok” (pieszy: skok, auto: hamulec)
     return this.bindings.buttons[b].some(k => this.keys[k]);
   }
 
@@ -61,6 +62,10 @@ export class Input {
   releasePointer(): void { if (this.locked) document.exitPointerLock(); }
 
   /** Dotyk: joystick po lewej, przeciąganie po prawej obraca kamerę, przyciski ▲▼ helikoptera. */
+  attachJump(btn: HTMLElement): void {
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); this.touchJump = true; });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => { this.touchJump = false; });
+  }
   attachTouch(joyEl: HTMLElement, knob: HTMLElement, upBtn: HTMLElement, dnBtn: HTMLElement): void {
     const joy = this.joy, lk = this.lk;
     const moveJoy = (t: Touch) => {

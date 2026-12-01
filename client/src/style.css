@@ -102,3 +102,9 @@ body.phoneOpen .btns, body.phoneOpen #joy, body.phoneOpen #ctx, body.phoneOpen #
 #navToast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:rgba(10,14,18,.85);color:#ffd60a;border-radius:10px;padding:8px 14px;z-index:6}
 #navToast[hidden]{display:none}
 @media(max-width:600px){#nav{top:auto;bottom:290px;max-width:calc(100vw - 24px);font-size:14px}}
+
+/* skok pieszego na telefonie: po lewej nad joystickiem (tam gdzie w helikopterze ▲/▼) */
+#jumpB{position:fixed;left:16px;bottom:240px;width:64px;height:64px;font-size:26px;display:none}
+.touch:not(.heli):not(.car) #jumpB{display:block}
+@media(max-width:600px){#jumpB{bottom:215px;left:12px;width:60px;height:60px}}
+body.phoneOpen #jumpB{display:none !important}

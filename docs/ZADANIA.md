@@ -87,7 +87,7 @@ Przejścia dla pieszych często generują się wzdłuż drogi zamiast w poprzek,
 - samochody blisko gracza (w zasięgu wzroku) skręcają płynnie po łuku, bez nagłego obrotu o 90°;
 - auta daleko (kilkaset metrów, poza zasięgiem wzroku) mogą zachowywać się w uproszczony sposób.
 
-## 10. Ruch postaci i ekwipunek
+## 10. Ruch postaci i ekwipunek (ZROBIONE – 01.12.2026: skok – spacja / przycisk ⤒ na telefonie, ok. 0,8 m; przedmioty leżące w mieście (12 rodzajów, serwer rozkłada je wokół graczy) do podniesienia – E / przycisk „✋ Podnieś”; plecak 12 rzeczy (także zakupy) – aplikacja „Plecak” w telefonie z wyrzucaniem. Dalej: wartość przedmiotów (lombard), skok przez niskie przeszkody)
 
 - skakanie i podskakiwanie;
 - podnoszenie przedmiotów;

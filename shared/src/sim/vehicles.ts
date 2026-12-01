@@ -25,18 +25,31 @@ const NPC_W = [14, 12, 10, 10, 9, 6, 4, 3, 7, 3, 2, 2, 2, .6];
 export function npcVariant(r: number): number { const s = NPC_W.reduce((a, b) => a + b, 0); let x = r * s; for (let i = 0; i < NPC_W.length; i++) { x -= NPC_W[i]; if (x <= 0) return i; } return 0; }
 export const vspec = (e: { v?: number }) => VEH[e.v ?? 0] ?? VEH[0];
 
+/** skok pieszego: prędkość początkowa [m/s] (ok. 0,9 m w górę) i grawitacja */
+export const JUMP_V = 4.2, GRAVITY = 9.81;
 export function walkStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   e.yaw = cmd.yaw; e.pitch = cmd.pitch;
+  // skok (spacja / przycisk „Skok”; w trybie pieszym sygnał hamulca): pionowe uniesienie nad podłożem e.jy,
+  // ruch poziomy i kolizje jak przy chodzeniu (przeszkód się nie przeskakuje)
+  let jy = e.jy ?? 0; const base = e.y - jy;
+  if (cmd.brake && jy <= 0 && (e.vy ?? 0) <= 0) e.vy = JUMP_V;
   const { f, s } = cmd, sp = 4.5 * (cmd.run ? 3 : 1);
-  if (!f && !s) return;
-  const m = Math.min(1, Math.hypot(f, s)) / Math.hypot(f, s), sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
-  const dx = (-sy * f + cy * s) * m * sp * dt, dz = (-cy * f - sy * s) * m * sp * dt;
-  const sup = (x: number, z: number) => w.support(x, z, e.y);
-  let g = sup(e.x + dx, e.z + dz);
-  if (g) { e.x += dx; e.z += dz; }
-  else if ((g = sup(e.x + dx, e.z))) e.x += dx;
-  else if ((g = sup(e.x, e.z + dz))) e.z += dz;
-  if (g) { e.y = g.h; e.reg = g.r ? g.r.id : -1; }
+  let ground = base;
+  if (f || s) {
+    const m = Math.min(1, Math.hypot(f, s)) / Math.hypot(f, s), sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
+    const dx = (-sy * f + cy * s) * m * sp * dt, dz = (-cy * f - sy * s) * m * sp * dt;
+    const sup = (x: number, z: number) => w.support(x, z, base);
+    let g = sup(e.x + dx, e.z + dz);
+    if (g) { e.x += dx; e.z += dz; }
+    else if ((g = sup(e.x + dx, e.z))) e.x += dx;
+    else if ((g = sup(e.x, e.z + dz))) e.z += dz;
+    if (g) { ground = g.h; e.reg = g.r ? g.r.id : -1; }
+  }
+  if ((e.vy ?? 0) !== 0 || jy > 0) {
+    e.vy = (e.vy ?? 0) - GRAVITY * dt; jy = Math.max(0, jy + e.vy * dt);
+    if (jy <= 0) { jy = 0; e.vy = 0; }
+  }
+  e.jy = jy; e.y = ground + jy;
 }
 
 export function carStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {

@@ -1,6 +1,7 @@
 // Telefon komórkowy gracza (nakładka w stylu współczesnego smartfona): Telefon (połączenia na razie zablokowane),
 // Wiadomości (gracze, wszyscy, NPC ze zleceniami; tekst, lokalizacja, zdjęcia), Mapa (całe miasto, znaczniki,
 // teleport w wersji deweloperskiej), Aparat (zdjęcia ekranu gry), Zdjęcia (galeria, wysyłanie, zapis na dysk).
+import { BACKPACK, invCount, lootColor } from '@miasto/shared/game/loot';
 import './phone.css';
 import { NPCS } from '@miasto/shared/game/jobs';
 import { CAB_OK, CAR_PRICE, DZIUPLA, REREG_SHARE } from '@miasto/shared/game/cars';
@@ -141,6 +142,7 @@ export class Phone {
       ['🖼️', 'Zdjęcia', '#ff9f0a', () => this.gallery()],
       ['💼', 'Zlecenia', '#ff453a', () => this.jobs()],
       ['🚕', 'Taxi', '#ffcc00', () => this.taxiApp()],
+      ['🎒', 'Plecak', '#8e5b2e', () => this.backpackApp()],
       ['🚗', 'Auta', '#5e5ce6', () => this.carsApp()],
       ['🏷️', 'Giełda', '#ff375f', () => this.marketApp()],
     ];
@@ -238,6 +240,23 @@ export class Phone {
   }
 
   /** Taxi: zamówienie (cel wybierany na mapie), stan kursu, odwołanie */
+  /** Plecak: rzeczy podniesione i kupione (sztuki, pojemność), wyrzucenie pod nogi. */
+  backpackApp(): void {
+    const render = () => {
+      const { page } = this.page('Plecak', () => this.home()), list = h('div', 'list'), inv = this.game.session?.me.inv ?? {}, n = invCount(inv);
+      list.append(h('div', 'empty', `Zajęte: <b>${n} / ${BACKPACK}</b> rzeczy`));
+      const keys = Object.keys(inv).filter(k => inv[k] > 0).sort((a, b) => a.localeCompare(b, 'pl'));
+      if (!keys.length) list.append(h('div', 'empty', 'Plecak jest pusty.<br>Podnoś rzeczy leżące w mieście (E / przycisk „Podnieś”) albo kup coś w sklepie.'));
+      for (const k of keys) {
+        const r = h('div', 'row', `<div class="av" style="background:${lootColor(k)}">🎒</div><div class="tx"><b>${esc(k)}</b><span>${inv[k]} szt.</span></div>`);
+        const b = h('button', 'btn no', 'Wyrzuć'); b.style.marginLeft = 'auto'; b.onclick = () => { this.game.session?.sendCommand({ type: 'drop', n: k }); setTimeout(render, 400); };
+        r.append(b); list.append(r);
+      }
+      page.append(list);
+    };
+    render(); this.current = render;
+  }
+
   taxiApp(): void {
     const render = () => {
       const { page } = this.page('Taxi', () => this.home()), box = h('div', 'list'), s = this.game.session, tx = s?.me.taxi ?? null, cur = s?.me.cur ?? 'zł';

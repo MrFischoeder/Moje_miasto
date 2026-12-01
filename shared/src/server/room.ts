@@ -35,6 +35,8 @@ interface Client {
   conn: Conn; player: PlayerState;
   /** ostatnio wysłany stan gracza (hp, pieniądze, gwiazdki) */
   meSig: string;
+  /** ostatnio wysłany zestaw przedmiotów do podniesienia */
+  lootSig?: string;
   inputs: InputMsg[]; ack: number;
   /** żetony: ile wejść wolno przetworzyć (średnio jedno na krok serwera) */
   credit: number;
@@ -149,6 +151,8 @@ export class Room {
     else if (cmd.type === 'cab') msg = this.sim.command(c.player.id, { type: 'cab', on: !!cmd.on });
     else if (cmd.type === 'taxi') msg = this.sim.command(c.player.id, cmd.cancel ? { type: 'taxi', cancel: true } : { type: 'taxi', x: Number(cmd.x), z: Number(cmd.z) });
     else if (cmd.type === 'teleport' && (this.opt.local || this.opt.dev) && Number.isFinite(cmd.x) && Number.isFinite(cmd.z)) msg = this.sim.command(c.player.id, { type: 'teleport', x: cmd.x, z: cmd.z });
+    else if (cmd.type === 'pickup') msg = this.sim.command(c.player.id, { type: 'pickup' });
+    else if (cmd.type === 'drop' && typeof cmd.n === 'string') msg = this.sim.command(c.player.id, { type: 'drop', n: cmd.n.slice(0, 40) });
     else if (cmd.type === 'spawnAt' && Number.isInteger(cmd.i)) msg = this.sim.command(c.player.id, { type: 'spawnAt', i: cmd.i });
     else if (cmd.type === 'goStation' && Number.isInteger(cmd.station)) msg = this.sim.command(c.player.id, { type: 'goStation', station: cmd.station, street: !!cmd.street });
     if (msg) this.sendJson(c.conn, { t: 'chat', from: '', color: '#ffcc33', text: msg, sys: true });
@@ -250,6 +254,8 @@ export class Room {
       const p = c.player, tx = this.sim.taxi?.info(p.id) ?? null, cab = this.sim.cab?.info(p.id) ?? null, veh = p.vehicle != null ? this.sim.entities.get(p.vehicle) : undefined;
       const legal = !!veh && veh.kind === 'car' && veh.legal === p.id, owned = p.owned ?? [];
       const sig = `${Math.round(p.hp)}|${p.money.toFixed(2)}|${p.wanted}|${p.dead > 0}|${tx ? `${tx.st}:${tx.id}:${Math.round(tx.eta / 5)}:${tx.fare}` : ''}|${cab ? `${cab.st}:${cab.target}:${cab.pay}:${cab.earned}` : ''}|${legal}|${owned.join(',')}|${veh?.kind ?? ''}|${this.sim.market?.sold.size ?? 0}|${JSON.stringify(p.inv ?? {})}`;
+      // przedmioty do podniesienia w pobliżu (przy zmianie zestawu)
+      { const w = this.sim.entities.get(p.walker); if (w) { const it = this.sim.loot.around(w.x, w.z); const ls = it.map(q => q.id).join(','); if (ls !== c.lootSig) { c.lootSig = ls; this.sendJson(c.conn, { t: 'loot', items: it }); } } }
       if (sig !== c.meSig) { c.meSig = sig; this.sendJson(c.conn, { t: 'me', hp: Math.round(p.hp), money: p.money, wanted: p.wanted, dead: p.dead > 0, cur: R?.money.cur ?? 'zł', taxi: tx, cab, legal, owned, sold: [...(this.sim.market?.sold ?? [])].slice(-60), inv: p.inv ?? {} }); }
     }
     if (this.sim.doorEvents.length) this.broadcast({ t: 'doors', s: this.sim.doorEvents.splice(0) });
