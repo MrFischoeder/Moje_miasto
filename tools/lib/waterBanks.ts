@@ -121,7 +121,19 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
         for (let pass = 0; pass < 2; pass++) out = out.map((p, i) => { if (fo[i]) return p; const a2 = out[(i - 1 + out.length) % out.length], b2 = out[(i + 1) % out.length], q: XZ = [p[0] * .5 + (a2[0] + b2[0]) * .25, p[1] * .5 + (a2[1] + b2[1]) * .25]; return segDist(q) <= 1.5 ? q : p; });
         return out.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
       };
-      a.o = fix(a.o); if (a.i) a.i = a.i.map(fix);
+      // zagęszczenie: wierzchołki co najwyżej co 8 m (bez krawędzi cięcia kafla). Dane OSM mają miejscami krawędzie po kilkaset
+      // metrów: jeden wierzchołek przy moście (bez nabrzeża) wyłączał cały długi odcinek – zostawał „naturalny”, poszarpany brzeg
+      const dens = (f: number[]): number[] => {
+        const out: number[] = [], n = f.length / 2, onBox = (ax: number, az: number, bx: number, bz: number) => (Math.abs(ax - bx) < e && (Math.abs(ax - x0) < e || Math.abs(ax - x1) < e)) || (Math.abs(az - bz) < e && (Math.abs(az - z0) < e || Math.abs(az - z1) < e));
+        for (let i = 0; i < n; i++) {
+          const ax = f[2 * i], az = f[2 * i + 1], bx = f[2 * ((i + 1) % n)], bz = f[2 * ((i + 1) % n) + 1], L = Math.hypot(bx - ax, bz - az);
+          out.push(ax, az);
+          if (onBox(ax, az, bx, bz)) continue;
+          const k = Math.ceil(L / 8); for (let q = 1; q < k; q++) out.push(Math.round((ax + (bx - ax) * q / k) * 10) / 10, Math.round((az + (bz - az) * q / k) * 10) / 10);
+        }
+        return out;
+      };
+      a.o = dens(fix(a.o)); if (a.i) a.i = a.i.map(h => dens(fix(h)));
     }
   }
 
