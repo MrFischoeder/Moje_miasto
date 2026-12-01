@@ -25,7 +25,7 @@ import { obb } from '@miasto/shared/interiors/geom';
 import { partsCover } from '@miasto/shared/tiles/parts';
 import { installWindows, type WindowUniforms } from './windows';
 import { FACADE, PAL } from '../../render/palette';
-import { QUAY_W, quaySegments, slopeW, slopeY } from '@miasto/shared/world/quays';
+import { QUAY_W, quaySegments, reach, slopeW, slopeY } from '@miasto/shared/world/quays';
 import { assembleInst, buildProps, PropMaterials, type InstData, type StopPoint } from './props';
 import { installLamps, lampUniforms, MAX_LAMPS, type LampUniforms } from '../lampLight';
 
@@ -572,29 +572,45 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
 
   // --- nabrzeża: mur od wody do korony po gładkim obrysie z OSM, kamienna krawędź (opaska) i pas bruku w głąb lądu ---
   if (g) for (const q of quaySegments(t)) {
-    const { a, b: c, ta, tb, n, wl } = q, w = QUAY_W, lo = wl - 1.2, nx = n[0], nz = n[1];
+    const { a, b: c, ta, tb, n, wl } = q, lo = wl - 1.2, nx = n[0], nz = n[1];
+    // zasięg w głąb lądu na końcach odcinka: na wąskiej grobli najwyżej do połowy jej szerokości (bez płatów nad wodą po drugiej stronie)
     if (!q.wall) { // skarpa: od lustra wody do korony (szerokość ≥ wysokość: najwyżej 45°; przy wodzie kamienny narzut, wyżej trawa)
-      const s = slopeW(Math.max(ta, tb), wl);
+      const s = slopeW(Math.max(ta, tb), wl), sa = reach(s, q.wa), sb = reach(s, q.wb), ra = Math.min(1.2, sa), rb = Math.min(1.2, sb);
       const y = (top: number, d: number) => slopeY(top, wl, d) + .03; // jak teren skarpy (tools/lib/waterBanks.ts, równy spadek ≤ 45°)
-      S.quad([a[0] - nx * .3, y(ta, -.3), a[1] - nz * .3], [c[0] - nx * .3, y(tb, -.3), c[1] - nz * .3], [c[0] + nx * 1.2, y(tb, 1.2), c[1] + nz * 1.2], [a[0] + nx * 1.2, y(ta, 1.2), a[1] + nz * 1.2], C.quayWall);
-      S.quad([a[0] + nx * 1.2, y(ta, 1.2), a[1] + nz * 1.2], [c[0] + nx * 1.2, y(tb, 1.2), c[1] + nz * 1.2], [c[0] + nx * s, y(tb, s), c[1] + nz * s], [a[0] + nx * s, y(ta, s), a[1] + nz * s], C.bankGrass);
+      S.quad([a[0] - nx * .3, y(ta, -.3), a[1] - nz * .3], [c[0] - nx * .3, y(tb, -.3), c[1] - nz * .3], [c[0] + nx * rb, y(tb, rb), c[1] + nz * rb], [a[0] + nx * ra, y(ta, ra), a[1] + nz * ra], C.quayWall);
+      if (sa > ra + .05 || sb > rb + .05) S.quad([a[0] + nx * ra, y(ta, ra), a[1] + nz * ra], [c[0] + nx * rb, y(tb, rb), c[1] + nz * rb], [c[0] + nx * sb, y(tb, sb), c[1] + nz * sb], [a[0] + nx * sa, y(ta, sa), a[1] + nz * sa], C.bankGrass);
       continue;
     }
+    const wa = reach(QUAY_W, q.wa), wb = reach(QUAY_W, q.wb), ca = Math.min(.45, wa), cb = Math.min(.45, wb);
     S.quad([a[0], lo, a[1]], [c[0], lo, c[1]], [c[0], tb, c[1]], [a[0], ta, a[1]], C.quayWall);                                  // mur (od strony wody)
-    S.quad([a[0], ta, a[1]], [c[0], tb, c[1]], [c[0] + nx * .45, tb + .12, c[1] + nz * .45], [a[0] + nx * .45, ta + .12, a[1] + nz * .45], C.quayCap); // opaska (granit)
+    S.quad([a[0], ta, a[1]], [c[0], tb, c[1]], [c[0] + nx * cb, tb + .12, c[1] + nz * cb], [a[0] + nx * ca, ta + .12, a[1] + nz * ca], C.quayCap); // opaska (granit)
     S.quad([a[0] - nx * .02, ta, a[1] - nz * .02], [c[0] - nx * .02, tb, c[1] - nz * .02], [c[0] - nx * .02, tb + .12, c[1] - nz * .02], [a[0] - nx * .02, ta + .12, a[1] - nz * .02], C.quayCap);
-    S.quad([a[0] + nx * .45, ta + .03, a[1] + nz * .45], [c[0] + nx * .45, tb + .03, c[1] + nz * .45], [c[0] + nx * w, tb + .03, c[1] + nz * w], [a[0] + nx * w, ta + .03, a[1] + nz * w], C.quayPave); // bruk
+    if (wa > ca + .05 || wb > cb + .05) S.quad([a[0] + nx * ca, ta + .03, a[1] + nz * ca], [c[0] + nx * cb, tb + .03, c[1] + nz * cb], [c[0] + nx * wb, tb + .03, c[1] + nz * wb], [a[0] + nx * wa, ta + .03, a[1] + nz * wa], C.quayPave); // bruk
     SL.seg([a[0], ta + .13, a[1]], [c[0], tb + .13, c[1]], C.quayLine);
   }
 
   // --- cieki: wstęga wody na osi koryta (wysokość z osi, brzegi wyższe w modelu terenu zasłaniają jej krawędzie) ---
+  // Oś cieku wewnątrz obrysu wody (rzeka z OSM ma i obrys, i oś) nie jest rysowana: tę wodę rysuje tafla, a wstęga po terenie
+  // koryta (obniżone dno, przy mostach teren oryginalny) wystawała ponad taflę jako ukośne płaty (punkt 16).
+  const bigWater = t.a.filter(a => a.k === 'water' && a.wl != null);
+  const pipF = (r: number[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+  const inBigWater = (x: number, z: number) => bigWater.some(a => pipF(a.o, x, z) && !(a.i ?? []).some(h => pipF(h, x, z)));
   for (const q of t.w ?? []) {
     const pts = toXZ(q.p), hw = q.wd / 2; if (pts.length < 2) continue;
     const yAt = (x: number, z: number) => (g ? g(x, z) : 0) + LIFT + .04;
     const off: XZ[] = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [-dz / L * hw, dx / L * hw]; });
     for (let i = 0; i + 1 < pts.length; i++) {
-      const p = pts[i], r = pts[i + 1], o0 = off[i], o1 = off[i + 1], y0 = yAt(p[0], p[1]), y1 = yAt(r[0], r[1]);
-      F[0].quad([p[0] - o0[0], y0, p[1] - o0[1]], [r[0] - o1[0], y1, r[1] - o1[1]], [r[0] + o1[0], y1, r[1] + o1[1]], [p[0] + o0[0], y0, p[1] + o0[1]], C.waterTop, [0, 1, 0]);
+      const p = pts[i], r = pts[i + 1], o0 = off[i], o1 = off[i + 1];
+      // odcinek dzielony na kawałki ok. 4 m: pomijane te, których środek leży w obrysie wody
+      const n = bigWater.length ? Math.max(1, Math.ceil(Math.hypot(r[0] - p[0], r[1] - p[1]) / 4)) : 1;
+      for (let k = 0; k < n; k++) {
+        const u0 = k / n, u1 = (k + 1) / n, um = (u0 + u1) / 2;
+        if (bigWater.length && inBigWater(p[0] + (r[0] - p[0]) * um, p[1] + (r[1] - p[1]) * um)) continue;
+        const A: XZ = [p[0] + (r[0] - p[0]) * u0, p[1] + (r[1] - p[1]) * u0], B: XZ = [p[0] + (r[0] - p[0]) * u1, p[1] + (r[1] - p[1]) * u1];
+        const oa: XZ = [o0[0] + (o1[0] - o0[0]) * u0, o0[1] + (o1[1] - o0[1]) * u0], ob: XZ = [o0[0] + (o1[0] - o0[0]) * u1, o0[1] + (o1[1] - o0[1]) * u1];
+        const y0 = yAt(A[0], A[1]), y1 = yAt(B[0], B[1]);
+        F[0].quad([A[0] - oa[0], y0, A[1] - oa[1]], [B[0] - ob[0], y1, B[1] - ob[1]], [B[0] + ob[0], y1, B[1] + ob[1]], [A[0] + oa[0], y0, A[1] + oa[1]], C.waterTop, [0, 1, 0]);
+      }
     }
   }
 

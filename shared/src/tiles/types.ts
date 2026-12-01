@@ -76,6 +76,8 @@ export interface TileArea {
   qt?: number[][];
   /** woda: rodzaj brzegu w wierzchołkach: 0 naturalny (niski), 1 mur nabrzeża z brukiem, 2 skarpa */
   qk?: number[][];
+  /** szerokość lądu za brzegiem [m] w wierzchołkach obrysu (do najbliższej wody wzdłuż normalnej, najwyżej 12): pas bruku i skarpa na wąskich groblach nie wychodzą nad wodę po drugiej stronie */
+  qw?: number[][];
 }
 
 export type RailKind = 'rail' | 'tram' | 'light_rail' | 'subway' | 'narrow_gauge';

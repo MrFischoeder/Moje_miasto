@@ -140,11 +140,11 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
     const wl = level.get(k);
     for (const a of t.a) {
       if (a.k !== 'water') continue;
-      if (wl == null || small(a)) { delete a.wl; delete a.qt; delete a.qk; continue; }
+      if (wl == null || small(a)) { delete a.wl; delete a.qt; delete a.qk; delete a.qw; continue; }
       a.wl = r2(wl);
       const rings = [a.o, ...(a.i ?? [])].map(ring);
       const inThis = (x: number, z: number) => pip(rings[0], x, z) && !rings.slice(1).some(h => pip(h, x, z));
-      const kinds: number[][] = [];
+      const kinds: number[][] = [], widths: number[][] = [];
       a.qt = rings.map(R => {
         const raw = R.map((p, i): [number, boolean] | null => {
           const pr = R[(i - 1 + R.length) % R.length], nx_ = R[(i + 1) % R.length];
@@ -160,7 +160,8 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
         const N = raw.length, at = <T>(a: T[], i: number) => a[(i % N + N) % N];
         const kk: number[] = raw.map((v, i) => {
           let n = 0, walls = 0; for (let d = -6; d <= 6; d++) { const q = at(raw, i + d); if (q) { n++; if (q[1]) walls++; } }
-          if (!v && n < 6) return 0; return walls * 2 >= n ? 1 : 2;
+          if (!v) return 0; // za wierzchołkiem woda (granica dwóch obszarów wody, wąska grobla): bez muru i skarpy (punkt 16)
+          return walls * 2 >= n ? 1 : 2;
         });
         for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) {
           if (!kk[i]) continue; let s = i; while (s - i > -N && at(kk, s - 1) === kk[i]) s--; let e2 = i; while (e2 - s < N - 1 && at(kk, e2 + 1) === kk[i]) e2++;
@@ -172,10 +173,20 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
           if (!kk[i]) return 0; let s = 0, c = 0; for (let d = -8; d <= 8; d++) { const q = at(med, i + d); if (!Number.isNaN(q) && at(kk, i + d)) { s += q; c++; } }
           quayVerts++; return r2(c ? s / c : (Number.isNaN(v) ? wl + .6 : v));
         });
-        kinds.push(kk); return out;
+        kinds.push(kk);
+        // szerokość lądu za brzegiem (do najbliższej wody wzdłuż normalnej, co 0,5 m, najwyżej 12 m)
+        widths.push(R.map((p, i) => {
+          if (!kk[i]) return 0;
+          const pr = R[(i - 1 + R.length) % R.length], nx_ = R[(i + 1) % R.length];
+          let nx = -(nx_[1] - pr[1]), nz = nx_[0] - pr[0]; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+          if (inThis(p[0] + nx * 1.5, p[1] + nz * 1.5)) { nx = -nx; nz = -nz; }
+          let d = 1; for (; d < 12; d += .5) if (inWater(p[0] + nx * d, p[1] + nz * d)) break;
+          return Math.round(d * 10) / 10;
+        }));
+        return out;
       });
-      a.qk = kinds;
-      if (!a.qk.some(r => r.some(v => v))) { delete a.qt; delete a.qk; }
+      a.qk = kinds; a.qw = widths;
+      if (!a.qk.some(r => r.some(v => v))) { delete a.qt; delete a.qk; delete a.qw; }
     }
   }
   // korona na krawędzi (interpolacja między wierzchołkami)

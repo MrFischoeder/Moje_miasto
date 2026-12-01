@@ -4,12 +4,15 @@ import { TILE_SIZE, type TileData } from '../tiles/types';
 
 type XZ = [number, number];
 /** wall = mur nabrzeża z brukiem (miasto); inaczej skarpa (brzeg poza zabudową) */
-export interface QuaySeg { a: XZ; b: XZ; ta: number; tb: number; n: XZ; wl: number; wall: boolean }
+export interface QuaySeg { a: XZ; b: XZ; ta: number; tb: number; n: XZ; wl: number; wall: boolean; /** szerokość lądu za brzegiem na końcach [m] (12 = szeroko) */ wa: number; wb: number }
 /** szerokość pasa bruku od muru w głąb lądu [m] */
 export const QUAY_W = 5.5;
 /** skarpa: szerokość [m] od linii wody do korony – nachylenie najwyżej 45° (szerokość ≥ wysokość), 3–10 m */
 export const slopeW = (top: number, wl: number): number => Math.max(3, Math.min(10, top - wl + .4));
 /** wysokość skarpy w odległości d [m] od linii brzegu (w głąb lądu): równy spadek od lustra wody do korony */
+/** Zasięg pasa nabrzeża (bruk, skarpa) w głąb lądu przy szerokości lądu land [m]: na wąskiej grobli do połowy (z drugiej strony
+ *  ten sam pas), żeby nic nie wystawało nad wodę po drugiej stronie. */
+export const reach = (want: number, land: number): number => land >= 12 ? want : Math.max(.3, Math.min(want, land / 2 - .05));
 export const slopeY = (top: number, wl: number, d: number): number => wl - .4 + (top - wl + .4) * Math.max(0, Math.min(1, (d + .3) / (slopeW(top, wl) + .3)));
 
 const pip = (r: XZ[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
@@ -21,11 +24,11 @@ export function quaySegments(t: TileData): QuaySeg[] {
     if (a.k !== 'water' || !a.qt || !a.qk || a.wl == null) continue;
     const rings = [a.o, ...(a.i ?? [])].map(f => { const r: XZ[] = []; for (let i = 0; i < f.length; i += 2) r.push([f[i], f[i + 1]]); return r; });
     const wet = (x: number, z: number) => pip(rings[0], x, z) && !rings.slice(1).some(h => pip(h, x, z));
-    rings.forEach((R, ri) => { const q = a.qt![ri], kk = a.qk![ri]; if (!q || !kk) return; for (let i = 0; i < R.length; i++) {
+    rings.forEach((R, ri) => { const q = a.qt![ri], kk = a.qk![ri], qw = a.qw?.[ri]; if (!q || !kk) return; for (let i = 0; i < R.length; i++) {
       const j = (i + 1) % R.length, p = R[i], r = R[j]; if (!kk[i] || !kk[j] || box(p, r)) continue;
       const dx = r[0] - p[0], dz = r[1] - p[1], L = Math.hypot(dx, dz); if (L < .2) continue;
       let n: XZ = [-dz / L, dx / L]; const m: XZ = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2]; if (wet(m[0] + n[0] * .5, m[1] + n[1] * .5)) n = [-n[0], -n[1]];
-      out.push({ a: p, b: r, ta: q[i], tb: q[j], n, wl: a.wl!, wall: kk[i] === 1 || kk[j] === 1 });
+      out.push({ a: p, b: r, ta: q[i], tb: q[j], n, wl: a.wl!, wall: kk[i] === 1 || kk[j] === 1, wa: qw?.[i] || 12, wb: qw?.[j] || 12 });
     } });
   }
   return out;
