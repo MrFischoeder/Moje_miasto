@@ -264,3 +264,11 @@ Kroki:
    Zostaje: jezdnie przy ścianach (pomiar łapie krawędź jezdni muskającą budynek), przejazdy na wylot przez handel i usługi (drive-through, rampy), 45 budynków z obrysem w wodzie; 29 części budynków typu wiata (building:part) bez zmian.
 2. Zmiana kolejności potoku.
 3. Reguły dopasowania kolejnych warstw.
+
+## 32. Woda pod mostami (przerwy w obrysie rzeki)
+
+Zgłoszone 01.12.2026 (ul. Galla Anonima, x ok. 1890, z ok. −2314): pod mostem z wody wystaje ukośny pas terenu. Prawdopodobna przyczyna: w OSM obrys rzeki ma pod mostem przerwę, a model terenu (LiDAR) w tym miejscu ma wysokość pomostu; potok obniża teren tylko do 1,5 m pod pomost, więc zostaje ponad taflą.
+
+- wykryć przerwy w obrysie wody pod mostami (po obu stronach mostu, wzdłuż biegu rzeki, jest woda);
+- dorobić tam taflę wody (wielokąt wody łączący oba brzegi przerwy) i obniżyć teren do dna jak w reszcie koryta;
+- sprawdzić w trybie „Lot” przy kilku mostach na Odrze.
