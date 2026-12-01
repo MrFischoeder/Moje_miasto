@@ -272,3 +272,20 @@ Zgłoszone 01.12.2026 (ul. Galla Anonima, x ok. 1890, z ok. −2314): pod mostem
 - wykryć przerwy w obrysie wody pod mostami (po obu stronach mostu, wzdłuż biegu rzeki, jest woda);
 - dorobić tam taflę wody (wielokąt wody łączący oba brzegi przerwy) i obniżyć teren do dna jak w reszcie koryta;
 - sprawdzić w trybie „Lot” przy kilku mostach na Odrze.
+
+## 33. Drzewa za blisko budynków i w budynkach
+
+Zgłoszone 01.12.2026 (ul. Szewska, x ok. 226, z ok. −160 i x ok. 253, z ok. −260): drzewa pojawiają się tuż przy ścianach, a czasem korona albo pień wchodzi w budynek.
+
+- przy rozmieszczaniu drzew sprawdzać odległość pnia od obrysów budynków z uwzględnieniem promienia korony (korona nie może wchodzić w ścianę);
+- dotyczy drzew losowanych i drzew z OSM (pojedyncze drzewa z OSM przesunąć od ściany albo pominąć);
+- sprawdzić w trybie „Lot” na kilku ulicach Starego Miasta.
+
+## 34. Drzwi do sklepów: otwieranie, zamknięte sklepy, włamania i alarmy
+
+Zgłoszone 01.12.2026:
+
+- wejście do sklepu tylko przez drzwi, które trzeba otworzyć (jak drzwi w budynkach), zamiast wchodzenia przez witrynę;
+- sklep zamknięty (poza godzinami otwarcia): drzwi zatrzaśnięte, nie da się ich otworzyć – tylko włamanie (wyważenie);
+- część sklepów ma alarm: włamanie od razu wzywa policję (gwiazdki), bez alarmu – jak włamanie do mieszkania;
+- powiązane z punktami 17 (drzwi w witrynie) i 25 (włamania, narzędzia, hałas).
