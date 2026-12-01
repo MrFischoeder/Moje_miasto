@@ -186,16 +186,18 @@ export function buildProps(t: TileData, world: World | null, ground: ((x: number
   }
   // 3) latarnie: punkty z OSM (ramię w stronę najbliższej jezdni) + uzupełnienie co ~32 m na ulicach miejskich
   const lamps: XZ[] = [], lampPos: number[] = [];
-  const lampAt = (x: number, z: number, yaw: number) => {
-    const y = Y(x, z) + .15; pole.add(x, y, z, yaw, 1, 1, 1); head.add(x, y, z, yaw, 1, 1, 1); lamps.push([x, z]);
+  // latarnia przy drodze na moście: na pomoście (najwyższy pomost w punkcie), a nie na gruncie / dnie rzeki pod nim
+  const deckY = (x: number, z: number) => { let h = -Infinity; if (world) for (const d of world.decks.containing(x, z)) h = Math.max(h, d.h); return h; };
+  const lampAt = (x: number, z: number, yaw: number, onBridge = false) => {
+    const dk = onBridge ? deckY(x, z) : -Infinity, y = Math.max(Y(x, z), dk) + .15; pole.add(x, y, z, yaw, 1, 1, 1); head.add(x, y, z, yaw, 1, 1, 1); lamps.push([x, z]);
     lampPos.push(x + Math.sin(yaw) * 1.45, y + 6.8, z + Math.cos(yaw) * 1.45); // oprawa na końcu ramienia
   };
   for (const n of t.n) if (n.k === 'lamp' && inTile(n.x, n.z)) {
-    let best: [number, number] | null = null, bd = 30;
+    let best: [number, number] | null = null, bd = 30, br = false;
     for (const r of t.r) { if (!isVehicleRoad(r.k)) continue; const p = r.p; for (let i = 0; i + 3 < p.length; i += 2) {
       const ax = p[i], az = p[i + 1], dx = p[i + 2] - ax, dz = p[i + 3] - az, L2 = dx * dx + dz * dz || 1, u = Math.max(0, Math.min(1, ((n.x - ax) * dx + (n.z - az) * dz) / L2));
-      const qx = ax + dx * u, qz = az + dz * u, d = Math.hypot(qx - n.x, qz - n.z); if (d < bd) { bd = d; best = [qx, qz]; } } }
-    lampAt(n.x, n.z, best ? Math.atan2(best[0] - n.x, best[1] - n.z) : R() * 6.28);
+      const qx = ax + dx * u, qz = az + dz * u, d = Math.hypot(qx - n.x, qz - n.z); if (d < bd) { bd = d; best = [qx, qz]; br = !!r.br && d < r.w / 2 + 4; } } }
+    lampAt(n.x, n.z, best ? Math.atan2(best[0] - n.x, best[1] - n.z) : R() * 6.28, br);
   }
   for (const r of t.r) {
     if (r.tu || !isVehicleRoad(r.k) || !['primary', 'secondary', 'tertiary', 'residential', 'trunk'].includes(r.k)) continue;
@@ -206,7 +208,7 @@ export function buildProps(t: TileData, world: World | null, ground: ((x: number
       for (; acc < L; acc += 40, side = -side) {
         const x = ax + ux * acc - uz * off * side, z = az + uz * acc + ux * off * side;
         if (!inTile(x, z) || nearPt(lamps, x, z, 22) || nearPt(keep, x, z, 7) || blocked(x, z)) continue;
-        lampAt(x, z, Math.atan2(uz * side, -ux * side)); // ramię nad jezdnię
+        lampAt(x, z, Math.atan2(uz * side, -ux * side), !!r.br); // ramię nad jezdnię
       }
       acc -= L;
     }

@@ -142,6 +142,8 @@ Nabrzeża nadal wyglądają źle i są popsute, a rzeki powodują najwięcej bł
 
 ## 18. Płynność gry (zwłaszcza lot helikopterem na telefonie) (W TOKU – 01.12.2026)
 
+Pomiar na telefonie (01.12.2026, Adreno 830, skala ekranu 3,375, auta 360, piesi 300, gra lokalna): w zwykłym ruchu 88–91 kl./s (klatka 11 ms, procesor 5–7 ms, karta 4–6 ms, minimapa 0,2–0,3 ms). Szarpnięcia (2–8 kl./s przez sekundę) pojawiają się prawie wyłącznie przy doczytywaniu kafli w locie i jeździe: „kafle” 20–120 ms na klatkę, równocześnie skoki czasu karty 230–550 ms (wysyłanie nowych brył). Następny krok: rozłożenie doczytywania kafli na wiele klatek (budowa i wysyłanie brył kawałkami, limit czasu na klatkę, wcześniejsze przygotowanie materiałów).
+
 Zrobione: minimapa z tłem w pamięci podręcznej (przerysowanie tylko po przesunięciu o ćwierć widoku) – czas minimapy na klatkę 3,6 → 0,3 ms w teście; wybór rozdzielczości obrazu w menu (2× / 1,5× / 1×, na telefonie domyślnie 1,5×); minimapę można wyłączyć. Dodatkowo (01.12.2026): witryny sklepów z poziomem szczegółów (dalej niż 45 m bez wnętrza, półek i ekspedienta) – ok. 14% mniej wywołań rysowania na Rynku; ustawienie „Zasięg widoczności” (100/70/50%, na telefonie 70%) – promień kafli i mgła, rysowanie kończy się tuż za mgłą (efekt głównie wysoko w locie).
 
 Dalej: (1) pomiar na telefonie (licznik P, dziennik L); (2) kafle: ok. 21 osobnych elementów na kafel, ok. 300 wywołań przy 12–16 kaflach – uproszczona wersja dalekich kafli (scalone bryły, bez okien fizycznych i rekwizytów); (3) auta i piesi NPC: wiele elementów na postać / auto – scalenie lub instancje.
