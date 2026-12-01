@@ -164,7 +164,10 @@ vehSel.onchange = () => { game.vehicle = +vehSel.value; try { localStorage.setIt
 // telefon (klawisz C, przycisk Telefon)
 const phone: Phone = new Phone(game);
 const phoneBtn = $('phoneBtn');
-phone.onUnread = n => { phoneBtn.innerHTML = 'Telefon' + (n ? `<span class="n">${n}</span>` : ''); };
+// ikona telefonu komórkowego (bez napisu) z licznikiem nieprzeczytanych (punkt 35)
+const PHONE_ICON = '<svg viewBox="0 0 22 30" aria-hidden="true"><rect x="2" y="1" width="18" height="28" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="5" y="5" width="12" height="17" rx="1" fill="currentColor" opacity=".35"/><circle cx="11" cy="25.5" r="1.6" fill="currentColor"/></svg>';
+phone.onUnread = n => { phoneBtn.innerHTML = PHONE_ICON + (n ? `<span class="n">${n}</span>` : ''); };
+phoneBtn.innerHTML = PHONE_ICON;
 phoneBtn.onclick = () => phone.toggle();
 game.action = a => { const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && ($('actBtn') as HTMLElement & { loot?: boolean }).loot && !$('actBtn').hidden) game.session?.sendCommand({ type: 'pickup' }); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
 game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB')); game.input.attachJump($('jumpB'));
@@ -177,7 +180,15 @@ $('carBtn').onclick = () => game.action('modeCar');
 $('heliBtn').onclick = () => game.action('modeHeli');
 $('flyBtn').onclick = () => game.action('modeFly');
 $('camBtn').onclick = () => game.action('camera');
-$('menuBtn').onclick = openMenu;
+// telefon: przycisk menu rozwija panel trybów (Pieszo, Auto, Heli, Lot, Kamera, Prześwietl, Ustawienia); wybór zamyka panel
+const touchUi = document.body.classList.contains('touch');
+if (touchUi) $('menuBtn').textContent = '☰';
+const closeModes = () => document.body.classList.remove('modesOpen');
+$('menuBtn').onclick = () => { if (touchUi) document.body.classList.toggle('modesOpen'); else openMenu(); };
+$('setBtn').onclick = () => { closeModes(); openMenu(); };
+for (const id of ['walkBtn', 'carBtn', 'heliBtn', 'flyBtn', 'camBtn', 'xrayBtn']) $(id).addEventListener('click', closeModes);
+$('phoneBtn').addEventListener('click', closeModes);
+$('c').addEventListener('pointerdown', closeModes); // stuknięcie w obraz gry zamyka panel
 // przycisk czatu usunięty: gracze piszą przez komunikator w telefonie
 $('cityWr').onclick = () => { game.loadCity('wroclaw', null); closeMenu(); };
 $('cityW').onclick = () => { game.loadCity('warszawa', null); closeMenu(); };

@@ -25,14 +25,18 @@
 <div id="joy"><div id="knob"></div></div>
 <div id="ctx"><button id="actBtn" hidden></button><button id="kickBtn" class="warn" hidden>Wyważ</button></div>
 <div class="btns">
-  <button class="on" id="walkBtn" aria-label="Pieszo">Pieszo</button>
-  <button class="ghost" id="carBtn">Auto</button>
-  <button class="ghost" id="heliBtn">Heli</button>
-  <button class="ghost" id="flyBtn" title="Lot deweloperski (4): pierwsza osoba, bez helikoptera; Shift – szybko">Lot</button>
-  <button class="ghost" id="camBtn" aria-label="Zmień kamerę">Kamera</button>
-  <button class="ghost" id="xrayBtn">Prześwietl</button>
-  <button class="ghost" id="phoneBtn">Telefon</button>
-  <button class="ghost" id="menuBtn">Menu</button>
+  <!-- tryby i widok: na komputerze w rzędzie, na telefonie w panelu rozwijanym przyciskiem menu (punkt 35) -->
+  <div id="modes">
+    <button class="on" id="walkBtn" aria-label="Pieszo">Pieszo</button>
+    <button class="ghost" id="carBtn">Auto</button>
+    <button class="ghost" id="heliBtn">Heli</button>
+    <button class="ghost" id="flyBtn" title="Lot deweloperski (4): pierwsza osoba, bez helikoptera; Shift – szybko">Lot</button>
+    <button class="ghost" id="camBtn" aria-label="Zmień kamerę">Kamera</button>
+    <button class="ghost" id="xrayBtn">Prześwietl</button>
+    <button class="ghost" id="setBtn">Ustawienia</button>
+  </div>
+  <button class="ghost" id="phoneBtn" aria-label="Telefon" title="Telefon"></button>
+  <button class="ghost" id="menuBtn" aria-label="Menu">Menu</button>
 </div>
 <div id="heliCtl">
   <button class="ghost" id="upB" aria-label="W górę">▲</button>
