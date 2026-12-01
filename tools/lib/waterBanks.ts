@@ -180,7 +180,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
       const add: typeof t.a = [];
       for (let r = 0; r < N; r++) {
         let run = -1;
-        const flush = (c: number) => { if (run >= 0) { add.push({ id: gid--, k: 'water', o: [x0 + run, z0 + r, x0 + c, z0 + r, x0 + c, z0 + r + 1, x0 + run, z0 + r + 1] }); gaps += c - run; run = -1; } };
+        const flush = (c: number) => { if (run >= 0) { const e = .75; add.push({ id: gid--, k: 'water', o: [x0 + run - e, z0 + r - e, x0 + c + e, z0 + r - e, x0 + c + e, z0 + r + 1 + e, x0 + run - e, z0 + r + 1 + e] }); // zakładka 0,75 m: bez szczelin przy ukośnych brzegach (schodki rastra) gaps += c - run; run = -1; } };
         for (let c = 0; c < N; c++) {
           let gap = false;
           if (!M[r * N + c] && !B[r * N + c]) for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) if (near(c, r, dc, dr) && near(c, r, -dc, -dr)) { gap = true; break; }
