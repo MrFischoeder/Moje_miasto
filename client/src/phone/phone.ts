@@ -197,7 +197,7 @@ export class Phone {
         const b = h('div', 'msg' + (m.me ? ' me' : ''));
         if (m.text) b.append(document.createTextNode(m.text));
         if (m.img) { const im = h('img'); im.src = m.img; im.onclick = () => this.viewPhoto(m.img!, () => this.thread(id)); b.append(im); }
-        if (m.loc) { const l = h('div', 'loc', `📍 ${esc(this.place(m.loc[0], m.loc[1]) || 'Lokalizacja')} – pokaż na mapie`); l.onclick = () => this.mapApp(m.loc); b.append(l); }
+        if (m.loc) { const l = h('div', 'loc', `📍 ${esc(this.place(m.loc[0], m.loc[1]) || 'Lokalizacja')} – pokaż na mapie`); l.onclick = () => this.mapApp(m.loc, false, () => [{ x: m.loc![0], z: m.loc![1], color: '#30d158', label: 'Lokalizacja', kind: 'job' }]); b.append(l); }
         if (m.job?.state === 'offer' && !m.me) {
           const jb = h('div', 'job'), ok = h('button', 'ok', 'Przyjmij'), no = h('button', 'no', 'Odrzuć');
           ok.onclick = () => { this.game.session?.jobAnswer(m.job!.id, 'accept'); m.job = { ...m.job!, state: 'active' }; render(); };
@@ -229,7 +229,7 @@ export class Phone {
       if (this.job?.target) {
         const p = this.myPos(), d = p ? Math.round(Math.hypot(this.job.target[0] - p.x, this.job.target[1] - p.z)) : 0;
         const r = h('div', 'row', `<div class="av" style="background:#ff453a">💼</div><div class="tx"><b>${esc(this.job.npc)}</b><span>Cel: ${esc(this.place(...this.job.target))} · ${d} m</span></div>`);
-        r.onclick = () => this.mapApp(this.job!.target); list.append(r);
+        r.onclick = () => this.mapApp(this.job!.target, false, () => this.job?.target ? [{ x: this.job.target[0], z: this.job.target[1], color: '#ff453a', label: 'Cel zlecenia', kind: 'job' }] : []); list.append(r);
       } else list.append(h('div', 'empty', 'Brak aktywnego zlecenia.<br>Kontakty (Mietek, Pani Halina, Szef, Kurier Expres) piszą z ofertami w Wiadomościach.'));
       page.append(list);
     };
@@ -242,14 +242,14 @@ export class Phone {
       const { page } = this.page('Taxi', () => this.home()), box = h('div', 'list'), s = this.game.session, tx = s?.me.taxi ?? null, cur = s?.me.cur ?? 'zł';
       if (!tx) {
         box.append(h('div', 'empty', '🚕 Wybierz cel na mapie, a taksówka podjedzie po ciebie.<br>Opłata: 8 zł + ok. 3,20 zł za km (pobierana po kursie).'));
-        const b = h('button', 'btn blue', '🗺️ Wybierz cel na mapie'); b.onclick = () => this.mapApp(undefined, true); b.style.margin = '12px auto'; b.style.display = 'block';
+        const b = h('button', 'btn blue', '🗺️ Wybierz cel na mapie'); b.onclick = () => this.mapApp(undefined, true, () => this.taxiMarkers()); b.style.margin = '12px auto'; b.style.display = 'block';
         box.append(b);
       } else {
         const where = esc(this.place(tx.dest[0], tx.dest[1]) || 'wybrany punkt');
         const st = tx.st === 'coming' ? `Taksówka jedzie po ciebie · ok. ${tx.eta} s` : tx.st === 'waiting' ? 'Taksówka czeka obok – podejdź i wsiądź (E / „Wsiądź”)' : `W drodze · na miejscu za ok. ${tx.eta} s`;
         box.append(h('div', 'row', `<div class="av" style="background:#ffcc00;color:#000">🚕</div><div class="tx"><b>${esc(st)}</b><span>Cel: ${where} · ok. ${tx.fare.toFixed(0)} ${esc(cur)}</span></div>`));
         const acts = h('div', 'acts'), map = h('button', 'btn blue', '🗺️ Pokaż na mapie'), cancel = h('button', 'btn no', tx.st === 'riding' ? 'Wysiądź tutaj' : 'Odwołaj');
-        map.onclick = () => { const e = s?.entity(tx.id); this.mapApp(e ? [e.x, e.z] : tx.dest); };
+        map.onclick = () => { const e = s?.entity(tx.id); this.mapApp(e ? [e.x, e.z] : tx.dest, false, () => this.taxiMarkers()); };
         cancel.onclick = () => { s?.sendCommand({ type: 'taxi', cancel: true }); setTimeout(render, 400); };
         acts.append(map, cancel); acts.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:12px'; box.append(acts);
       }
@@ -261,7 +261,7 @@ export class Phone {
         const st = cab.st === 'search' ? 'Czekasz na zlecenie…' : cab.st === 'pickup' ? `Jedź po klienta: ${d} m (zatrzymaj się obok)` : `Wieziesz klienta: do celu ${d} m · ok. ${cab.pay.toFixed(0)} ${esc(cur)}`;
         job.append(h('div', 'empty', esc(st)));
         const acts = h('div', 'acts'), map = h('button', 'btn blue', '🗺️ Cel na mapie'), stop = h('button', 'btn no', 'Zakończ zmianę');
-        map.onclick = () => { if (cab.target) this.mapApp(cab.target); }; stop.onclick = () => { s?.sendCommand({ type: 'cab', on: false }); setTimeout(render, 400); };
+        map.onclick = () => { if (cab.target) this.mapApp(cab.target, false, () => { const c = this.game.session?.me.cab; return c?.target ? [{ x: c.target[0], z: c.target[1], color: '#ffcc00', label: c.st === 'pickup' ? 'Klient' : 'Cel kursu', kind: 'job' }] : []; }); }; stop.onclick = () => { s?.sendCommand({ type: 'cab', on: false }); setTimeout(render, 400); };
         acts.append(map, stop); acts.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:12px'; job.append(acts);
       } else {
         const v = s ? s.entity(s.player()?.vehicle ?? -1) : undefined, legal = !!s?.me.legal, okCar = !!v && v.kind === 'car' && CAB_OK(v.v ?? 0);
@@ -304,7 +304,7 @@ export class Phone {
         box.append(h('div', 'row', `<div class="av" style="background:#ff375f">🚗</div><div class="tx"><b>${esc(item.title)}</b><span>${item.price} ${esc(cur)} · ${esc(item.desc)}</span></div>`));
         box.append(h('div', 'empty', `Sprzedający: <b>${esc(item.seller)}</b>, tel. ${esc(item.phone)}<br>Spotkanie: przystanek <b>${esc(item.place)}</b> · ${d} m stąd<br>Przyjedź na miejsce i podejdź do sprzedającego, żeby kupić auto (z papierami na ciebie).`));
         const acts = h('div', 'acts'), map = h('button', 'btn blue', '🗺️ Pokaż na mapie'), buy = h('button', 'btn ok', sold.has(item.id) ? 'Sprzedane' : `Kup za ${item.price} ${cur}`);
-        map.onclick = () => this.mapApp([item.x, item.z]);
+        map.onclick = () => this.mapApp([item.x, item.z], false, () => [{ x: item.x, z: item.z, color: '#ff375f', label: item.title.replace('Sprzedam ', ''), kind: 'job' }]);
         buy.onclick = () => { if (sold.has(item.id)) return; s?.sendCommand({ type: 'marketBuy', id: item.id }); setTimeout(render, 600); };
         acts.append(map, buy); acts.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:12px'; box.append(acts);
         page.append(box); this.live = true; return;
@@ -339,7 +339,7 @@ export class Phone {
         const v = s ? s.entity(s.player()?.vehicle ?? -1) : undefined, p = this.myPos(), dist = p ? Math.round(Math.hypot(d.x - p.x, d.z - p.z)) : 0;
         const fee = v && v.kind === 'car' ? Math.round(CAR_PRICE[v.v ?? 0] * sc * REREG_SHARE) : 0;
         dz.append(h('div', 'row', `<div class="av" style="background:#8e8e93">🔧</div><div class="tx"><b>Dziupla: ${esc(d.name)}</b><span>Przerejestrowanie kradzionego auta „na lewo” (35% ceny) · ${dist} m stąd</span></div>`));
-        const acts = h('div', 'acts'), map = h('button', 'btn blue', '🗺️ Pokaż na mapie'); map.onclick = () => this.mapApp([d.x, d.z]); acts.append(map);
+        const acts = h('div', 'acts'), map = h('button', 'btn blue', '🗺️ Pokaż na mapie'); map.onclick = () => this.mapApp([d.x, d.z], false, () => [{ x: d.x, z: d.z, color: '#8e8e93', label: 'Dziupla', kind: 'job' }]); acts.append(map);
         if (v && v.kind === 'car' && !s?.me.legal) { const rr = h('button', 'btn ok', `Przerejestruj (${fee} ${cur})`); rr.onclick = () => { s?.sendCommand({ type: 'rereg' }); setTimeout(render, 500); }; acts.append(rr); }
         acts.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:12px'; dz.append(acts);
         if (v && v.kind === 'car') dz.append(h('div', 'empty', s?.me.legal ? 'Auto, którym jedziesz, ma papiery na ciebie.' : 'Auto, którym jedziesz, nie ma papierów (kradzione / bez rejestracji). Podjedź nim do dziupli.'));
@@ -349,8 +349,19 @@ export class Phone {
     this.current = render; render();
   }
 
-  /** Mapa całego miasta; focus: punkt do pokazania; taxi: wybór celu kursu */
-  mapApp(focus?: [number, number], taxi = false): void {
+  /** Znaczniki aplikacji Taxi: zamówiona taksówka i cel kursu. */
+  private taxiMarkers(): Marker[] {
+    const tx = this.game.session?.me.taxi, mk: Marker[] = []; if (!tx) return mk;
+    const e = this.game.session?.entity(tx.id); if (e) mk.push({ x: e.x, z: e.z, color: '#ffcc00', label: 'Taksówka', kind: 'player' });
+    mk.push({ x: tx.dest[0], z: tx.dest[1], color: '#ffcc00', label: 'Cel kursu', kind: 'job' }); return mk;
+  }
+
+  /**
+   * Mapa całego miasta; focus: punkt do pokazania; taxi: wybór celu kursu.
+   * extra: znaczniki tylko tej aplikacji, z której mapę otwarto (giełda: jedno wybrane auto, taksówka, zlecenie).
+   * Sama aplikacja „Mapa” pokazuje tylko gracza, innych graczy i własne pinezki – bez znaczników innych aplikacji.
+   */
+  mapApp(focus?: [number, number], taxi = false, extra?: () => Marker[]): void {
     const w = this.game.world; if (!w) return;
     if (!this.map || (this.map as unknown as { world: unknown }).world !== w) this.map = new PhoneMap(w);
     const m = this.map, { page } = this.page(taxi ? 'Taxi: wybierz cel' : 'Mapa', () => taxi ? this.taxiApp() : this.home());
@@ -369,12 +380,8 @@ export class Phone {
       const p = this.myPos(), s = this.game.session, mk: Marker[] = [];
       if (s) for (const pl of s.players.values()) if (pl.id !== s.playerId) { const e = s.entity(pl.vehicle ?? pl.walker); if (e) mk.push({ x: e.x, z: e.z, color: pl.color, label: pl.name, kind: 'player' }); }
       mk.push(...this.pins);
-      if (this.job?.target) mk.push({ x: this.job.target[0], z: this.job.target[1], color: '#ff453a', label: 'Cel zlecenia', kind: 'job' });
+      if (extra) mk.push(...extra());
       if (sel) mk.push({ x: sel[0], z: sel[1], color: '#0a84ff', kind: 'sel' });
-      const cab = this.game.session?.me.cab; if (cab?.target) mk.push({ x: cab.target[0], z: cab.target[1], color: '#ffcc00', label: cab.st === 'pickup' ? 'Klient' : 'Cel kursu', kind: 'job' });
-      for (const q of this.game.marketListings()) if (!(this.game.session?.me.sold ?? []).includes(q.id)) mk.push({ x: q.x, z: q.z, color: '#ff375f', label: q.title.replace('Sprzedam ', ''), kind: 'job' });
-      const dzp = DZIUPLA[this.game.world?.key ?? '']; if (dzp) mk.push({ x: dzp.x, z: dzp.z, color: '#8e8e93', label: 'Dziupla', kind: 'job' });
-      const tx = this.game.session?.me.taxi; if (tx) { const e = this.game.session?.entity(tx.id); if (e) mk.push({ x: e.x, z: e.z, color: '#ffcc00', label: 'Taksówka', kind: 'player' }); mk.push({ x: tx.dest[0], z: tx.dest[1], color: '#ffcc00', label: 'Cel kursu', kind: 'job' }); }
       if (p) mk.push({ x: p.x, z: p.z, color: '#0a84ff', kind: 'me', yaw: p.yaw });
       m.markers = mk; m.draw();
     };
@@ -391,7 +398,7 @@ export class Phone {
       cp.onclick = () => { navigator.clipboard?.writeText(`${fmtLatLon(ll)} (${cellName(m.grid, x, z)})`).catch(() => {}); cp.textContent = '✓ Skopiowano'; };
       tp.onclick = () => { this.game.session?.sendCommand({ type: 'teleport', x, z }); pop.classList.remove('show'); sel = null; setTimeout(() => { const p = this.myPos(); if (p) m.center(p.x, p.z); refresh(); }, 600); };
       close.onclick = () => { pop.classList.remove('show'); sel = null; refresh(); };
-      if (taxi) acts.append(cab, close); else acts.append(cab, tp, cp, close); pop.append(acts); pop.classList.add('show');
+      if (taxi) acts.append(cab, close); else acts.append(tp, cp, close); pop.append(acts); pop.classList.add('show');
     };
     const p = this.myPos();
     if (focus) m.center(focus[0], focus[1], Math.max(m.s, .5)); else if (p) m.center(p.x, p.z);
