@@ -59,7 +59,7 @@ W gęstej zabudowie, zwłaszcza w Rynku:
 - wejście do klubu lub baru wygląda jak zwykłe wejście do budynku, ale z dużym neonem (szyldem świetlnym);
 - sam klub jest w podziemiu (piwnicy budynku), żeby nie kolidował ze schodami klatki.
 
-## 5. Sklep na parterze, mieszkania od 1. piętra
+## 5. Sklep na parterze, mieszkania od 1. piętra (ZROBIONE – 01.12.2026: `makePlan` w `shared/src/interiors/plan.ts` – budynek mieszkalny (kamienica, blok, budynek korytarzowy) z witryną sklepu/lokalu z OSM albo ze sklepem z planu nie ma mieszkań na parterze, numeracja lokali od 1. piętra; klatka schodowa nadal od ulicy; w centrum Wrocławia dotyczy 234 z 514 budynków. Przy okazji: za witryną nie nakłada się już mieszkanie na wnętrze sklepu)
 
 Jeśli na parterze kamienicy jest sklep, a wejście do klatki jest obok lub z drugiej strony budynku:
 

@@ -3,7 +3,8 @@
 // buildLevel() składa jedno piętro: pomieszczenia ze ścianami i otworami (drzwi, okna z fasady), biegi schodów,
 // meble i pojemniki, regiony chodzenia. Wszystko z ziarna (id budynku + piętro + nr lokalu): identyczne u wszystkich.
 import { rng, type Rng } from '../util/rng';
-import type { TileBuilding, TileData, TilePoi } from '../tiles/types';
+import { tileKey, type TileBuilding, type TileData, type TilePoi } from '../tiles/types';
+import type { Front } from '../game/shopfronts';
 import { pip, type XZ } from '../world/collision';
 import { signText } from '../config/branding';
 import { classify, windowSlots, type BuildingClass, type Typology } from './facade';
@@ -62,7 +63,7 @@ export function clubPick(b: TileBuilding, t: TileData): boolean {
   return classify(b, t.city).typ === 'kamienica';
 }
 
-export interface PlanWorld { ground(x: number, z: number): number; baseOf(pts: XZ[]): number; blocked(x: number, z: number): boolean; inBuilding?(x: number, z: number): boolean }
+export interface PlanWorld { ground(x: number, z: number): number; baseOf(pts: XZ[]): number; blocked(x: number, z: number): boolean; inBuilding?(x: number, z: number): boolean; readonly fronts?: Map<string, Front[]> }
 
 const now = (): number => (globalThis as unknown as { performance?: { now(): number } }).performance?.now() ?? Date.now();
 const SHOP_T = ['convenience', 'supermarket', 'discount'];
@@ -280,6 +281,11 @@ export function makePlan(b: TileBuilding, t: TileData, w: PlanWorld): Plan | nul
       p.club = { ...club, name: CLUB_NAMES[hk % CLUB_NAMES.length], accent: CLUB_COLORS[(hk >>> 8) % CLUB_COLORS.length], ext: p.ext.length - 1 };
       break;
     }
+  }
+  // sklep na parterze (witryna z OSM albo sklep z planu): parter bez mieszkań, mieszkania od 1. piętra (docs/ZADANIA.md, punkt 5)
+  if (typ !== 'sklep' && typ !== 'szereg' && (shops.length || (w.fronts?.get(tileKey(t.x, t.y)) ?? []).some(q => q.p.b === b.id))) {
+    const n0 = p.units.length; p.units = p.units.filter(u => u.ext || u.floor0 > 0);
+    if (p.units.length !== n0) { let i = 0; for (const u of p.units) if (!u.ext) u.name = `${u.tpl.name} · lokal ${++i}`; }
   }
   for (const u of p.units) if (u.ext && u.floor0 === 0) {
     const lay = unitLayout(p, u); if (!lay.entry) continue;

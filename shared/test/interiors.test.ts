@@ -366,3 +366,20 @@ describe('kluby w piwnicach', () => {
     expect(w.regions.get(wk.reg)?.info.nm).toContain(c.name);
   });
 });
+
+describe('sklep na parterze', () => {
+  it('kamienica z witryną albo sklepem: parter bez mieszkań, mieszkania od 1. piętra; bez sklepu mieszkania na parterze zostają', () => {
+    const w = worldAround('wroclaw', 0, 0); let withShop = 0, without = 0;
+    for (const t of w.tiles.values()) {
+      const fr = new Set((w.fronts.get(`${t.x}_${t.y}`) ?? []).map(f => f.p.b));
+      for (const b of t.b) {
+        if (b.part || classify(b, t.city).typ !== 'kamienica') continue;
+        const p = makePlan(b, t, w); if (!p || p.club) continue;
+        const flats = p.units.filter(u => !u.ext), shop = fr.has(b.id) || t.poi.some(q => q.b === b.id && q.c === 'shop' && ['convenience', 'supermarket', 'discount'].includes(q.t));
+        if (shop) { withShop++; expect(flats.some(u => u.floor0 === 0), `${b.id}: mieszkanie na parterze`).toBe(false); if (p.levels > 1 && p.cores.some(c => !c.sealed)) expect(flats.some(u => u.floor0 === 1)).toBe(true); }
+        else if (flats.some(u => u.floor0 === 0)) without++;
+      }
+    }
+    expect(withShop).toBeGreaterThan(20); expect(without).toBeGreaterThan(10);
+  });
+});
