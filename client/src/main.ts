@@ -259,6 +259,15 @@ $('newWr').onclick = () => create('wroclaw'); $('newW').onclick = () => create('
 const intChk = $<HTMLInputElement>('intChk');
 // przyciski na górze menu (test wydajności): stan widoczny na przycisku, zsynchronizowany z polami w sekcji Wydajność
 $('ver').textContent = __VERSION__;
+// instalacja ze strony (aplikacja na ekranie głównym, pełny ekran): service worker tylko na https / localhost
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+{
+  let prompt: (Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }) | null = null;
+  const btn = $('installBtn') as HTMLButtonElement;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e as typeof prompt; btn.hidden = false; });
+  addEventListener('appinstalled', () => { btn.hidden = true; prompt = null; logEvent('aplikacja zainstalowana'); });
+  btn.onclick = async () => { if (!prompt) return; await prompt.prompt(); const r = await prompt.userChoice; logEvent('instalacja aplikacji: ' + r.outcome); prompt = null; btn.hidden = true; };
+}
 const intBtn = $<HTMLButtonElement>('intBtn'), perfBtn = $<HTMLButtonElement>('perfBtn');
 const showTestBtns = () => {
   intBtn.textContent = `Wnętrza budynków: ${intChk.checked ? 'WŁĄCZONE' : 'WYŁĄCZONE'}`; intBtn.className = intChk.checked ? '' : 'ghost';

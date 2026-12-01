@@ -12,7 +12,7 @@ import { loadTerrain, loadTransit, ROOT, tileLoader } from './files';
 export interface ServerOptions { port: number; maxPlayers: number; maxSessions: number; dataFile: string | null; staticDir: string | null; log: (s: string) => void }
 interface Session { room: Room; city: CityKey; created: number }
 
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.gz': 'application/gzip', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.gz': 'application/gzip', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
 export class GameServer {
   readonly sessions = new Map<string, Session>();
