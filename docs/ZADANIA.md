@@ -82,7 +82,7 @@ Przejścia dla pieszych często generują się wzdłuż drogi zamiast w poprzek,
 - samochody zderzają się ze sobą;
 - kierowcy NPC jeżdżą przez to ostrożniej.
 
-## 9. Płynna jazda samochodów w pobliżu gracza
+## 9. Płynna jazda samochodów w pobliżu gracza (ZROBIONE – 01.12.2026: `shared/src/traffic/traffic.ts` – auta NPC w promieniu ok. 260 m od gracza: położenie jako średnia punktów trasy w oknie ±6 m (poprzednie dwa i następne dwa odcinki, zawracanie wybierane z wyprzedzeniem), więc zakręty, skrzyżowania i zawracanie to łuki; kierunek ze stycznej z ograniczeniem zwrotności (łuk ok. 3,5 m). Dalej – dawny prosty model. Pomiar przy Rynku: największa zmiana kierunku w jednym kroku 2,96 → 0,08 rad, skok położenia 2,3 → 0,6 m)
 
 - samochody blisko gracza (w zasięgu wzroku) skręcają płynnie po łuku, bez nagłego obrotu o 90°;
 - auta daleko (kilkaset metrów, poza zasięgiem wzroku) mogą zachowywać się w uproszczony sposób.

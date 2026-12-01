@@ -36,6 +36,10 @@ export const carShare = (A: number) => Math.min(1, .2 + .8 * Math.pow(Math.max(0
 
 interface Car {
   e: Entity; edge: Edge; lane: number; s: number; v: number; v0: number; next: Edge | null;
+  /** poprzednia krawędź i pas (płynny łuk na skrzyżowaniu, punkt 9) */
+  prev?: Edge | null; prevLane?: number; prev2?: Edge | null; prevLane2?: number;
+  /** krawędź po następnej (wybrana z wyprzedzeniem: okno wygładzania na krótkich odcinkach skrzyżowań) */
+  next2?: Edge | null;
   /** czas reakcji kierowcy [s]; przeszkody na drodze: id -> od kiedy widoczna [s]; postój po stłuczce [s];
    *  czekanie na auto z boku [s] i czas, przez który kierowca rusza mimo niego (wyjście z wzajemnego czekania) */
   react: number; seen: Map<number, number>; stall: number; wait: number; go: number;
@@ -86,7 +90,10 @@ export class Traffic {
       this.tileCount = W.tiles.size;
       const ch = this.graph.sync(W);
       if (ch.removed.length) { for (const k of ch.removed) this.lots.delete(k); for (const p of [...this.parked.values()]) if (p.edge && !this.graph.has(p.edge)) this.removeParked(p); }
-      if (ch.removed.length) for (const c of [...this.cars.values()]) if (!this.graph.has(c.edge) || (c.next && !this.graph.has(c.next))) { if (this.graph.has(c.edge)) c.next = null; else this.remove(c); }
+      if (ch.removed.length) for (const c of [...this.cars.values()]) {
+        if (c.prev && !this.graph.has(c.prev)) c.prev = null; if (c.prev2 && !this.graph.has(c.prev2)) c.prev2 = null;
+        if (!this.graph.has(c.edge) || (c.next && !this.graph.has(c.next)) || (c.next2 && !this.graph.has(c.next2))) { if (this.graph.has(c.edge)) c.next = c.next2 = null; else this.remove(c); }
+      }
     }
     if (!this.graph.edges.length) return;
     // znikanie daleko od graczy
@@ -191,12 +198,16 @@ export class Traffic {
           if (!players.some(p => Math.hypot(p.x - c.e.x, p.z - c.e.z) < HIDE_R)) this.remove(c);
           break;
         }
-        c.s -= c.edge.len; c.edge = nx; c.lane = Math.min(c.lane, nx.lanes - 1); c.next = null; c.v0 = Math.min(vspec(c.e).max, nx.speed * (0.9 + (c.e.id % 7) * .03));
+        c.prev2 = c.prev; c.prevLane2 = c.prevLane; c.prev = c.edge; c.prevLane = c.lane;
+        c.s -= c.edge.len; c.edge = nx; c.lane = Math.min(c.lane, nx.lanes - 1); c.next = c.next === nx ? (c.next2 ?? null) : null; c.next2 = null; c.v0 = Math.min(vspec(c.e).max, nx.speed * (0.9 + (c.e.id % 7) * .03));
       }
       if (!this.cars.has(c.e.id)) continue;
-      if (!c.next && c.edge.len - c.s < 60) c.next = this.pickNext(c.edge);
-      this.graph.pose(c.edge, c.s, this.side * (c.lane + .5) * LANE_W, q);
-      const e = c.e; e.x = q.x; e.z = q.z; e.yaw = q.yaw; e.y = W.surfaceAt(q.x, q.z, e.y + 1); e.speed = c.v;
+      if (!c.next && c.edge.len - c.s < 60) c.next = this.pickNext(c.edge) ?? this.uTurn(c.edge); // ślepy koniec: zawracanie znane wcześniej (łuk)
+      if (c.next && !c.next2 && c.edge.len - c.s + c.next.len < 60) c.next2 = this.pickNext(c.next) ?? this.uTurn(c.next);
+      const e = c.e;
+      if (players.some(p => Math.abs(p.x - e.x) < SMOOTH_R && Math.abs(p.z - e.z) < SMOOTH_R)) this.smoothPose(c, q); // w zasięgu wzroku: łuki
+      else this.graph.pose(c.edge, c.s, this.side * (c.lane + .5) * LANE_W, q); // daleko: po łamanej
+      e.x = q.x; e.z = q.z; e.yaw = q.yaw; e.y = W.surfaceAt(q.x, q.z, e.y + 1); e.speed = c.v;
     }
     this.collide(players);
   }
@@ -275,6 +286,29 @@ export class Traffic {
       const near = players.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 60);
       if (w.t > (near ? 120 : 40) || !players.some(p => Math.hypot(p.x - e.x, p.z - e.z) < DESPAWN_R)) { this.wrecks.delete(id); this.host.despawn(id); }
     }
+  }
+
+  /** Punkt trasy auta w odległości s od początku bieżącej krawędzi (ujemne: poprzednia, ponad długość: następna). */
+  private routePose(c: Car, s: number, q: { x: number; z: number; yaw: number }): void {
+    // poza znaną trasą (krótkie odcinki): przedłużenie prosto w kierunku końca / początku znanej części
+    const ext = (e: Edge, ss: number, lane: number) => { const L = e.len; this.graph.pose(e, Math.max(0, Math.min(L, ss)), this.side * (lane + .5) * LANE_W, q); const o = ss < 0 ? ss : ss > L ? ss - L : 0; if (o) { q.x += -Math.sin(q.yaw) * o; q.z += -Math.cos(q.yaw) * o; } };
+    if (s < 0 && c.prev) { if (s < -c.prev.len && c.prev2) ext(c.prev2, c.prev2.len + s + c.prev.len, c.prevLane2 ?? c.lane); else ext(c.prev, c.prev.len + s, c.prevLane ?? c.lane); }
+    else if (s > c.edge.len && c.next) { const s2 = s - c.edge.len; if (s2 > c.next.len && c.next2) ext(c.next2, s2 - c.next.len, Math.min(c.lane, c.next.lanes - 1, c.next2.lanes - 1)); else ext(c.next, s2, Math.min(c.lane, c.next.lanes - 1)); }
+    else ext(c.edge, s, c.lane);
+  }
+  /** Płynna jazda (punkt 9): położenie = średnia punktów trasy w oknie ±SMOOTH_D (zakręty i skrzyżowania jako łuki ścinające róg),
+   *  kierunek = styczna (cięciwa okna). Na prostej to dokładnie punkt na pasie. */
+  private smoothPose(c: Car, q: { x: number; z: number; yaw: number }): void {
+    const t = { x: 0, z: 0, yaw: 0 }, n = 6; let x = 0, z = 0;
+    for (let i = 0; i <= n; i++) { this.routePose(c, c.s - SMOOTH_D + 2 * SMOOTH_D * i / n, t); x += t.x; z += t.z; }
+    this.routePose(c, c.s + SMOOTH_D, t); const ax = t.x, az = t.z; this.routePose(c, c.s - SMOOTH_D, t);
+    const dx = ax - t.x, dz = az - t.z;
+    q.x = x / (n + 1); q.z = z / (n + 1);
+    let yaw = c.e.yaw;
+    if (Math.hypot(dx, dz) > .5) yaw = Math.atan2(-dx, -dz);
+    // zwrotność: obrót najwyżej jak na łuku o promieniu ok. 3,5 m przy tej prędkości (bez skoków kierunku)
+    let d = yaw - c.e.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    const lim = Math.max(.06, c.v / 30 / 3.5); q.yaw = c.e.yaw + Math.max(-lim, Math.min(lim, d));
   }
 
   private index(): void {
@@ -418,6 +452,8 @@ export class Traffic {
   }
 }
 
+/** Płynna jazda: promień wokół graczy [m] i połowa okna wygładzania trasy [m]. */
+const SMOOTH_R = 260, SMOOTH_D = 6;
 /** Przeszkoda w siatce: id, położenie, pieszy, połowa długości, kierunek, prędkość, komunikacja miejska. */
 interface Obs { id: number; x: number; z: number; y: number; ped: boolean; half: number; yaw: number; v: number; tr: boolean }
 /** Różnica kątów w (-π, π]. */

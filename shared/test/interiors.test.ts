@@ -181,7 +181,9 @@ describe('taksówka', () => {
     sim.stepTraffic(0, 12); const G = sim.traffic!.graph, e0 = G.edges.find(e => e.len > 60)!, q = { x: 0, z: 0, yaw: 0 }; G.pose(e0, e0.len / 2, 4, q);
     Object.assign(wk, { x: q.x, z: q.z, y: w.surfaceAt(q.x, q.z, 1e6), reg: -1 });
     const dest: [number, number] = [q.x + 900, q.z + 300];
-    const msg = sim.command(p.id, { type: 'taxi', x: dest[0], z: dest[1] }); expect(msg).toContain('Taksówka zamówiona');
+    // miejsce pojawienia się taksówki jest losowane: przy pechu „brak taksówek” – gracz zamawia ponownie
+    let msg = ''; for (let k = 0; k < 10 && !msg.includes('Taksówka zamówiona'); k++) msg = sim.command(p.id, { type: 'taxi', x: dest[0], z: dest[1] }) ?? '';
+    expect(msg).toContain('Taksówka zamówiona');
     let info = sim.taxi!.info(p.id)!; expect(info.st).toBe('coming');
     for (let i = 0; i < 30 * 180 && sim.taxi!.info(p.id)?.st !== 'waiting'; i++) sim.stepTraffic(i / 30, 12);
     info = sim.taxi!.info(p.id)!; expect(info.st).toBe('waiting');

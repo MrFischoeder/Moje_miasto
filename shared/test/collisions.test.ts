@@ -96,6 +96,22 @@ describe('kolizje w ruchu', () => {
     expect(sim.rules!.events.some(e => e.text.startsWith('Potrącenie przez tramwaj'))).toBe(true);
   });
 
+  it('płynna jazda (punkt 9): auta w pobliżu gracza skręcają po łuku – bez skoków kierunku i położenia', () => {
+    const { tr, tick } = setup(); const last = new Map<number, { yaw: number; x: number; z: number }>(); let maxD = 0, maxJ = 0, n = 0;
+    for (let i = 0; i < 30 * 60; i++) {
+      tick();
+      for (const c of tr.cars.values()) {
+        const e = c.e; if (Math.hypot(e.x, e.z) > 200) { last.delete(e.id); continue; }
+        const l = last.get(e.id);
+        if (l && i > 150) { let d = Math.abs(e.yaw - l.yaw) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; maxD = Math.max(maxD, d); maxJ = Math.max(maxJ, Math.hypot(e.x - l.x, e.z - l.z) - c.v / 30); n++; }
+        last.set(e.id, { yaw: e.yaw, x: e.x, z: e.z });
+      }
+    }
+    expect(n).toBeGreaterThan(1000);
+    expect(maxD).toBeLessThan(.15); // wcześniej do 3 rad w jednym kroku (obrót o 90° i zawracanie skokiem)
+    expect(maxJ).toBeLessThan(1);
+  });
+
   it('ruch przy Rynku przez 2 minuty: auta jadą (bez zakleszczeń), zderzenia rzadkie', () => {
     const { tr, tick } = setup(); const stop = new Map<number, number>(); let worst = 0, sum = 0, n = 0;
     for (let i = 0; i < 30 * 120; i++) {
