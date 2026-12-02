@@ -348,13 +348,21 @@ Ocena (02.12.2026): łatwe – głównie interfejs, logika jest w `sim.board` / 
 
 Zostaje: przeskakiwanie innych niskich przeszkód (barierki, murki bez danych o płocie).
 
-## 39. Korki na ulicach – auta NPC blokują się (do zrobienia – zgłoszone 02.12.2026)
+## 39. Korki na ulicach – auta NPC blokują się (ZROBIONE – 02.12.2026: shared/src/traffic/traffic.ts – omijanie przeszkód, stłuczki, `JAM`; shared/src/traffic/graph.ts – naprawa ślepych końców; pomiar tools/traffic-jams.ts; test shared/test/trafficJam.test.ts)
 
-Korki tworzą się bardzo łatwo: jedno auto ustawione w poprzek ulicy blokuje cały ruch i powstaje wielki korek, przez który nikt nie przejedzie. Do zbadania i rozwiązania:
+Przyczyny korków znalezione pomiarem (10 min ruchu, auta stojące ponad 45 s, czyli dłużej niż czerwone światło):
 
-- zmiana algorytmu kierowania autami NPC (shared/src/traffic/traffic.ts): wykrywanie zablokowania, cofanie i wyprostowanie auta stojącego w poprzek, omijanie przeszkody sąsiednim pasem, a w ostateczności usunięcie zablokowanego auta poza wzrokiem gracza;
-- ewentualnie odrobinę szersze jezdnie (potok kafli), jeśli okażą się za wąskie dla dwóch aut obok siebie;
-- pomiar przed i po: ile aut stoi dłużej niż np. 30 s w okolicy Rynku.
+1. Ślepe końce w grafie dróg – główna przyczyna. 31 z 6925 odcinków w centrum kończyło się bez wyjazdu (rozjechane węzły – dalsza jezdnia metr obok – albo koniec jednokierunkowej, np. Rzeźnicza). Auta stawały tam na zawsze, a za nimi rosła kolejka. Teraz łącznik do najbliższego węzła z wyjazdem w podobnym kierunku (do 25 m); odcinki prowadzące tylko w ślepy koniec są oznaczone jako pułapki – auta w nie nie skręcają i się na nich nie pojawiają.
+2. Przeszkoda w poprzek pasa (rozbite auto, auto gracza): kolejka stała, aż przeszkoda zniknęła (do 2 min). Teraz po 2,5 s kierowca omija ją bokiem – sąsiednim pasem albo pasem przeciwnym, gdy z naprzeciwka nic nie jedzie (auta z naprzeciwka ustępują), i wraca na swój pas. W ostateczności wrak blokujący ruch ponad 30 s jest odholowany, a auto stojące w zatorze ponad 60 s znika – oba tylko wtedy, gdy gracz jest dalej niż 45 m.
+3. Stłuczki: zderzenie dwóch aut NPC poniżej ok. 22 km/h nie robi już wraku – auta stają na chwilę i się rozjeżdżają (wcześniej wrak od ok. 11 km/h i wzajemne blokowanie po stłuczce).
+
+Pomiar przed → po (auta stojące ponad 45 s / najdłuższy postój):
+
+- ul. Kazimierza Wielkiego (x -358, z 13), 8:00: 19 aut, średnio 8 w zatorze, 487 s → 1 auto, 49 s; z wrakiem co minutę: 23 auta, 486 s → 0, 38 s;
+- ul. Kazimierza Wielkiego (x 150, z 282), 17:00, z wrakiem co minutę: 10 aut, 154 s → 0, 33 s;
+- ul. św. Mikołaja (x -334, z -147), 13:00, z wrakiem: 4 auta, 393 s → 0, 31 s.
+
+Usuwanie aut i holowanie w tych pomiarach nie było potrzebne ani razu. Szerokości jezdni nie zmieniałem – nie były przyczyną. Zostaje: sprawdzenie w grze na żywo (auto gracza w poprzek ulicy), zderzenia aut NPC na skrzyżowaniach z drogami dojazdowymi (kilka na 10 min w godzinach szczytu, bez korków).
 
 ## 40. Narkotyki: produkcja, przemyt i handel (do zrobienia – zgłoszone 02.12.2026, rozwinięcie punktu 27)
 

@@ -43,6 +43,13 @@ interface Car {
   /** czas reakcji kierowcy [s]; przeszkody na drodze: id -> od kiedy widoczna [s]; postój po stłuczce [s];
    *  czekanie na auto z boku [s] i czas, przez który kierowca rusza mimo niego (wyjście z wzajemnego czekania) */
   react: number; seen: Map<number, number>; stall: number; wait: number; go: number;
+  /** co ostatnio ograniczało auto (pomiar korków, tools/traffic-jams.ts) */
+  why?: string;
+  /** omijanie przeszkody (punkt 39): boczne przesunięcie względem pasa [m] (jak `off` w RoadGraph.pose), cel, przeszkoda,
+   *  czas stania przed przeszkodą [s], czas omijania [s] */
+  dodge: number; dodgeTo: number; dodgeAt: [number, number] | null; blockT: number; blockBy: number; dodgeT: number;
+  /** jak długo auto stoi [s]; po stłuczce: czas na rozjechanie się (bez ponownego zderzenia i czekania na siebie) [s] */
+  stillT: number; nohit: number;
 }
 
 /** Natężenie ruchu wg godziny (0..1): szczyty 7–9 i 15–18, noc ~10%. */
@@ -67,6 +74,8 @@ export class Traffic {
   readonly wrecks = new Map<number, Wreck>();
   /** liczba zderzeń aut NPC (pomiar, testy) */
   crashes = 0;
+  /** punkt 39: ominięte przeszkody, odholowane wraki, auta usunięte z zatoru */
+  jamStats = { dodges: 0, towed: 0, gaveUp: 0 };
   private time = 0;
   private R = rng('ruch');
   private side: number;
@@ -134,13 +143,13 @@ export class Traffic {
     for (const c of this.cars.values()) { const k = Math.floor(c.e.x / G) + ',' + Math.floor(c.e.z / G); let l = cg.get(k); if (!l) cg.set(k, l = []); l.push(c); }
     for (const c of this.cars.values()) {
       let gap = Infinity, vl = c.v, v0 = c.v0;
-      c.stall = Math.max(0, c.stall - dt); c.go = Math.max(0, c.go - dt);
-      const ahead = this.leader(c); if (ahead) { gap = ahead.gap; vl = ahead.v; }
+      c.stall = Math.max(0, c.stall - dt); c.go = Math.max(0, c.go - dt); c.nohit = Math.max(0, c.nohit - dt);
+      let why = ''; const ahead = this.leader(c); if (ahead) { gap = ahead.gap; vl = ahead.v; why = 'auto przed'; }
       // czerwone / żółte: linia zatrzymania na końcu krawędzi
       if (c.edge.sig) {
         const L = this.light(c.edge.to, c.edge.endHeading, t), dStop = c.edge.len - 3 - c.s;
         const canStop = dStop > c.v * c.v / (2 * 4); // zdąży zahamować
-        if ((L === 2 || (L === 1 && canStop)) && dStop > -1 && dStop < gap) { gap = Math.max(.1, dStop); vl = 0; }
+        if ((L === 2 || (L === 1 && canStop)) && dStop > -1 && dStop < gap) { gap = Math.max(.1, dStop); vl = 0; why = 'światła'; }
       }
       // ostrożność przed skrzyżowaniem: wolniej przed skrętem i na skrzyżowaniu bez świateł
       const toEnd = c.edge.len - c.s;
@@ -152,7 +161,7 @@ export class Traffic {
       }
       // przeszkody przed autem: piesi i pojazdy graczy (z czasem reakcji kierowcy), komunikacja miejska, auta rozbite
       const fx = -Math.sin(c.e.yaw), fz = -Math.cos(c.e.yaw), look = Math.max(25, c.v * 3.2);
-      const now = this.time; let pedNear = false;
+      const now = this.time; let pedNear = false, blocker: Obs | null = null;
       if (grid.size) for (const d of [0, 20, 40]) {
         if (d > look + 20) break;
         const cx = Math.floor((c.e.x + fx * d) / G), cz = Math.floor((c.e.z + fz * d) / G);
@@ -168,7 +177,7 @@ export class Traffic {
           let first = c.seen.get(o.id); if (first == null) { first = now; c.seen.set(o.id, now); }
           if (now - first < c.react && along < Math.max(8, c.v * c.v / 12)) continue;
           const g = along - (o.ped ? 2.5 : o.half + vspec(c.e).len / 2 + .5), ov = same ? Math.max(0, o.v) : 0;
-          if (g < gap) { gap = Math.max(.1, g); vl = ov; }
+          if (g < gap) { gap = Math.max(.1, g); vl = ov; why = o.ped ? 'pieszy' : o.tr ? 'komunikacja' : 'przeszkoda'; blocker = o.ped || o.tr || Math.abs(o.v) > .5 ? null : o; }
         }
       }
       if (c.seen.size > 12 || this.tick % 15 === 0) for (const [id, t0] of c.seen) if (now - t0 > 6) c.seen.delete(id);
@@ -180,16 +189,22 @@ export class Traffic {
         for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const o of cg.get(i + ',' + j) || []) {
           if (o === c || Math.abs(o.e.y - c.e.y) > 3) continue;
           const dh = Math.abs(angDiff(o.e.yaw, c.e.yaw)); if (dh < .45) continue; // ta sama strona: leader()
+          if (c.dodgeTo && dh > 2.4) continue; // omijający ma pierwszeństwo – auta z naprzeciwka czekają
           const dx = o.e.x - c.e.x, dz = o.e.z - c.e.z, along = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
           if (along <= 0 || along > Math.min(30, 6 + c.v * 2.2) || lat > 2.4) continue;
-          const g = along - (vspec(o.e).len + vspec(c.e).len) / 2 - .8; if (g < gap) { gap = Math.max(.1, g); vl = Math.max(0, o.v * Math.cos(dh)); crossBlock = true; }
+          const g = along - (vspec(o.e).len + vspec(c.e).len) / 2 - .8; if (g < gap) { gap = Math.max(.1, g); vl = Math.max(0, o.v * Math.cos(dh)); crossBlock = true; why = 'auto z boku'; }
         }
       }
       if (crossBlock && c.v < .3) { c.wait += dt; if (c.wait > 4 + (c.e.id % 5)) { c.wait = 0; c.go = 3; } } else c.wait = 0;
-      if (c.stall > 0) { gap = .1; vl = 0; }
+      if (c.stall > 0) { gap = .1; vl = 0; why = 'stłuczka'; }
+      c.why = why;
+      this.stepDodge(c, blocker, gap, cg, G, dt);
       const s0 = 2.5, T = 1.5, a = 1.6, b = 2.8, dv = c.v - vl, sStar = s0 + Math.max(0, c.v * T + c.v * dv / (2 * Math.sqrt(a * b)));
       const acc = a * (1 - (c.v / Math.max(.5, v0)) ** 4 - (gap === Infinity ? 0 : (sStar / Math.max(gap, .1)) ** 2));
       c.v = Math.max(0, c.v + Math.max(-9, acc) * dt);
+      // zator bez wyjścia: auto stojące bardzo długo (nie na światłach) znika, gdy gracz nie patrzy z bliska
+      c.stillT = c.v < .3 && why !== 'światła' ? c.stillT + dt : 0;
+      if (c.stillT > JAM.giveUp && !players.some(p => Math.hypot(p.x - c.e.x, p.z - c.e.z) < JAM.towNear)) { this.remove(c); this.jamStats.gaveUp++; continue; }
       c.s += c.v * dt;
       while (c.s > c.edge.len) {
         const nx = c.next ?? this.pickNext(c.edge) ?? this.uTurn(c.edge);
@@ -206,10 +221,51 @@ export class Traffic {
       if (c.next && !c.next2 && c.edge.len - c.s + c.next.len < 60) c.next2 = this.pickNext(c.next) ?? this.uTurn(c.next);
       const e = c.e;
       if (players.some(p => Math.abs(p.x - e.x) < SMOOTH_R && Math.abs(p.z - e.z) < SMOOTH_R)) this.smoothPose(c, q); // w zasięgu wzroku: łuki
-      else this.graph.pose(c.edge, c.s, this.side * (c.lane + .5) * LANE_W, q); // daleko: po łamanej
+      else this.graph.pose(c.edge, c.s, this.side * (c.lane + .5) * LANE_W + c.dodge, q); // daleko: po łamanej
       e.x = q.x; e.z = q.z; e.yaw = q.yaw; e.y = W.surfaceAt(q.x, q.z, e.y + 1); e.speed = c.v;
     }
     this.collide(players);
+  }
+
+  /** Omijanie (punkt 39): auto stoi przed nieruchomą przeszkodą (wrak, auto gracza w poprzek) – po JAM.dodgeAfter s zjeżdża
+   *  bokiem o tyle, by minąć przeszkodę z zapasem (najpierw w stronę osi jezdni: sąsiedni pas, w razie potrzeby pas przeciwny,
+   *  gdy z naprzeciwka nic nie jedzie), po minięciu wraca na swój pas. Auta z naprzeciwka ustępują omijającemu. */
+  private stepDodge(c: Car, o: Obs | null, gap: number, cg: Map<string, Car[]>, G: number, dt: number): void {
+    const fx = -Math.sin(c.e.yaw), fz = -Math.cos(c.e.yaw);
+    if (o && c.v < 1 && gap < 9) { if (c.blockBy !== o.id) { c.blockBy = o.id; c.blockT = 0; } c.blockT += dt; }
+    else if (!o) c.blockT = Math.max(0, c.blockT - dt);
+    if (c.dodgeTo === 0 && o && c.blockT > JAM.dodgeAfter) {
+      const ox = o.x - c.e.x, oz = o.z - c.e.z, uo = -(ox * fz - oz * fx); // przesunięcie przeszkody w układzie `off` (oś: (-dz, dx))
+      const rel = Math.abs(angDiff(o.yaw, c.e.yaw)), need = o.half * Math.abs(Math.sin(rel)) + .95 * Math.abs(Math.cos(rel)) + .95 + JAM.margin;
+      const home = this.side * (c.lane + .5) * LANE_W, inner = home + c.dodge; // obecne położenie auta (od osi drogi)
+      const maxIn = Math.abs(home) + LANE_W * 1.5, maxOut = Math.max(0, c.edge.w / 2 - Math.abs(home) - 1.1);
+      const cand = [c.dodge + uo - need, c.dodge + uo + need].filter(d => { const pos = home + d; const toward = Math.sign(d) === -Math.sign(home); return toward ? Math.abs(d) <= maxIn : Math.abs(pos) <= Math.abs(home) + maxOut; })
+        .sort((a, b) => Math.abs(a) - Math.abs(b));
+      void inner;
+      for (const d of cand) if (this.laneFree(c, d, cg, G)) { c.dodgeTo = d; c.dodgeAt = [o.x, o.z]; c.dodgeT = 0; c.blockT = 0; this.jamStats.dodges++; break; }
+    }
+    if (c.dodgeTo !== 0 || c.dodge !== 0) {
+      c.dodgeT += dt;
+      if (c.dodgeAt) { const along = (c.dodgeAt[0] - c.e.x) * fx + (c.dodgeAt[1] - c.e.z) * fz; if (along < -(vspec(c.e).len / 2 + 4) || c.dodgeT > JAM.maxT) { c.dodgeTo = 0; c.dodgeAt = null; } }
+      else c.dodgeTo = 0;
+      const step = JAM.sideV * dt; c.dodge += Math.max(-step, Math.min(step, c.dodgeTo - c.dodge));
+      if (!c.dodgeAt && Math.abs(c.dodge) < 1e-3) c.dodge = 0;
+    }
+  }
+  /** Czy pas po przesunięciu o d jest wolny: brak aut z naprzeciwka i z tego samego kierunku w tym miejscu. */
+  private laneFree(c: Car, d: number, cg: Map<string, Car[]>, G: number): boolean {
+    const fx = -Math.sin(c.e.yaw), fz = -Math.cos(c.e.yaw);
+    for (const dd of [0, 20, 40]) {
+      const cx = Math.floor((c.e.x + fx * dd) / G), cz = Math.floor((c.e.z + fz * dd) / G);
+      for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const o of cg.get(i + ',' + j) || []) {
+        if (o === c || Math.abs(o.e.y - c.e.y) > 3) continue;
+        const ox = o.e.x - c.e.x, oz = o.e.z - c.e.z, along = ox * fx + oz * fz, u = -(ox * fz - oz * fx) - d;
+        if (Math.abs(u) > 2.6) continue;
+        const opp = Math.abs(angDiff(o.e.yaw, c.e.yaw)) > 2.4;
+        if (opp ? along > -6 && along < JAM.clear : along > -10 && along < 12) return false;
+      }
+    }
+    return true;
   }
 
   /** Zderzenia aut NPC: między sobą (z boku, na skrzyżowaniach), z pojazdami graczy, z komunikacją i z autami rozbitymi. */
@@ -229,11 +285,12 @@ export class Traffic {
       for (let i = gx - 1; i <= gx + 1 && !done.has(a.id); i++) for (let j = gz - 1; j <= gz + 1 && !done.has(a.id); j++) for (const b of cg.get(i + ',' + j) || []) {
         if (b === a || done.has(b.id) || Math.abs(a.y - b.y) > 2.5 || !overlap(a, b)) continue;
         const cb = car.get(b.id), dv = impact(a, b);
+        if (cb && (ca.nohit > 0 || cb.nohit > 0)) continue;
         if (dv < 1) continue; // stykające się stojące auta: to nie zderzenie (inaczej wzajemne zatrzymywanie bez końca)
         if (cb) { // dwa auta NPC: tylko zderzenie pod kątem (ten sam kierunek: zjazd pasów, nie wypadek)
           if (Math.abs(angDiff(a.yaw, b.yaw)) < .45) continue;
-          if (dv > 3) { this.crashPair(ca, a, b); this.crashPair(cb, b, a); this.crashes++; }
-          else { ca.stall = Math.max(ca.stall, 2.5); cb.stall = Math.max(cb.stall, 1.5); ca.v = cb.v = 0; }
+          if (dv > JAM.wreckDv) { this.crashPair(ca, a, b); this.crashPair(cb, b, a); this.crashes++; } // punkt 39: stłuczki przy małej prędkości bez wraków
+          else { ca.stall = Math.max(ca.stall, 2.5); cb.stall = Math.max(cb.stall, 1.5); ca.v = cb.v = 0; ca.nohit = cb.nohit = 8; ca.go = 6; cb.go = 4; } // stłuczka: postój, potem rozjeżdżają się
           done.add(a.id); done.add(b.id); break;
         }
         // auto NPC w pojazd gracza, komunikację albo wrak
@@ -270,6 +327,10 @@ export class Traffic {
   /** Auta rozbite: tarcie (sunie do zatrzymania), zderzenie z budynkiem; zabierane po 40 s (przy graczu po 120 s). */
   private stepWrecks(dt: number, players: { x: number; z: number }[]): void {
     const W = this.host.world;
+    // wrak blokujący ruch (punkt 39): auta stoją przed nim dłużej niż JAM.towAfter s – odholowany, gdy gracz nie stoi tuż obok
+    const blocking = new Map<number, number>();
+    for (const c of this.cars.values()) if (c.blockT > 0 && this.wrecks.has(c.blockBy)) blocking.set(c.blockBy, Math.max(blocking.get(c.blockBy) ?? 0, c.blockT));
+    for (const [id, bt] of blocking) { const e = this.wrecks.get(id)!.e; if (bt > JAM.towAfter && !players.some(p => Math.hypot(p.x - e.x, p.z - e.z) < JAM.towNear)) { this.wrecks.delete(id); this.host.despawn(id); this.jamStats.towed++; } }
     for (const [id, w] of this.wrecks) {
       w.t += dt; const e = w.e, v = Math.hypot(w.vx, w.vz);
       if (v > .05 || Math.abs(w.spin) > .02) {
@@ -291,7 +352,7 @@ export class Traffic {
   /** Punkt trasy auta w odległości s od początku bieżącej krawędzi (ujemne: poprzednia, ponad długość: następna). */
   private routePose(c: Car, s: number, q: { x: number; z: number; yaw: number }): void {
     // poza znaną trasą (krótkie odcinki): przedłużenie prosto w kierunku końca / początku znanej części
-    const ext = (e: Edge, ss: number, lane: number) => { const L = e.len; this.graph.pose(e, Math.max(0, Math.min(L, ss)), this.side * (lane + .5) * LANE_W, q); const o = ss < 0 ? ss : ss > L ? ss - L : 0; if (o) { q.x += -Math.sin(q.yaw) * o; q.z += -Math.cos(q.yaw) * o; } };
+    const ext = (e: Edge, ss: number, lane: number) => { const L = e.len; this.graph.pose(e, Math.max(0, Math.min(L, ss)), this.side * (lane + .5) * LANE_W + c.dodge, q); const o = ss < 0 ? ss : ss > L ? ss - L : 0; if (o) { q.x += -Math.sin(q.yaw) * o; q.z += -Math.cos(q.yaw) * o; } };
     if (s < 0 && c.prev) { if (s < -c.prev.len && c.prev2) ext(c.prev2, c.prev2.len + s + c.prev.len, c.prevLane2 ?? c.lane); else ext(c.prev, c.prev.len + s, c.prevLane ?? c.lane); }
     else if (s > c.edge.len && c.next) { const s2 = s - c.edge.len; if (s2 > c.next.len && c.next2) ext(c.next2, s2 - c.next.len, Math.min(c.lane, c.next.lanes - 1, c.next2.lanes - 1)); else ext(c.next, s2, Math.min(c.lane, c.next.lanes - 1)); }
     else ext(c.edge, s, c.lane);
@@ -328,7 +389,9 @@ export class Traffic {
 
   /** Następna krawędź na skrzyżowaniu (losowo, bez zawracania; częściej prosto). */
   private pickNext(e: Edge): Edge | null {
-    const outs = (this.graph.out.get(e.to) || []).filter(o => o.to !== e.from);
+    let outs = (this.graph.out.get(e.to) || []).filter(o => o.to !== e.from);
+    if (outs.some(o => !o.trap)) outs = outs.filter(o => !o.trap); // punkt 39: bez wjazdu w ślepe końce
+    else if (outs.length && this.uTurn(e)?.trap === false) return null; // dalej same pułapki: lepiej zawrócić
     if (!outs.length) return null;
     const w = outs.map(o => { const h0 = e.endHeading, p = o.pts, h1 = Math.atan2(p[1][0] - p[0][0], p[1][1] - p[0][1]); return 1 + 3 * Math.max(0, Math.cos(h1 - h0)); });
     let r = this.R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < outs.length; i++) { r -= w[i]; if (r <= 0) return outs[i]; }
@@ -342,6 +405,7 @@ export class Traffic {
     const E = this.graph.edges;
     for (let tries = 0; tries < 12; tries++) {
       const e = E[Math.floor(this.R() * E.length)], s = this.R() * e.len, q = { x: 0, z: 0, yaw: 0 };
+      if (e.trap) continue;
       this.graph.pose(e, s, 0, q); const d = Math.hypot(q.x - p.x, q.z - p.z);
       if (d < SPAWN_R[0] || d > SPAWN_R[1]) continue;
       const lane = Math.floor(this.R() * e.lanes);
@@ -459,4 +523,20 @@ interface Obs { id: number; x: number; z: number; y: number; ped: boolean; half:
 /** Różnica kątów w (-π, π]. */
 const angDiff = (a: number, b: number): number => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d <= -Math.PI) d += Math.PI * 2; return d; };
 /** Kierowca NPC: czas reakcji 0,5–1,1 s. */
-const driver = (r: number) => ({ react: .5 + r * .6, seen: new Map<number, number>(), stall: 0, wait: 0, go: 0 });
+const driver = (r: number) => ({ react: .5 + r * .6, seen: new Map<number, number>(), stall: 0, wait: 0, go: 0, dodge: 0, dodgeTo: 0, dodgeAt: null, blockT: 0, blockBy: 0, dodgeT: 0, stillT: 0, nohit: 0 });
+
+/** Omijanie przeszkód i rozładowywanie zatorów (punkt 39). */
+export const JAM = {
+  /** po tylu s stania przed nieruchomą przeszkodą kierowca próbuje ją ominąć */
+  dodgeAfter: 2.5,
+  /** zapas między bokiem auta a przeszkodą przy omijaniu [m]; boczna prędkość zjazdu [m/s]; najdłuższe omijanie [s] */
+  margin: .35, sideV: 1.6, maxT: 25,
+  /** wolny pas z naprzeciwka: tyle metrów przed autem */
+  clear: 45,
+  /** wrak blokujący ruch dłużej niż tyle s znika (odholowany), gdy gracz jest dalej niż wrakNear m */
+  towAfter: 30, towNear: 45,
+  /** auto stojące w zatorze dłużej niż tyle s znika, gdy gracz jest dalej niż wrakNear m */
+  giveUp: 60,
+  /** zderzenie dwóch aut NPC: wrak dopiero od tej różnicy prędkości [m/s] (ok. 22 km/h), poniżej – stłuczka i postój */
+  wreckDv: 6,
+};

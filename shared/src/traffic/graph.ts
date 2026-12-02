@@ -17,6 +17,8 @@ export interface Edge {
   jn: TileJunction | null;
   /** kierunek przy wjeździe do węzła końcowego [rad] */
   endHeading: number;
+  /** pułapka (punkt 39): z końca tej krawędzi nie da się wyjechać (ślepy koniec jednokierunkowej) – auta tu nie wjeżdżają */
+  trap?: boolean;
 }
 
 /** Prędkość [m/s] wg klasy drogi (typowe limity w mieście). */
@@ -63,7 +65,8 @@ export class RoadGraph {
       this.byTile.set(k, list); added += list.length;
     }
     if (added || removed.length) {
-      this.edges = [...this.byTile.values()].flat();
+      this.repair();
+      this.edges = [...this.byTile.values()].flat().concat(this.extra);
       for (const e of this.edges) {
         // skrzyżowanie: tylko wjazd z zewnątrz (łączniki wewnątrz skrzyżowania bez ponownego zatrzymania)
         const J = this.junctions.get(e.to), inner = !!J && J === this.junctions.get(e.from);
@@ -72,6 +75,49 @@ export class RoadGraph {
       }
     }
     return { added, removed };
+  }
+
+  /** łączniki dodane przez repair() (odbudowywane przy każdej zmianie kafli) */
+  private extra: Edge[] = [];
+  /** Ślepe końce bez wyjazdu (punkt 39): krawędź kończy się w węźle, z którego nic nie wychodzi – zwykle rozjechane węzły
+   *  (dalsza jezdnia zaczyna się metr obok) albo koniec jednokierunkowej. Auta stawały tam na zawsze i blokowały ulicę.
+   *  Łącznik do najbliższego węzła (do 25 m) z wyjazdem w podobnym kierunku; gdy takiego nie ma – krawędzie prowadzące tylko
+   *  w ślepy koniec są oznaczane jako pułapki (Edge.trap), w które auta nie skręcają. */
+  private repair(): void {
+    for (const e of this.extra) { const l = this.out.get(e.from); if (l) { const f = l.filter(x => x !== e); if (f.length) this.out.set(e.from, f); else this.out.delete(e.from); } }
+    this.extra = [];
+    const all = [...this.byTile.values()].flat(), pos = new Map<number, XZ>();
+    for (const e of all) { pos.set(e.from, e.pts[0]); }
+    const cell = 25, grid = new Map<string, number[]>();
+    for (const [n, p] of pos) { const k = Math.floor(p[0] / cell) + ',' + Math.floor(p[1] / cell); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(n); }
+    const mk = (from: number, to: number, pts: XZ[], src: Edge) => {
+      const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const a = pts[pts.length - 2], b = pts[pts.length - 1];
+      const e: Edge = { id: this.nextId++, from, to, pts, cum, len: Math.max(.5, cum[cum.length - 1]), lanes: src.lanes, speed: Math.min(src.speed, 8.3), cls: src.cls, w: src.w, br: src.br, sig: false, jn: null, endHeading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+      this.extra.push(e); let l = this.out.get(from); if (!l) this.out.set(from, l = []); l.push(e);
+    };
+    const done = new Set<number>();
+    for (const e of all) {
+      if (this.out.has(e.to) || done.has(e.to)) continue; done.add(e.to);
+      const [x, z] = e.pts[e.pts.length - 1], gx = Math.floor(x / cell), gz = Math.floor(z / cell);
+      let best: number | null = null, bd = Infinity;
+      for (let i = gx - 1; i <= gx + 1; i++) for (let j = gz - 1; j <= gz + 1; j++) for (const n of grid.get(i + ',' + j) ?? []) {
+        if (n === e.to || n === e.from) continue;
+        const p = pos.get(n)!, d = Math.hypot(p[0] - x, p[1] - z); if (d > 25) continue;
+        // dalsza jazda w podobnym kierunku (nie zawrócenie) i łącznik nie pod prąd względem końca krawędzi
+        const ok = (this.out.get(n) ?? []).some(o => { const q = o.pts[1]; return Math.cos(Math.atan2(q[0] - o.pts[0][0], q[1] - o.pts[0][1]) - e.endHeading) > -.2; });
+        const ahead = d < 2 || Math.cos(Math.atan2(p[0] - x, p[1] - z) - e.endHeading) > .3;
+        const score = d + (ok ? 0 : 1e3) + (ahead ? 0 : 1e3); if (score < bd) { bd = score; best = n; }
+      }
+      if (best != null && bd < 25) mk(e.to, best, [[x, z], pos.get(best)!], e);
+    }
+    // pułapki: krawędź, z której końca każda dalsza droga (także zawrócenie) prowadzi tylko w pułapki
+    const edges = all.concat(this.extra);
+    for (const e of edges) e.trap = !this.out.has(e.to);
+    for (let it = 0, ch = true; ch && it < 50; it++) {
+      ch = false;
+      for (const e of edges) if (!e.trap && (this.out.get(e.to) ?? []).every(o => o.trap)) { e.trap = true; ch = true; }
+    }
   }
 
   private removeTile(k: string): void {
