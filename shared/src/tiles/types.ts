@@ -114,7 +114,14 @@ export interface TileNode {
  * a: wloty po 5 liczb: [id węzła na brzegu, kierunek jazdy przy wjeździe [rad, atan2(z, x)], główny (1) / podporządkowany (0),
  *    szerokość jezdni wlotu [m], jednokierunkowa (1)] ...
  */
-export interface TileJunction { id: number; c: [number, number]; r: number; k: 'sig' | 'pri' | 'eq' | 'cross'; ax: number; n: number[]; a: number[] }
+export interface TileJunction {
+  id: number; c: [number, number]; r: number; k: 'sig' | 'pri' | 'eq' | 'cross'; ax: number; n: number[]; a: number[];
+  /**
+   * kształt nawierzchni (tools/lib/junctionShapes.ts): p = wielokąt asfaltu (wypukły; jezdnie przycięte do niego),
+   * c = narożniki [Px, Pz (przecięcie krawężników), Ox, Oz, R (środek i promień łuku), a0, da (kąty łuku), szerokość chodnika (0 = bez), ...]
+   */
+  sh?: { p: Flat; c: number[]; /** duży węzeł: bez wspólnego asfaltu, wielokąt tylko usuwa chodniki w środku */ b?: 1 };
+}
 
 export interface GraphNode { id: number; x: number; z: number; jn?: 1; sig?: 1; cr?: 1 }
 

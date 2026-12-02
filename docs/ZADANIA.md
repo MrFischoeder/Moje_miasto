@@ -170,9 +170,16 @@ Lot helikopterem jest szarpany, szczególnie na telefonie. Zoptymalizować grę 
 
 Trop z panelu wydajności (PC, 26.11): minimapa zajmuje 9–12 ms na klatkę, prawie tyle co całe rysowanie (10–18 ms). To pierwsze miejsce do optymalizacji.
 
-## 19. Gładkie, ciągłe drogi i ścieżki (W GŁÓWNEJ CZĘŚCI ZROBIONE – 01.12.2026)
+## 19. Gładkie, ciągłe drogi i ścieżki (W GŁÓWNEJ CZĘŚCI ZROBIONE – 02.12.2026, w całym mieście)
 
-Zrobione (client/src/world/tiles/tileView.ts): na zwykłych skrzyżowaniach (3–5 wlotów, bez ulic dwujezdniowych – 16 419 z 22 502) jeden wielokąt asfaltu na jednej wysokości przykrywający końce jezdni oraz zaokrąglone narożniki (krawężnik po łuku 4,5 m, chodnik w narożniku wzdłuż łuku, asfalt dociągnięty do łuku). Zostaje: duże węzły i skrzyżowania ulic dwujezdniowych (dane mają tylko wloty, bez wylotów – potrzebny pełny opis jezdni w potoku), wyloty ścieżek.
+Zrobione 02.12.2026 – kształty skrzyżowań liczone w potoku (tools/lib/junctionShapes.ts, wołane z simplify-tiles; łatka istniejących kafli: `npx tsx tools/junction-shapes.ts --city wroclaw`), zapisane w `TileJunction.sh` i rysowane w client/src/world/tiles/tileView.ts:
+
+- wielokąt asfaltu skrzyżowania na wylotach wszystkich ulic (także dwujezdniowych i przesuniętych skrzyżowań z odcinkami wewnętrznymi), jezdnie i linie pasów ucięte na jego krawędzi;
+- zaokrąglone narożniki (łuk krawężnika 4,5 m, chodnik wzdłuż łuku, asfalt dociągnięty do łuku) tam, gdzie krawężnik jednej ulicy trafia w krawężnik sąsiedniej; chodniki ucinane na łukach i w wielokącie;
+- Wrocław: 21 056 skrzyżowań z kształtem z 22 502 (wcześniej 16 419), 65 762 narożników; 572 duże węzły mają tylko narożniki (bez wspólnego asfaltu); pominięte: mosty 29, mniej niż 3 wloty 1180, wylot dalej niż 32 m 233;
+- testy: shared/test/junctions.test.ts (skrzyżowanie 4 wlotów, przesunięte z jednokierunkową, bez chodnika, most).
+
+Zostaje: wspólny asfalt dużych węzłów (572), wyloty ścieżek, drobne resztki końców chodników przy niektórych narożnikach, sprawdzenie na telefonie.
 
 Próba 01.12.2026 (wycofana): dokładne ucięcie chodnika na krawędzi przecinającej jezdni dawało przy skośnych skrzyżowaniach nowe „ząbki”. Właściwe rozwiązanie wymaga przebudowy rysowania skrzyżowań:
 

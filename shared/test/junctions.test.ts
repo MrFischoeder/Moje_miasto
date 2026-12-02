@@ -1,0 +1,39 @@
+// Kształt nawierzchni skrzyżowań (tools/lib/junctionShapes.ts, punkt 19): wielokąt asfaltu i narożniki z łukiem.
+import { describe, expect, it } from 'vitest';
+import { buildJunctionShapes, CORNER_R } from '../../tools/lib/junctionShapes';
+import type { TileData, TileJunction, TileRoad } from '../src/tiles/types';
+
+const road = (id: number, p: number[], j: number[], w = 7, sw = 3): TileRoad => ({ id, p, k: 'residential', w, ln: 2, sw, j });
+const tile = (r: TileRoad[], J: TileJunction): Map<string, TileData> => new Map([['0_0', { v: 1, city: 'wroclaw', x: 0, y: 0, size: 500, b: [], r, a: [], l: [], n: [], g: [], poi: [], jx: [J] } as unknown as TileData]]);
+const J0 = (n: number[], c: [number, number]): TileJunction => ({ id: n[0], c, r: 4, k: 'eq', ax: 0, n, a: [] });
+
+describe('skrzyżowania: nawierzchnia i narożniki', () => {
+  it('skrzyżowanie czterech ulic: wielokąt wokół środka, 4 narożniki z chodnikiem', () => {
+    const t = tile([road(1, [100, 50, 150, 50, 200, 50], [0, 11, 1, 1, 2, 12]), road(2, [150, 0, 150, 50, 150, 100], [0, 13, 1, 1, 2, 14])], J0([1], [150, 50]));
+    const r = buildJunctionShapes(t), J = t.get('0_0')!.jx![0];
+    expect(r.shaped).toBe(1); expect(J.sh).toBeDefined(); expect(J.sh!.b).toBeUndefined();
+    const P = J.sh!.p; for (let i = 0; i < P.length; i += 2) expect(Math.hypot(P[i] - 150, P[i + 1] - 50)).toBeLessThan(10); // wylot tuż za krawędzią poprzecznej ulicy
+    const C = J.sh!.c; expect(C.length / 8).toBe(4);
+    for (let i = 0; i < C.length; i += 8) {
+      expect(Math.abs(Math.abs(C[i] - 150) - 3.5)).toBeLessThan(.05); expect(Math.abs(Math.abs(C[i + 1] - 50) - 3.5)).toBeLessThan(.05); // przecięcie krawężników
+      expect(C[i + 4]).toBe(CORNER_R); expect(Math.abs(C[i + 6])).toBeCloseTo(Math.PI / 2, 2); expect(C[i + 7]).toBeGreaterThan(0); // łuk 90°, chodnik
+    }
+  });
+  it('ulica jednokierunkowa i skrzyżowanie schodkowe (łącznik wewnątrz): narożniki także przy węźle pośrodku', () => {
+    // główna x 0..200 na z = 50 z węzłami 1 (x 90) i 2 (x 115); boczne: w górę od 1, w dół od 2
+    const main = road(1, [0, 50, 90, 50, 115, 50, 200, 50], [0, 10, 1, 1, 2, 2, 3, 20]); main.ow = 1;
+    const t = tile([main, road(2, [90, 50, 90, 0], [0, 1, 1, 30]), road(3, [115, 50, 115, 100], [0, 2, 1, 40])], J0([1, 2], [102.5, 50]));
+    buildJunctionShapes(t); const C = t.get('0_0')!.jx![0].sh!.c;
+    expect(C.length / 8).toBe(4); // po dwa narożniki przy każdej bocznej ulicy
+    const near = (x: number, z: number) => { for (let i = 0; i < C.length; i += 8) if (Math.hypot(C[i] - x, C[i + 1] - z) < .3) return true; return false; };
+    expect(near(86.5, 46.5) && near(93.5, 46.5) && near(111.5, 53.5) && near(118.5, 53.5)).toBe(true);
+  });
+  it('bez chodnika na jednej z ulic – narożnik bez chodnika; most – bez kształtu', () => {
+    const t = tile([road(1, [100, 50, 150, 50, 200, 50], [0, 11, 1, 1, 2, 12]), road(2, [150, 50, 150, 100], [0, 1, 1, 14], 7, 0)], J0([1], [150, 50]));
+    buildJunctionShapes(t); const C = t.get('0_0')!.jx![0].sh!.c;
+    expect(C.length / 8).toBe(2); for (let i = 0; i < C.length; i += 8) expect(C[i + 7]).toBe(0);
+    const b = road(2, [150, 50, 150, 100], [0, 1, 1, 14]); b.br = 1;
+    const t2 = tile([road(1, [100, 50, 150, 50, 200, 50], [0, 11, 1, 1, 2, 12]), b], J0([1], [150, 50]));
+    buildJunctionShapes(t2); expect(t2.get('0_0')!.jx![0].sh).toBeUndefined();
+  });
+});

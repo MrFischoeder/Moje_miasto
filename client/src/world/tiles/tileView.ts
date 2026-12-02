@@ -619,6 +619,40 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
   }
 
   // --- drogi ---
+  // kształty skrzyżowań (tools/lib/junctionShapes.ts): wielokąt asfaltu (jezdnie przycięte do niego) i narożniki z łukiem
+  const jShapes: { poly: XZ[]; bb: [number, number, number, number]; c: number[]; big: boolean }[] = [];
+  { const seen = new Set<number>(); for (const J of t.jx ?? []) if (J.sh && !seen.has(J.id)) { seen.add(J.id); const poly = toXZ(J.sh.p);
+    jShapes.push({ poly, bb: poly.length ? [Math.min(...poly.map(q => q[0])), Math.min(...poly.map(q => q[1])), Math.max(...poly.map(q => q[0])), Math.max(...poly.map(q => q[1]))] : [1, 1, 0, 0], c: J.sh.c, big: !!J.sh.b }); } }
+  const pipXZ = (r: XZ[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+  const inJShape = (x: number, z: number, all = false) => jShapes.some(J => (all || !J.big) && x >= J.bb[0] && x <= J.bb[2] && z >= J.bb[1] && z <= J.bb[3] && pipXZ(J.poly, x, z));
+  /** wielokąty wspólnego asfaltu (bez dużych węzłów: tam jezdnie zostają jak są) */
+  const asph = jShapes.filter(J => !J.big);
+  /** w łuku narożnika skrzyżowania (wycinek koła od strony krawężnika): tu chodnik prosty się kończy, dalej chodnik po łuku */
+  const inCorner = (x: number, z: number) => jShapes.some(J => { for (let i = 0; i + 7 < J.c.length; i += 8) {
+    const ox = J.c[i + 2], oz = J.c[i + 3], R = J.c[i + 4], a0 = J.c[i + 5], da = J.c[i + 6], dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz); if (d > R + .05) continue;
+    let a = Math.atan2(dz, dx) - a0; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; if (da >= 0 ? a >= -.02 && a <= da + .02 : a <= .02 && a >= da - .02) return true; } return false; });
+  /** Łamana z dodanymi punktami na brzegach wielokątów skrzyżowań i maska odcinków leżących w środku (do przycięcia jezdni). */
+  const cutJ = (p: XZ[], hw: number): { p: XZ[]; out: boolean[] } => {
+    if (!jShapes.length) return { p, out: p.map(() => true) };
+    const q: XZ[] = [p[0]];
+    for (let i = 1; i < p.length; i++) {
+      const A = p[i - 1], B = p[i], ts: number[] = [];
+      for (const J of asph) { if (Math.max(A[0], B[0]) < J.bb[0] || Math.min(A[0], B[0]) > J.bb[2] || Math.max(A[1], B[1]) < J.bb[1] || Math.min(A[1], B[1]) > J.bb[3]) continue;
+        for (let k = 0; k < J.poly.length; k++) { const C = J.poly[k], D = J.poly[(k + 1) % J.poly.length], ex = B[0] - A[0], ez = B[1] - A[1], fx = D[0] - C[0], fz = D[1] - C[1], den = ex * fz - ez * fx; if (Math.abs(den) < 1e-9) continue;
+          const u = ((C[0] - A[0]) * fz - (C[1] - A[1]) * fx) / den, v = ((C[0] - A[0]) * ez - (C[1] - A[1]) * ex) / den; if (u > 1e-4 && u < 1 - 1e-4 && v >= 0 && v <= 1) ts.push(u); } }
+      // początki łuków narożników przy tej jezdni (punkty styku krawężnika): tu kończy się prosty chodnik
+      for (const J of jShapes) for (let i = 0; i + 7 < J.c.length; i += 8) for (const an of [J.c[i + 5], J.c[i + 5] + J.c[i + 6]]) {
+        const Tx = J.c[i + 2] + Math.cos(an) * J.c[i + 4], Tz = J.c[i + 3] + Math.sin(an) * J.c[i + 4], ex = B[0] - A[0], ez = B[1] - A[1], L2 = ex * ex + ez * ez; if (L2 < 1e-9) continue;
+        const u = ((Tx - A[0]) * ex + (Tz - A[1]) * ez) / L2; if (u <= 1e-4 || u >= 1 - 1e-4) continue;
+        const d = Math.hypot(A[0] + ex * u - Tx, A[1] + ez * u - Tz); if (Math.abs(d - hw) < .8) ts.push(u);
+      }
+      ts.sort((a, b) => a - b); for (const u of ts) q.push([A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u]); q.push(B);
+    }
+    const out: boolean[] = []; for (let i = 0; i + 1 < q.length; i++) out.push(!inJShape((q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2));
+    return { p: q, out };
+  };
+  /** Wywołuje fn dla ciągłych przedziałów punktów [i0, i1] z odcinkami poza skrzyżowaniami. */
+  const runsOut = (out: boolean[], fn: (i0: number, i1: number) => void) => { for (let i = 0; i < out.length;) { if (!out[i]) { i++; continue; } let j = i; while (j + 1 < out.length && out[j + 1]) j++; fn(i, j + 1); i = j + 1; } };
   const junctions: XZ[] = t.g.filter(g => g.jn).map(g => [g.x, g.z]);
   const roadW = new Map<number, number>(); // id węzła -> szerokość drogi
   const near = (r: number) => (x: number, z: number) => junctions.some(j => (j[0] - x) ** 2 + (j[1] - z) ** 2 < r * r);
@@ -658,7 +692,8 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
     }
   };
   const drawRoad = (r: TileRoad) => {
-    const p = densify(toXZ(r.p), SEG), n = offsets(p), hw = r.w / 2, veh = isVehicleRoad(r.k), ys = r.br ? deckYs(p, r.bw) : gys(p);
+    const veh = isVehicleRoad(r.k), cj = veh && !r.br ? cutJ(densify(toXZ(r.p), SEG), r.w / 2) : null; // jezdnia: punkty na brzegach skrzyżowań
+    const p = cj ? cj.p : densify(toXZ(r.p), SEG), n = offsets(p), hw = r.w / 2, ys = r.br ? deckYs(p, r.bw) : gys(p);
     for (let i = 0; i < r.j.length; i += 2) roadW.set(r.j[i + 1], Math.max(roadW.get(r.j[i + 1]) || 0, r.w));
     if (r.br) {
       const ext = hw + (r.sw ? 2.5 : 0);
@@ -686,9 +721,11 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       Rr = Hs.map((h, i) => { const g = gapTo(p[i][0] + n[i][0] * h, p[i][1] + n[i][1] * h, n[i][0], n[i][1], r.id); return g < 0 ? h : h + g + .15; });
     }
     const nH = offMap(L, v => -v), col = r.tu ? [.03, .04, .045] as RGB : C.road;
-    strip(F[3], p, n, nH, Rr, ys, col);
+    const sub = (o: Off, i0: number, i1: number): Off => typeof o === 'number' ? o : o.slice(i0, i1 + 1), subY = (i0: number, i1: number): Ys => typeof ys === 'number' ? ys : (ys as number[]).slice(i0, i1 + 1) as Ys;
+    if (cj) runsOut(cj.out, (i0, i1) => strip(F[3], p.slice(i0, i1 + 1), n.slice(i0, i1 + 1), sub(nH, i0, i1), sub(Rr, i0, i1), subY(i0, i1), col)); // w skrzyżowaniu jedna nawierzchnia
+    else strip(F[3], p, n, nH, Rr, ys, col);
     joins(F[3], p, H, ys, col, 0);
-    const skip = near(hw + 4);
+    const skip0 = near(hw + 4), skip = (x: number, z: number) => skip0(x, z) || inJShape(x, z);
     if (r.sw) for (const side of [-1, 1]) {
       if (!((side < 0 && r.sw & 1) || (side > 0 && r.sw & 2))) continue;
       // chodnik podniesiony o krawężnik: nawierzchnia, ściana krawężnika od jezdni, zewnętrzna krawędź
@@ -698,16 +735,16 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
         let acc = 0, j = 0; return p.map((q, i) => { if (i) acc += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]); while (j < oc.length - 2 && oc[j + 1] < acc) j++; const L = oc[j + 1] - oc[j] || 1e-9, u = Math.max(0, Math.min(1, (acc - oc[j]) / L)); return sv[j] + (sv[j + 1] - sv[j]) * u; }); })() : null;
       const e1: Off = Wd ? p.map((_, i) => side * (at(H, i) + Wd[i])) : offMap(H, v => side * (v + swW));
       // odcinki chodnika poza innymi jezdniami (przerwa na wylocie ulicy)
-      const ok = p.map((q, i) => { const m = (at(e0, i) + at(e1, i)) / 2; return !onOtherRoad(q[0] + n[i][0] * m, q[1] + n[i][1] * m, r.id); });
-      for (let i0 = 0; i0 < p.length;) {
-        if (!ok[i0]) { i0++; continue; } let i1 = i0; while (i1 + 1 < p.length && ok[i1 + 1]) i1++;
-        if (i1 > i0) {
+      // odcinki (środek odcinka) poza innymi jezdniami, skrzyżowaniami i łukami narożników
+      const okS: boolean[] = []; for (let i = 0; i + 1 < p.length; i++) { const m = (at(e0, i) + at(e1, i) + at(e0, i + 1) + at(e1, i + 1)) / 4, x = (p[i][0] + p[i + 1][0]) / 2 + (n[i][0] + n[i + 1][0]) / 2 * m, z = (p[i][1] + p[i + 1][1]) / 2 + (n[i][1] + n[i + 1][1]) / 2 * m;
+        okS.push(!onOtherRoad(x, z, r.id) && !inJShape(x, z, true) && !inCorner(x, z)); }
+      runsOut(okS, (i0, i1) => {
+        {
           const sl = (o: Off): Off => typeof o === 'number' ? o : o.slice(i0, i1 + 1), pp = p.slice(i0, i1 + 1), nn = n.slice(i0, i1 + 1), yy = typeof ys === 'number' ? ys : (ys as number[]).slice(i0, i1 + 1) as Ys;
           const a0 = sl(e0), a1 = sl(e1);
           strip(RB, pp, nn, a0, a1, yy, PAL.sidewalk, CURB); wall(RB, pp, nn, a0, yy, 0, CURB, PAL.curb); wall(RB, pp, nn, a1, yy, 0, CURB, PAL.sidewalk);
         }
-        i0 = i1 + 1;
-      }
+      });
     }
     // pasy ruchu
     const ln = r.ln, lane = (k: number, d = 0): Off => offMap(H, v => -v + k * 2 * v / Math.max(1, ln) + d); // k-ta linia pasów od lewej krawędzi
@@ -750,9 +787,23 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
   if (g) {
     const roadOfNode = new Map<number, TileRoad>(); for (const r of t.r) if (isVehicleRoad(r.k) && !r.tu) for (let i = 1; i < r.j.length; i += 2) roadOfNode.set(r.j[i], r);
     const seenJ = new Set<number>(), RF = 4.5, SW = 2.5;
+    const yG = (q: XZ) => g(q[0], q[1]) + LIFT + .012;
     for (const J of t.jx ?? []) {
       if (seenJ.has(J.id)) continue; seenJ.add(J.id);
       if (Math.floor(J.c[0] / t.size) !== t.x || Math.floor(J.c[1] / t.size) !== t.y) continue;
+      if (J.sh) { // kształt z potoku (wszystkie rodzaje skrzyżowań): wielokąt asfaltu po terenie, narożniki z łukiem
+        const poly = toXZ(J.sh.p), m: XZ = [poly.reduce((s, q) => s + q[0], 0) / (poly.length || 1), poly.reduce((s, q) => s + q[1], 0) / (poly.length || 1)], ym = poly.length ? yG(m) : 0;
+        if (poly.length && !J.sh.b) for (let i = 0; i < poly.length; i++) { const A = poly[i], B = poly[(i + 1) % poly.length]; F[3].tri([m[0], ym, m[1]], [A[0], yG(A), A[1]], [B[0], yG(B), B[1]], C.road, [0, 1, 0]); }
+        for (let i = 0; i + 7 < J.sh.c.length; i += 8) {
+          const c = J.sh.c, P: XZ = [c[i], c[i + 1]], O: XZ = [c[i + 2], c[i + 3]], R = c[i + 4], a0 = c[i + 5], da = c[i + 6], sw = c[i + 7], N = 7, arc: XZ[] = [], nrm: XZ[] = [];
+          for (let k = 0; k <= N; k++) { const an = a0 + da * k / N, ex = Math.cos(an), ez = Math.sin(an); arc.push([O[0] + ex * R, O[1] + ez * R]); nrm.push([-ex, -ez]); }
+          const yP = yG(P); for (let k = 0; k < N; k++) F[3].tri([P[0], yP, P[1]], [arc[k][0], yG(arc[k]), arc[k][1]], [arc[k + 1][0], yG(arc[k + 1]), arc[k + 1][1]], C.road, [0, 1, 0]);
+          if (sw <= 0) continue;
+          const ys = arc.map(q => g(q[0], q[1]) + LIFT) as Ys; // chodnik wzdłuż łuku (od krawężnika w stronę środka łuku), krawężnik od jezdni
+          strip(RB, arc, nrm, 0, sw, ys, PAL.sidewalk, CURB); wall(RB, arc, nrm, 0, ys, 0, CURB, PAL.curb); wall(RB, arc, nrm, sw, ys, 0, CURB, PAL.sidewalk);
+        }
+        continue;
+      }
       const legs: { th: number; hw: number; sw: boolean }[] = [];
       for (let i = 0; i + 4 < J.a.length; i += 5) { const r = roadOfNode.get(J.a[i]); if (r?.br) { legs.length = 0; break; } legs.push({ th: Math.atan2(-Math.sin(J.a[i + 1]), -Math.cos(J.a[i + 1])), hw: J.a[i + 3] / 2, sw: !!r?.sw }); }
       if (legs.length < 3 || legs.length > 5 || J.r > 12) continue; // zwykłe skrzyżowanie (3–5 wlotów); duże węzły i mosty bez zmian
