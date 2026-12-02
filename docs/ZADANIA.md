@@ -299,7 +299,7 @@ Zgłoszone 01.12.2026: na telefonie przyciski zasłaniają za dużo ekranu.
 - na ekranie zostają tylko: joystick, przyciski akcji zależne od trybu (skok, góra/dół, wejdź, wyważ), ikona telefonu i przycisk menu;
 - na komputerze bez zmian albo podobnie (do ustalenia).
 
-## 36. Kabina windy jeździ naprawdę
+## 36. Kabina windy jeździ naprawdę (ZROBIONE – 02.12.2026: kabina w szybie (podłoga i strop o widocznej grubości, ściany jak laminat drewnopodobny, lampa) jeździ 1,5 m/s; stan kabiny trzyma serwer (`Interiors.lifts`, `Simulation.stepLifts`), gra dostaje zmiany jak stan drzwi i przewiduje ruch między korektami. Na podeście: „🛗 Wezwij windę (jest: 3)” – kabina przyjeżdża, rozsuwa drzwi kabiny i szybu (otwarte 6 s); „🛗 Winda · wsiądź” – wybór piętra, gracz wchodzi do kabiny i jedzie razem z nią, piętra wczytują się w trakcie jazdy; wyjście: krok naprzód, E albo „🚪 Wyjdź” w okienku (przy zamkniętej, stojącej kabinie drzwi się otwierają). Szyb bez stropów między piętrami, od strony podestu ściana szybu z ościeżnicą. Winda ma pierwszeństwo przed drzwiami mieszkań obok. Sprawdzone w grze o 13:00 – Kotlarska 24: parter → 3. piętro, wezwanie z 2. piętra)
 
 Zgłoszone 02.12.2026. Dziś wybór piętra przenosi gracza (teleport) przed windę na wybranym piętrze. Ma być:
 

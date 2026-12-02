@@ -55,6 +55,8 @@ export interface PlayerState {
   ride: string | null;
   /** jazda komunikacją: przystanek (indeks we wzorcu), na którym gracz wysiądzie (zatrzymanie na żądanie, punkt 37) */
   rideOff?: number | null;
+  /** jedzie windą (punkt 36): id kabiny „plan/klatka” */
+  inLift?: string | null;
   /** kolor gracza (#rrggbb) */
   color: string;
   /** zdrowie 0..100 */

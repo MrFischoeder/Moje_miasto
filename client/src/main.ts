@@ -102,12 +102,18 @@ const ui: GameUI = {
     const sd = g.mode === 'walk' && !ride ? g.world.nearShopDoor(e.x, e.z, e.y) : null, useShop = !!sd && (!dr || sd.dist < dr.dist);
     const sCode = useShop ? I.doorCode(sd!.id) : 0, sOpen = (sCode & 1) !== 0, sLocked = useShop && !(sCode & 4) && !isShopOpen(shopKindOf(sd!.f.p), g.localHour());
     const useDoor = !useShop && dr && (dr.dist <= 1 || !box), locked = useShop ? sLocked && !sOpen : !!useDoor && !dr!.open && (dr!.code & 2) !== 0 && (dr!.code & 4) === 0; // otwarte (np. przez lokatora) – nie „zamknięte”
-    let act = '', kick = false, board: import('@miasto/shared/transit/timetable').ActiveTrip | null = null;
-    if (useShop) { act = sOpen ? 'Zamknij drzwi sklepu' : sLocked ? 'Sklep zamknięty' : (sCode & 4) ? 'Otwórz (wyważone)' : 'Otwórz drzwi sklepu'; kick = locked; }
+    // winda (punkt 36): gracz w kabinie
+    const inLift = g.session?.player()?.inLift ?? null, liftIn = inLift ? (() => { const [pid, ci] = inLift.split('/').map(Number), lv = I.live.get(pid); if (!lv) return null; const s = I.liftState(lv.plan, ci); return { floor: Math.round((s.y - lv.plan.f0) / lv.plan.H), levels: lv.plan.levels, open: s.st !== 2, inside: true, here: true }; })() : null;
+    // przy drzwiach windy (na podeście) winda ma pierwszeństwo przed drzwiami mieszkań obok
+    const nearL = !liftIn && g.mode === 'walk' && !ride ? I.nearLift(e.x, e.z, e.y, 1.1) : null;
     // domofon (punkt 24): zamknięte drzwi wejściowe klatki / holu – dzwonek do mieszkania
-    const icom = useDoor && locked && dr!.d.ext ? intercomUnits(dr!.plan, dr!.d) : null;
+    const icom = useDoor && locked && !nearL && !liftIn && dr!.d.ext ? intercomUnits(dr!.plan, dr!.d) : null;
     ($('actBtn') as HTMLElement & { icom?: typeof icom }).icom = icom;
-    if (useDoor) { act = icom ? '📟 Domofon' : locked ? 'Zamknięte' : dr!.open ? 'Zamknij' : (dr!.code & 4) ? 'Otwórz (wyważone)' : 'Otwórz'; kick = locked; }
+    let act = '', kick = false, board: import('@miasto/shared/transit/timetable').ActiveTrip | null = null;
+    if (liftIn) act = liftIn.open ? `🛗 Winda · ${liftIn.floor === 0 ? 'parter' : 'piętro ' + liftIn.floor} · wybierz piętro` : `🛗 Winda jedzie… ${liftIn.floor === 0 ? 'parter' : 'piętro ' + liftIn.floor}`;
+    else if (nearL) act = ' ';
+    else if (useShop) { act = sOpen ? 'Zamknij drzwi sklepu' : sLocked ? 'Sklep zamknięty' : (sCode & 4) ? 'Otwórz (wyważone)' : 'Otwórz drzwi sklepu'; kick = locked; }
+    else if (useDoor) { act = icom ? '📟 Domofon' : locked ? 'Zamknięte' : dr!.open ? 'Zamknij' : (dr!.code & 4) ? 'Otwórz (wyważone)' : 'Otwórz'; kick = locked; }
     else if (box) act = 'Przeszukaj';
     else if (ride) { // komunikacja (punkt 37): na przystanku wysiada od razu, w trakcie jazdy – zatrzymanie na żądanie
       const a = g.transit?.trip(g.riding!), n = a ? g.transit!.nextStop(a) : null, off = g.session?.player()?.rideOff;
@@ -130,16 +136,18 @@ const ui: GameUI = {
     if (!act && !loot && g.mode === 'walk' && !ride && g.view && g.world) { const ids = g.world.shopRooms.containing(e.x, e.z).map(q => q.h); for (const f of g.view.signs.fronts) if (ids.includes(f.p.id)) { shop = { p: f.p, name: f.text }; break; } } // zakupy tylko w środku sklepu
     if (shop) act = `🛒 ${shop.name}`;
     // winda (punkt 23): przy drzwiach windy wybór piętra
-    const lift = !act && !loot && g.mode === 'walk' && !ride ? I.nearLift(e.x, e.z, e.y) : null;
-    if (lift) act = `🛗 Winda · ${lift.floor === 0 ? 'parter' : 'piętro ' + lift.floor}`;
+    const near = nearL ?? (!act && !loot && g.mode === 'walk' && !ride ? I.nearLift(e.x, e.z, e.y) : null);
+    const nearS = near ? I.liftState(near.plan, near.core) : null, nearHere = !!nearS && nearS.st !== 2 && Math.abs(nearS.y - (near!.plan.f0 + near!.floor * near!.plan.H)) < .05;
+    const lift = liftIn ?? (near ? { floor: near.floor, levels: near.levels, open: nearS!.st === 1, inside: false, here: nearHere } : null);
+    if (near) act = nearHere ? `🛗 Winda · ${near.floor === 0 ? 'parter' : 'piętro ' + near.floor} · wsiądź` : `🛗 Wezwij windę (jest: ${Math.round((nearS!.y - near.plan.f0) / near.plan.H) || 'parter'})`;
     ($('actBtn') as HTMLElement & { lift?: typeof lift }).lift = lift;
     if (loot) act = `✋ Podnieś: ${loot.n}`;
     const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop; (ab as HTMLElement & { loot?: boolean }).loot = !!loot;
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked && !icom ? 'ghost' : '';
     kb.hidden = !kick; kb.innerHTML = 'Wyważ<span class="k">B</span>';
     const cab = g.session?.me.cab, cabHint = cab?.target ? ` · ${cab.st === 'pickup' ? 'klient' : 'cel kursu'}: ${Math.round(Math.hypot(cab.target[0] - e.x, cab.target[1] - e.z))} m` : cab ? ' · czekasz na zlecenie' : '';
-    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor ? ` · E: ${icom ? 'domofon · B: wyważ' : locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '') + (board ? ` · E: wsiądź (bilet ${(MONEY[g.world.key]?.fare ?? 0).toFixed(2).replace('.', ',')} ${g.session?.me.cur ?? 'zł'})` : '');
-    $('loc').textContent = (clock ? clock + ' · ' : '') + (ride ? ride.desc : locText(g.world, g.mode, e)) + hint; info(g);
+    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor && !nearL ? ` · E: ${icom ? 'domofon · B: wyważ' : locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '') + (board ? ` · E: wsiądź (bilet ${(MONEY[g.world.key]?.fare ?? 0).toFixed(2).replace('.', ',')} ${g.session?.me.cur ?? 'zł'})` : '');
+    $('loc').textContent = (clock ? clock + ' · ' : '') + (ride ? ride.desc : liftIn ? `🛗 Winda · ${liftIn.floor === 0 ? 'parter' : 'piętro ' + liftIn.floor}` : locText(g.world, g.mode, e)) + hint; info(g);
     // współrzędne do testów: szerokość/długość geograficzna, kratka mapy, układ gry
     const city = g.world.city; $('coords').textContent = `📍 ${fmtLatLon(unprojPoint(city.o, e.x, e.z))} · kratka ${cellName(gridOf(city), e.x, e.z)} · x ${Math.round(e.x)} z ${Math.round(e.z)}`;
   },
@@ -198,9 +206,12 @@ phoneBtn.onclick = () => phone.toggle();
 // winda: okienko wyboru piętra (góra – najwyższe piętro)
 const ab0 = () => $('actBtn');
 const openLift = () => {
-  const L = (ab0() as HTMLElement & { lift?: { floor: number; levels: number } | null }).lift; if (!L) return false;
+  const L = (ab0() as HTMLElement & { lift?: { floor: number; levels: number; open: boolean; inside: boolean; here: boolean } | null }).lift; if (!L) return false;
+  if (!L.here) { game.session?.sendCommand({ type: 'lift', floor: L.floor }); setTimeout(() => ui.slowFrame(game), 200); return true; } // wezwanie kabiny
+  if (L.inside && !L.open) return true; // jedzie – wybór po zatrzymaniu
   const box = $('liftFloors'); box.innerHTML = '';
   for (let k = L.levels - 1; k >= 0; k--) { const b = document.createElement('button'); b.className = k === L.floor ? 'on' : 'ghost'; b.textContent = k === 0 ? 'P' : String(k); b.onclick = () => { $('liftUi').hidden = true; if (k !== L.floor) game.session?.sendCommand({ type: 'lift', floor: k }); setTimeout(() => ui.slowFrame(game), 200); }; box.append(b); }
+  if (L.inside) { const b = document.createElement('button'); b.className = 'ghost'; b.style.gridColumn = '1/-1'; b.textContent = '🚪 Wyjdź'; b.onclick = () => { $('liftUi').hidden = true; game.session?.sendCommand({ type: 'enter' }); setTimeout(() => ui.slowFrame(game), 200); }; box.append(b); }
   $('liftUi').hidden = false; game.input.releasePointer(); return true;
 };
 $('liftX').onclick = () => { $('liftUi').hidden = true; };

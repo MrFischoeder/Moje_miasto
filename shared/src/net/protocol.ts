@@ -1,3 +1,4 @@
+import type { LiftState } from '../interiors/interiors';
 // Protokół sieciowy: binarnie wejście gracza i migawki stanu (tylko zmienione pola),
 // JSON dla rzadkich komunikatów (dołączenie, lista graczy, czat, polecenia, zapis).
 // Pozycje: liczby całkowite w centymetrach; kąty: int16 (pełny obrót = 65536).
@@ -106,7 +107,7 @@ export function decodeSnapshot(b: ArrayBuffer, prev: Map<number, QState>): Snaps
 }
 
 // ---------- komunikaty JSON ----------
-export interface PlayerInfo extends Pick<PlayerState, 'id' | 'name' | 'color' | 'walker' | 'vehicle' | 'passenger' | 'ride' | 'rideOff' | 'viewSeq' | 'viewYaw' | 'viewPitch' | 'wanted'> {}
+export interface PlayerInfo extends Pick<PlayerState, 'id' | 'name' | 'color' | 'walker' | 'vehicle' | 'passenger' | 'ride' | 'rideOff' | 'inLift' | 'viewSeq' | 'viewYaw' | 'viewPitch' | 'wanted'> {}
 
 export type ServerMsg =
   | { t: 'welcome'; v: number; you: number; city: string; session: string; tick: number; hz: number; time: number; scale: number }
@@ -119,6 +120,8 @@ export type ServerMsg =
   /** stan drzwi we wnętrzach: zmiany (albo pełna lista przy dołączeniu) [id, otwarte] */
   /** stany drzwi: id -> bity DOOR_* (shared/src/interiors/interiors.ts) */
   | { t: 'doors'; s: [string, number][]; all?: boolean }
+  /** kabiny wind (punkt 36): id -> stan */
+  | { t: 'lifts'; s: [string, LiftState][]; all?: boolean }
   /** tryb wnętrz budynków na serwerze (testowy przełącznik: bez wnętrz = bez mieszkań, lokali i wejść) */
   | { t: 'interiors'; on: boolean }
   | { t: 'stats'; tickMs: number; tickMsMax: number; entities: number; cars: number; peds: number; police: number; interiors: number }
@@ -144,4 +147,4 @@ export type ClientMsg =
   | { t: 'setInteriors'; on: boolean }
   | { t: 'setTraffic'; cars: number; peds: number };
 
-export const playerInfo = (p: PlayerState): PlayerInfo => ({ id: p.id, name: p.name, color: p.color, walker: p.walker, vehicle: p.vehicle, passenger: p.passenger, ride: p.ride, rideOff: p.rideOff ?? null, wanted: p.wanted, viewSeq: p.viewSeq, viewYaw: p.viewYaw, viewPitch: p.viewPitch });
+export const playerInfo = (p: PlayerState): PlayerInfo => ({ id: p.id, name: p.name, color: p.color, walker: p.walker, vehicle: p.vehicle, passenger: p.passenger, ride: p.ride, rideOff: p.rideOff ?? null, inLift: p.inLift ?? null, wanted: p.wanted, viewSeq: p.viewSeq, viewYaw: p.viewYaw, viewPitch: p.viewPitch });

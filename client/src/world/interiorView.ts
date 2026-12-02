@@ -9,6 +9,7 @@ import { GeoBuilder, type V3 } from './geometry';
 import { drawItem } from './furniture';
 import type { WindowUniforms } from './tiles/windows';
 import { MAX_DOORS } from './tiles/windows';
+import { LiftView } from './liftView';
 
 const WALL = .06;
 /** Kolory ścian (wypełnienie) wg rodzaju pomieszczenia; krawędzie fosforowe. */
@@ -36,7 +37,9 @@ export class InteriorView {
   private doorObjs: THREE.Object3D[] = []; private doorKey = '';
   /** neony klubów w piwnicach (z daleka, niezależnie od wnętrz) */
   private neons = new Map<number, THREE.Mesh>(); private neonT = -1e9;
-  constructor(private world: World) { this.group.name = 'wnętrza'; }
+  /** kabiny wind (punkt 36) */
+  readonly liftView: LiftView;
+  constructor(private world: World) { this.group.name = 'wnętrza'; this.liftView = new LiftView(world); this.group.add(this.liftView.group); }
 
   /** Przebudowa po zmianie zestawu pięter; wycięcia drzwi w ścianach budynków. */
   update(x: number, z: number, doors: WindowUniforms | null, extra: { c: [number, number]; u: [number, number]; w: number; y0: number; y1: number; up?: number }[] = []): void {
@@ -71,7 +74,7 @@ export class InteriorView {
     for (const [id, m] of this.neons) if (!keep.has(id)) { this.group.remove(m); disposeNeon(m); this.neons.delete(id); }
   }
 
-  dispose(): void { for (const m of this.neons.values()) { this.group.remove(m); disposeNeon(m); } this.neons.clear(); for (const objs of this.levels.values()) for (const o of objs) { this.group.remove(o); dispose(o); } this.levels.clear(); for (const o of this.doorObjs) { this.group.remove(o); dispose(o); } this.doorObjs = []; }
+  dispose(): void { this.liftView.dispose(); for (const m of this.neons.values()) { this.group.remove(m); disposeNeon(m); } this.neons.clear(); for (const objs of this.levels.values()) for (const o of objs) { this.group.remove(o); dispose(o); } this.levels.clear(); for (const o of this.doorObjs) { this.group.remove(o); dispose(o); } this.doorObjs = []; }
 }
 
 const NEON_GEO = new THREE.BoxGeometry(1, 1, 1);

@@ -424,10 +424,31 @@ describe('windy i nowe budynki (punkt 23)', () => {
     const s0 = w.support(lx, lz, pl.f0)!; expect(s0).toBeTruthy(); // przed windą na parterze da się stanąć
     Object.assign(wk, { x: lx, z: lz, y: s0.h, reg: s0.r!.id });
     expect(w.interiors.nearLift(wk.x, wk.z, wk.y)?.floor).toBe(0);
-    sim.command(p.id, { type: 'lift', floor: 4 });
-    expect(wk.y).toBeCloseTo(pl.f0 + 4 * pl.H, 1); expect(w.regions.get(wk.reg)?.info.nm).toContain('piętro 4');
-    expect(w.interiors.nearLift(wk.x, wk.z, wk.y)?.floor).toBe(4);
-    sim.command(p.id, { type: 'lift', floor: 0 }); expect(wk.y).toBeCloseTo(pl.f0, 1);
+    // punkt 36: kabina stoi na parterze – wejście, jazda na 4. piętro (gracz jedzie z kabiną, bez skoku), wyjście na podest
+    const id = pl.id + '/' + pl.cores.indexOf(co), F = (k: number) => pl.f0 + k * pl.H;
+    sim.command(p.id, { type: 'lift', floor: 4 }); expect(p.inLift).toBe(id);
+    let t = 0, prev = wk.y, maxStep = 0, loaded2 = false;
+    while (t < 30 && !(w.interiors.liftState(pl, pl.cores.indexOf(co)).st === 1 && Math.abs(wk.y - F(4)) < .01)) {
+      sim.endStep(); t += 1 / 30; maxStep = Math.max(maxStep, Math.abs(wk.y - prev)); prev = wk.y;
+      if (Math.abs(wk.y - F(2)) < 1) loaded2 ||= lv.levels.has(2) && lv.levels.has(3);
+    }
+    expect(wk.y).toBeCloseTo(F(4), 2); expect(maxStep).toBeLessThan(.06); // 1,5 m/s – płynnie
+    expect(t).toBeGreaterThan(4 * pl.H / 1.5); expect(t).toBeLessThan(4 * pl.H / 1.5 + 3);
+    expect(loaded2).toBe(true); // piętra wczytywane w trakcie jazdy
+    expect(sim.command(p.id, { type: 'enter' })).toBeUndefined(); expect(p.inLift).toBeNull();
+    expect(w.regions.get(wk.reg)?.info.nm).toContain('piętro 4'); expect(w.interiors.nearLift(wk.x, wk.z, wk.y)?.floor).toBe(4);
+    // ktoś zjeżdża na parter… (kabina odjeżdża), gracz na 4. piętrze wzywa windę: kabina przyjeżdża i otwiera drzwi
+    for (let i = 0; i < 30 * 6; i++) sim.endStep(); // drzwi się zamykają
+    (sim as unknown as { liftCall(id: string, k: number): void }).liftCall(id, 0);
+    for (let i = 0; i < 30 * 16; i++) sim.endStep(); expect(w.interiors.liftState(pl, pl.cores.indexOf(co))).toMatchObject({ st: 0 }); expect(w.interiors.liftState(pl, pl.cores.indexOf(co)).y).toBeCloseTo(F(0), 2);
+    expect(sim.command(p.id, { type: 'lift', floor: 4 })).toContain('Winda jedzie');
+    t = 0; while (t < 30 && w.interiors.liftState(pl, pl.cores.indexOf(co)).st !== 1) { sim.endStep(); t += 1 / 30; }
+    expect(w.interiors.liftState(pl, pl.cores.indexOf(co)).y).toBeCloseTo(F(4), 2);
+    sim.command(p.id, { type: 'lift', floor: 0 }); expect(p.inLift).toBe(id);
+    expect(sim.command(p.id, { type: 'enter' })).toBeUndefined(); // drzwi jeszcze otwarte: można się rozmyślić
+    sim.command(p.id, { type: 'lift', floor: 0 }); for (let i = 0; i < 60; i++) sim.endStep();
+    expect(sim.command(p.id, { type: 'enter' })).toContain('Winda jedzie'); // w biegu nie wysiądzie
+    for (let i = 0; i < 30 * 12; i++) sim.endStep(); expect(wk.y).toBeCloseTo(F(0), 2);
   });
 
   it('biura i hotele mają wnętrza (budynek korytarzowy z lokalami „Biuro” / pokojami hotelowymi)', () => {

@@ -397,7 +397,7 @@ export class Game {
     // wnętrza budynków wokół gracza (ten sam algorytm co na serwerze: przewidywanie ruchu się zgadza)
     if (this.interiors) {
       if (now - this.lastInt > 300) { this.lastInt = now; const me = s0Pos(this); w.interiors.sync(me ? [me] : []); }
-      this.interiors.update(P.x, P.z, this.view!.streamer.mats.windows, this.view!.signs.holes);
+      this.interiors.update(P.x, P.z, this.view!.streamer.mats.windows, this.view!.signs.holes); { const il = s.player()?.inLift; this.interiors.liftView.update(dt, il ? { id: il, y: P.y } : null); }
       this.view!.signs.animateDoors(id => w.interiors.isOpen(shopDoorId(id)), dt); // drzwi sklepów (punkt 34)
     }
     T.lap('wnętrza');

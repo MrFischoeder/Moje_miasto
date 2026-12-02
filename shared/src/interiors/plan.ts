@@ -356,7 +356,7 @@ export function buildLevel(p: Plan, k: number): Level {
     L.slabs.push({ r: rect(cx0, yl, cx1, Dc), axis: 'y', ya: F(k), yb: F(k), steps: false });
     L.walks.push({ r: rect(cx0 + .3, yl - .05, cx1 - .3, Dc - .3 - (c.lift ? LIFT_D : 0)), axis: 'y', ya: F(k), yb: F(k), nm });
     if (c.lift) { // szyb windy w głębi podestu: kabina widoczna przez otwarte drzwi (wybór piętra: Interiors.nearLift, sim.lift)
-      const lb: Box = { name: 'Winda', kind: 'lift', r: rect(cx0, Dc - LIFT_D, cx1, Dc), y: F(k), h: H - .2, holes: [], floor: true, ceil: true, unit: -1 };
+      const lb: Box = { name: 'Winda', kind: 'lift', r: rect(cx0, Dc - LIFT_D, cx1, Dc), y: F(k), h: k < top ? H : H - .2, holes: [], floor: k === 0, ceil: k === top, unit: -1 }; // szyb bez stropów między piętrami: kabina jeździ (punkt 36)
       L.boxes.push(lb); addHole(L.boxes, { axis: 'y', at: Dc - LIFT_D, a: cxm - LIFT_DOOR / 2, b: cxm + LIFT_DOOR / 2 }, F(k), F(k) + 2.1, 'door', [lb]);
     }
     if (k < top) {

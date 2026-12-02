@@ -27,6 +27,11 @@ export function doorOpenByDefault(id: string): boolean { return (doorDefault(id)
 
 export interface InteriorsHost extends PlanWorld { readonly regions: RegionIndex }
 
+/** Kabina windy: y – wysokość podłogi kabiny, to – wysokość docelowa, st: 0 stoi (drzwi zamknięte), 1 drzwi otwarte, 2 jedzie. */
+export interface LiftState { y: number; to: number; st: 0 | 1 | 2 }
+/** Prędkość kabiny windy [m/s]. */
+export const LIFT_V = 1.5;
+
 export class Interiors {
   readonly live = new Map<number, Live>();
   /** rośnie przy każdej zmianie (widok klienta przebudowuje się po zmianie) */
@@ -45,6 +50,9 @@ export class Interiors {
   private doorState = new Map<string, number>();
   /** rośnie przy zmianie stanu drzwi (widok skrzydeł) */
   doorVersion = 0;
+  /** kabiny wind (punkt 36): id „plan/klatka” -> wysokość podłogi kabiny, cel, stan (0 stoi zamknięta, 1 drzwi otwarte, 2 jedzie);
+   *  bez wpisu: kabina stoi zamknięta na parterze. Zmienia serwer (Simulation.stepLifts), klient dostaje 'lifts'. */
+  readonly lifts = new Map<string, LiftState>();
 
   constructor(private host: InteriorsHost) {}
 
@@ -185,6 +193,8 @@ export class Interiors {
     this.doorVersion++; return true;
   }
   /** Wszystkie drzwi w stanie domyślnym (przed pełną listą z serwera). */
+  /** Stan kabiny windy (domyślnie: parter, zamknięta). */
+  liftState(p: Plan, core: number): LiftState { return this.lifts.get(p.id + '/' + core) ?? { y: p.f0, to: p.f0, st: 0 }; }
   resetDoors(): void { if (this.doorState.size) { this.doorState.clear(); this.doorVersion++; } }
   /** Drzwi o stanie innym niż domyślny (do wysłania nowemu graczowi). */
   doorStates(): [string, number][] { return [...this.doorState]; }

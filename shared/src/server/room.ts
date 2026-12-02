@@ -87,6 +87,7 @@ export class Room {
   private welcome(c: Conn, pid: number): void {
     this.sendJson(c, { t: 'welcome', v: PROTOCOL_VERSION, you: pid, city: this.world.key, session: this.id, tick: this.sim.tick, hz: SIM_HZ, time: this.clock.now(), scale: this.clock.scale });
     this.sendJson(c, { t: 'doors', s: this.world.interiors.doorStates(), all: true });
+    this.sendJson(c, { t: 'lifts', s: [...this.world.interiors.lifts], all: true });
     this.sendJson(c, { t: 'interiors', on: this.world.interiors.enabled });
   }
 
@@ -261,6 +262,7 @@ export class Room {
       if (sig !== c.meSig) { c.meSig = sig; this.sendJson(c.conn, { t: 'me', hp: Math.round(p.hp), money: p.money, wanted: p.wanted, dead: p.dead > 0, cur: R?.money.cur ?? 'zł', taxi: tx, cab, legal, owned, sold: [...(this.sim.market?.sold ?? [])].slice(-60), inv: p.inv ?? {}, lim: this.sim.trafficRules?.limit(p.id) ?? 0 }); }
     }
     if (this.sim.doorEvents.length) this.broadcast({ t: 'doors', s: this.sim.doorEvents.splice(0) });
+    if (this.sim.liftEvents.length) this.broadcast({ t: 'lifts', s: this.sim.liftEvents.splice(0) });
     if (R) for (const e of R.events.splice(0)) { const c = this.clients.get(e.pid); if (c) this.sendJson(c.conn, { t: 'event', text: e.text, kind: e.kind }); }
   }
 

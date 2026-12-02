@@ -16,9 +16,12 @@ import { MarketService } from '../game/marketService';
 import { isOpen, shopKind, SHOP_R } from '../game/shops';
 import { shopAlarm, type Front } from '../game/shopfronts';
 import { INTERCOM_LINES, intercomAnswer } from '../game/intercom';
-import { intercomUnits } from '../interiors/plan';
+import { toWorld } from '../interiors/geom';
+import { intercomUnits, LIFT_D, type Plan } from '../interiors/plan';
 import { CAB_OK, CAR_PRICE, DZIUPLA, DZIUPLA_R, REREG_SHARE } from '../game/cars';
-import { DOOR_BROKEN, DOOR_LOCKED, DOOR_OPEN } from '../interiors/interiors';
+import { DOOR_BROKEN, DOOR_LOCKED, DOOR_OPEN, LIFT_V, type LiftState } from '../interiors/interiors';
+/** czas otwarcia drzwi windy na przystanku [s] */
+const LIFT_OPEN = 6;
 import { SIM_DT } from './loop';
 import { carStep, flyStep, heliStep, walkStep } from './vehicles';
 import { carBody, impact, massOf, overlap, type Body } from './collide';
@@ -45,6 +48,14 @@ export class Simulation {
   readonly players = new Map<number, PlayerState>();
   /** zmiany stanu drzwi do rozesłania graczom [id, otwarte] */
   readonly doorEvents: [string, number][] = [];
+  /** zmiany kabin wind do rozesłania (punkt 36) */
+  readonly liftEvents: [string, LiftState][] = [];
+  /** windy w ruchu lub z zamówieniami: id -> kolejka pięter */
+  private liftQ = new Map<string, number[]>();
+  /** czas do zamknięcia drzwi kabiny [s] */
+  private liftT = new Map<string, number>();
+  /** krok wejścia gracza do kabiny (wyjście krokiem dopiero po chwili) */
+  private liftIn = new Map<number, number>();
   /** kopniaki w drzwi zamknięte na klucz: id drzwi -> [licznik, czas ostatniego] */
   private kicks = new Map<string, [number, number]>();
   private readonly inputs = new Map<number, InputCmd>();
@@ -209,7 +220,7 @@ export class Simulation {
   /** Byt, za którym podąża gracz (pieszy albo pojazd, także jako pasażer). */
   controlled(p: PlayerState): Entity { return this.entity(p.vehicle ?? p.walker); }
   /** Byt, którym gracz steruje (null dla pasażera). */
-  driven(p: PlayerState): Entity | null { return p.passenger || p.ride || p.dead ? null : this.controlled(p); }
+  driven(p: PlayerState): Entity | null { return p.passenger || p.ride || p.inLift || p.dead ? null : this.controlled(p); }
 
   // ---------- wejście ----------
   setInput(pid: number, cmd: InputCmd): void { this.inputs.set(pid, cmd); }
@@ -221,6 +232,11 @@ export class Simulation {
       if (c.type === 'goStation') { this.leaveRide(p, null); }
       else if (c.type === 'enter' || c.type === 'alight' || c.type === 'mode') return this.alight(p);
       else return;
+    }
+    if (p.inLift) { // w kabinie windy: wybór piętra, wyjście (E / tryb); teleport i zmiana miejsca startu – poza windę
+      if (c.type === 'lift') return this.lift(p, c.floor);
+      if (c.type === 'enter' || c.type === 'alight' || c.type === 'mode') return this.liftExit(p);
+      if (c.type === 'teleport' || c.type === 'spawnAt' || c.type === 'goStation') p.inLift = null; else if (c.type === 'kick') return;
     }
     if (c.type === 'spawnAt') {
       const sp = spawnsOf(this.world.key)[c.i]; if (!sp) return 'Nie ma takiego miejsca startu.';
@@ -307,7 +323,9 @@ export class Simulation {
 
   /** Jeden krok sterowanego bytu gracza (serwer: jeden krok na jedno wejście klienta). */
   stepPlayer(pid: number, cmd: InputCmd): void {
-    const p = this.players.get(pid), e = p && this.driven(p); if (!e) return;
+    const p = this.players.get(pid);
+    if (p?.inLift && Math.abs(cmd.f) > .5 && this.tick - (this.liftIn.get(p.id) ?? 0) > 30) this.liftExit(p); // w windzie: krok w stronę drzwi = wyjście (gdy otwarte)
+    const e = p && this.driven(p); if (!e) return;
     const x = e.x, z = e.z, yaw = e.yaw, v0 = e.speed;
     stepEntity(e, cmd, SIM_DT, this.world);
     // zderzenia auta gracza (punkt 8): z autami (NPC, zaparkowanymi, rozbitymi, radiowozami, innych graczy) i z komunikacją miejską
@@ -368,6 +386,7 @@ export class Simulation {
       const v = this.entity(p.vehicle), wk = this.entity(p.walker); wk.x = v.x; wk.y = v.y; wk.z = v.z;
     }
     // wnętrza budynków wokół graczy (co 1/3 s)
+    this.stepLifts(SIM_DT);
     if (this.tick % 10 === 0) this.syncInteriors();
     this.tick++;
   }
@@ -408,14 +427,74 @@ export class Simulation {
   }
 
   /** Winda (punkt 23): gracz przy drzwiach windy jedzie na wybrane piętro – staje przed drzwiami windy na tym piętrze. */
+  /** Winda (punkt 23, 36). Na podeście: piętro bieżące – wezwanie kabiny; inne piętro przy otwartej kabinie – wejście i jazda.
+   *  W kabinie: dopisanie piętra do kolejki. Kabina jedzie naprawdę (stepLifts), gracz razem z nią. */
   lift(p: PlayerState, floor: number): string | undefined {
     if (p.vehicle != null || p.ride || p.dead) return;
-    const w = this.entity(p.walker), I = this.world.interiors, L = I.nearLift(w.x, w.z, w.y); if (!L) return 'Podejdź do drzwi windy.';
-    const k = Math.max(0, Math.min(L.levels - 1, Math.floor(floor))); if (k === L.floor) return;
-    I.ensureLevel(L.plan.id, k);
-    const q = L.at(k), s = this.world.support(q.x, q.z, q.y);
-    Object.assign(w, { x: q.x, z: q.z, y: s ? s.h : q.y, reg: s?.r ? s.r.id : -1 }); w.vy = 0; w.jy = 0;
-    this.rules?.notify(p, `Winda: ${k === 0 ? 'parter' : 'piętro ' + k}`);
+    const I = this.world.interiors;
+    if (p.inLift) {
+      const g = this.liftGeo(p.inLift); if (!g) { p.inLift = null; return; }
+      const k = Math.max(0, Math.min(g.plan.levels - 1, Math.floor(floor)));
+      this.liftCall(g.id, k); this.liftT.set(g.id, Math.min(this.liftT.get(g.id) ?? 0, 1.2)); return; // drzwi zamykają się zaraz po wyborze
+    }
+    const w = this.entity(p.walker), L = I.nearLift(w.x, w.z, w.y); if (!L) return 'Podejdź do drzwi windy.';
+    const id = L.plan.id + '/' + L.core, s = I.liftState(L.plan, L.core), here = s.st !== 2 && Math.abs(s.y - (L.plan.f0 + L.floor * L.plan.H)) < .05;
+    const k = Math.max(0, Math.min(L.levels - 1, Math.floor(floor)));
+    if (!here) { this.liftCall(id, L.floor); return `Winda jedzie (teraz: ${this.floorText(Math.round((s.y - L.plan.f0) / L.plan.H))}) – poczekaj, aż otworzy drzwi.`; }
+    if (s.st === 0) { this.setLift(id, { ...s, st: 1 }); this.liftQ.set(id, this.liftQ.get(id) ?? []); this.liftT.set(id, 5); }
+    if (k === L.floor) return;
+    // wejście do kabiny: środek kabiny, przodem do drzwi
+    const g = this.liftGeo(id)!; p.inLift = id; this.liftIn.set(p.id, this.tick);
+    Object.assign(w, { x: g.cx, z: g.cz, y: s.y, reg: -1, yaw: g.yawOut }); w.vy = 0; w.jy = 0; p.viewSeq++; p.viewYaw = g.yawOut; p.viewPitch = 0;
+    this.liftCall(id, k); this.liftT.set(id, 1.2);
+  }
+  private floorText(k: number): string { return k === 0 ? 'parter' : 'piętro ' + k; }
+  /** Wyjście z kabiny na podest (drzwi otwarte – kabina stoi na piętrze). */
+  liftExit(p: PlayerState): string | undefined {
+    const id = p.inLift; if (!id) return; const g = this.liftGeo(id); if (!g) { p.inLift = null; return; }
+    const s = this.world.interiors.liftState(g.plan, g.core); if (s.st === 2) return 'Winda jedzie – wysiądziesz, gdy otworzy drzwi.';
+    if (s.st === 0) this.setLift(id, { ...s, st: 1 }), this.liftQ.set(id, this.liftQ.get(id) ?? []); // stoi zamknięta: przycisk otwierania drzwi
+    const k = Math.round((s.y - g.plan.f0) / g.plan.H), q = g.out(k), w = this.entity(p.walker), sp = this.world.support(q.x, q.z, q.y);
+    Object.assign(w, { x: q.x, z: q.z, y: sp ? sp.h : q.y, reg: sp?.r ? sp.r.id : -1 }); w.vy = 0; w.jy = 0; p.inLift = null;
+    this.liftT.set(id, Math.max(this.liftT.get(id) ?? 0, 2));
+  }
+  /** Geometria kabiny: plan, klatka, środek kabiny (świat), kierunek wyjścia, miejsce na podeście przed drzwiami na piętrze k. */
+  private liftGeo(id: string): { id: string; plan: Plan; core: number; cx: number; cz: number; yawOut: number; out: (k: number) => { x: number; z: number; y: number } } | null {
+    const [pid, ci] = id.split('/').map(Number), lv = this.world.interiors.live.get(pid); if (!lv) return null;
+    const plan = lv.plan, co = plan.cores[ci]; if (!co?.lift) return null;
+    const cxm = (co.r.x0 + co.r.x1) / 2, [cx, cz] = toWorld(plan.frame, cxm, co.r.y1 - LIFT_D / 2), f = plan.frame;
+    return { id, plan, core: ci, cx, cz, yawOut: Math.atan2(-f.uz, f.ux), out: k => { const [x, z] = toWorld(f, cxm, co.r.y1 - LIFT_D - .45); return { x, z, y: plan.f0 + k * plan.H }; } };
+  }
+  /** Zamówienie kabiny na piętro k (kolejka bez powtórzeń). */
+  private liftCall(id: string, k: number): void { const q = this.liftQ.get(id) ?? []; if (!q.includes(k)) q.push(k); this.liftQ.set(id, q); }
+  private setLift(id: string, s: LiftState): void { this.world.interiors.lifts.set(id, s); this.liftEvents.push([id, s]); }
+  /** Krok wind: jazda kabin (LIFT_V), drzwi otwarte LIFT_OPEN s na przystanku, gracze w kabinach jadą razem z nimi. */
+  private stepLifts(dt: number): void {
+    const I = this.world.interiors;
+    for (const [id, q] of this.liftQ) {
+      const g = this.liftGeo(id); if (!g) continue;
+      const s0 = I.liftState(g.plan, g.core), s: LiftState = { ...s0 }, F = (k: number) => g.plan.f0 + k * g.plan.H; let ch = false;
+      const next = () => { // następne piętro z kolejki
+        while (q.length) {
+          const ty = F(q[0]); if (Math.abs(ty - s.y) < .05) { q.shift(); s.y = ty; s.to = ty; s.st = 1; this.liftT.set(id, LIFT_OPEN); ch = true; return; }
+          s.to = ty; s.st = 2; ch = true; return;
+        }
+      };
+      if (s.st === 2) {
+        const d = s.to - s.y, st = LIFT_V * dt;
+        if (Math.abs(d) <= st) { s.y = s.to; s.st = 1; this.liftT.set(id, LIFT_OPEN); if (q.length && Math.abs(F(q[0]) - s.y) < .05) q.shift(); ch = true; }
+        else { s.y += Math.sign(d) * st; if (this.tick % 15 === 0) ch = true; else I.lifts.set(id, s); } // klient przewiduje ruch, korekta co 0,5 s
+      } else if (s.st === 1) {
+        const t = (this.liftT.get(id) ?? 0) - dt; this.liftT.set(id, t);
+        if (t <= 0) { if (q.length) next(); else { s.st = 0; ch = true; } }
+      } else next();
+      if (ch) this.setLift(id, s);
+      if (!q.length && s.st === 0) { this.liftQ.delete(id); this.liftT.delete(id); }
+    }
+    for (const p of this.players.values()) if (p.inLift) { // pasażerowie kabiny
+      const g = this.liftGeo(p.inLift); if (!g || p.dead) { p.inLift = null; continue; }
+      const w = this.entity(p.walker), s = I.liftState(g.plan, g.core); w.x = g.cx; w.z = g.cz; w.y = s.y; w.vy = 0; w.jy = 0; w.reg = -1;
+    }
   }
 
   /** domofon: lokal -> czas [s], do którego się nie odezwie (po rozmowie) */
