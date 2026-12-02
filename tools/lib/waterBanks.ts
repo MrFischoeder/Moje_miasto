@@ -5,7 +5,7 @@
 //    obrysu (mediana terenu 6–14 m od brzegu, wygładzona wzdłuż brzegu); teren 1,2–7 m od brzegu wyrównany do korony.
 //    Mur i bruk rysuje client/src/world/tiles/tileView.ts po gładkim obrysie z OSM; fizyka: pas bruku jako pomost (world.ts).
 // Oryginalny NMT: kopia w .cache/terrain-orig/<miasto> (narzędzie można uruchamiać wielokrotnie).
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DemTile, Terrain } from '../../shared/src/world/terrain';
@@ -381,5 +381,6 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   for (const t of tiles.values()) for (const a of t.a) if (a.qk) a.qk = a.qk.map((K, ri) => { const f = ri ? a.i![ri - 1] : a.o; return K.map((k, i) => k && nearBridge(f[2 * i], f[2 * i + 1]) ? 0 : k); });
   console.log(`nabrzeża: uzupełnione punkty bez danych NMT przy wodzie: ${nan}`);
   writeFileSync(marker, 'teren przetworzony przez tools/lib/waterBanks.ts; oryginał w .cache/terrain-orig\n');
+  rmSync(join(dir, '.mosty'), { force: true }); // teren odtworzony z oryginału: obniżenia pod mostami do przeliczenia (tools/lib/bridgeProfiles.ts)
   return { tiles: level.size, quayVerts, demTiles };
 }

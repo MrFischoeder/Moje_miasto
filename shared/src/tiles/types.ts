@@ -154,6 +154,10 @@ export interface TileData {
   jx?: TileJunction[];
   /** ogrodzenia posesji z domami jednorodzinnymi (tools/lib/plots.ts) */
   fe?: TileFence[];
+  /** chodniki jako jedna płyta: wielokąty [obrys, dziury...] przycięte do kafla (tools/lib/sidewalkPolys.ts) */
+  swp?: Flat[][];
+  /** torowiska tramwajowe jako jedna płyta (jak swp; poza mostami) */
+  tbp?: Flat[][];
   n: TileNode[];
   g: GraphNode[];
   poi: TilePoi[];

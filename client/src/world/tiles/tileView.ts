@@ -7,7 +7,7 @@ import { toXZ, type World } from '@miasto/shared/world/world';
 import { deckY } from '@miasto/shared/world/bridges';
 import type { XZ } from '@miasto/shared/world/collision';
 import { isVehicleRoad } from '@miasto/shared/tiles/build';
-import type { AreaKind, TileBuilding, TileData, TileRoad } from '@miasto/shared/tiles/types';
+import type { AreaKind, Flat, TileBuilding, TileData, TileRoad } from '@miasto/shared/tiles/types';
 import { MAX_SEG } from '../geometry';
 import { classify, type BuildingClass } from '@miasto/shared/interiors/facade';
 import { TileWindows, WIN_STRIDE, WindowMaterials, wallWindows } from './physWindows';
@@ -78,7 +78,7 @@ const AREA: Record<AreaKind, { fill: RGB; order: number }> = {
   pitch: { fill: PAL.pitch, order: 2 }, parking: { fill: PAL.parking, order: 2 }, square: { fill: PAL.square, order: 2 }, water: { fill: PAL.water, order: 0 },
 };
 /** wysokość chodnika nad jezdnią (krawężnik) i torowisk [m] */
-const CURB = .15;
+const CURB = .15, TRAM_BH = .12;
 const HOUSE = ['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'farm'];
 const INDUSTRY = ['industrial', 'warehouse', 'service', 'garage', 'garages', 'hangar', 'manufacture', 'shed', 'roof', 'carport'];
 const SHOPS = ['retail', 'commercial', 'supermarket', 'kiosk'];
@@ -100,6 +100,8 @@ function churchFacade(fc: BuildingClass, b: TileBuilding): BuildingClass {
 }
 /** balustrady mostów: strona pomostu, strona zewnętrzna, poręcz */
 const BAL_IN: RGB = [.55, .55, .53], BAL_OUT: RGB = [.5, .5, .48], BAL_TOP: RGB = [.42, .44, .45];
+/** pomost mostu: grubość [m], boki i podpory, spód */
+const DECK_T = 1, DECK_SIDE: RGB = [.52, .52, .5], DECK_UNDER: RGB = [.36, .36, .36];
 /** wysokość bramy przejazdowej [m] */
 const PASS_H = 3.8;
 /** balustrady balkonów bloków */
@@ -691,13 +693,36 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       if (turn) disc(buf, p[i], o(R, i), yAt(ys, i, dy), col);
     }
   };
+  // pomost mostu jako bryła (punkt 43): boki i spód na grubość DECK_T, podpory co ok. 25 m tam, gdzie pomost wisi nad gruntem
+  //   (nie na jezdni ani torach pod spodem)
+  const railSegs: { a: XZ; b: XZ }[] = []; for (const q of t.l) if (!q.br) { const pp = toXZ(q.p); for (let i = 0; i + 1 < pp.length; i++) railSegs.push({ a: pp[i], b: pp[i + 1] }); }
+  const onRail = (x: number, z: number) => railSegs.some(sg => { const dx = sg.b[0] - sg.a[0], dz = sg.b[1] - sg.a[1], L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - sg.a[0]) * dx + (z - sg.a[1]) * dz) / L2)); return Math.hypot(sg.a[0] + dx * u - x, sg.a[1] + dz * u - z) < 2.6; });
+  const deckBody = (p: XZ[], n: XZ[], ext: number, ys: Ys) => {
+    for (const sd of [-1, 1]) wall(S, p, n, sd * ext, ys, -DECK_T, -.02, DECK_SIDE);
+    strip(S, p, n, -ext, ext, ys, DECK_UNDER, -DECK_T);
+    if (!g) return;
+    let acc = 0, next = 12;
+    for (let i = 0; i + 1 < p.length; i++) {
+      const A = p[i], B = p[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1e-6) { continue; }
+      while (next <= acc + L) {
+        const u = (next - acc) / L, x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u, y = yAt(ys, i) + (yAt(ys, i + 1) - yAt(ys, i)) * u - DECK_T, gy = g(x, z);
+        next += 25;
+        if (y - gy < 2.5) continue;
+        const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, nx = -uz, nz = ux, a = .6, c = Math.min(ext * .7, 3);
+        const cs: XZ[] = [[x - ux * a - nx * c, z - uz * a - nz * c], [x + ux * a - nx * c, z + uz * a - nz * c], [x + ux * a + nx * c, z + uz * a + nz * c], [x - ux * a + nx * c, z - uz * a + nz * c]];
+        if ([[x, z] as XZ, ...cs].some(q => onOtherRoad(q[0], q[1], -1) || onRail(q[0], q[1]))) continue;
+        for (let k = 0; k < 4; k++) { const P = cs[k], Q = cs[(k + 1) % 4]; S.quad([P[0], gy - .5, P[1]], [Q[0], gy - .5, Q[1]], [Q[0], y, Q[1]], [P[0], y, P[1]], DECK_SIDE); }
+      }
+      acc += L;
+    }
+  };
   const drawRoad = (r: TileRoad) => {
     const veh = isVehicleRoad(r.k), cj = veh && !r.br ? cutJ(densify(toXZ(r.p), SEG), r.w / 2) : null; // jezdnia: punkty na brzegach skrzyżowań
     const p = cj ? cj.p : densify(toXZ(r.p), SEG), n = offsets(p), hw = r.w / 2, ys = r.br ? deckYs(p, r.bw) : gys(p);
     for (let i = 0; i < r.j.length; i += 2) roadW.set(r.j[i + 1], Math.max(roadW.get(r.j[i + 1]) || 0, r.w));
     if (r.br) {
       const ext = hw + (r.sw ? 2.5 : 0);
-      strip(S, p, n, -ext, ext, ys, C.deck, -.02);
+      strip(S, p, n, -ext, ext, ys, C.deck, -.02); deckBody(p, n, ext + .25, ys);
       // balustrada: niski murek z poręczą (bryła, bez linii unoszących się nad pomostem)
       for (const sd of [-1, 1]) { const s0 = sd * ext, s1 = sd * (ext + .25);
         // obok (na zewnątrz tej krawędzi) inna jezdnia albo tory na moście: bez balustrady pośrodku mostu
@@ -726,7 +751,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
     else strip(F[3], p, n, nH, Rr, ys, col);
     joins(F[3], p, H, ys, col, 0);
     const skip0 = near(hw + 4), skip = (x: number, z: number) => skip0(x, z) || inJShape(x, z);
-    if (r.sw) for (const side of [-1, 1]) {
+    if (r.sw && !(t.swp && !r.br)) for (const side of [-1, 1]) {
       if (!((side < 0 && r.sw & 1) || (side > 0 && r.sw & 2))) continue;
       // chodnik podniesiony o krawężnik: nawierzchnia, ściana krawężnika od jezdni, zewnętrzna krawędź
       const swW = r.swW?.[side < 0 ? 0 : 1] ?? 2.5, at = (o: Off, i: number) => typeof o === 'number' ? o : o[i], e0 = offMap(H, v => side * v);
@@ -760,20 +785,45 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       }
     }
   };
+  // płyty z potoku (tools/lib/sidewalkPolys.ts, punkt 43): chodniki (swp) i torowiska tramwajowe (tbp) jako jedna bryła na kafel:
+  //   wierzch na wysokości h, ściana boczna (krawężnik) po obrysie, bez ścian na cięciu granicy kafla.
+  //   Z płytami pasy chodnika wzdłuż ulic, w łukach narożników i podsypka tramwaju nie są rysowane osobno (poza mostami).
+  const slab = (polys: Flat[][], h: number, top: RGB, side: RGB) => {
+    const x0 = t.x * t.size, z0 = t.y * t.size, x1 = x0 + t.size, z1 = z0 + t.size, onB = (a: number, b: number, e: number) => Math.abs(a - e) < .03 && Math.abs(b - e) < .03;
+    for (const poly of polys) {
+      const rings = poly.map(toXZ); if (rings[0].length < 3) continue;
+      fillPoly(RB, rings[0], rings.slice(1), LIFT + h, top, g);
+      rings.forEach((r, k) => {
+        const sg = (Math.sign(area2(r)) || 1) * (k ? 1 : -1); // na zewnątrz płyty (obrys: od środka, dziura: do środka dziury)
+        for (let i = 0; i < r.length; i++) {
+          const A = r[i], B = r[(i + 1) % r.length], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1e-3) continue;
+          if (onB(A[0], B[0], x0) || onB(A[0], B[0], x1) || onB(A[1], B[1], z0) || onB(A[1], B[1], z1)) continue;
+          const nx = -(B[1] - A[1]) / L * sg, nz = (B[0] - A[0]) / L * sg, m = Math.max(1, Math.ceil(L / SEG));
+          for (let j = 0; j < m; j++) {
+            const P: XZ = [A[0] + (B[0] - A[0]) * j / m, A[1] + (B[1] - A[1]) * j / m], Q: XZ = [A[0] + (B[0] - A[0]) * (j + 1) / m, A[1] + (B[1] - A[1]) * (j + 1) / m];
+            const yp = (g ? g(P[0], P[1]) : 0) + LIFT, yq = (g ? g(Q[0], Q[1]) : 0) + LIFT;
+            RB.quad([P[0], yp - .02, P[1]], [Q[0], yq - .02, Q[1]], [Q[0], yq + h, Q[1]], [P[0], yp + h, P[1]], side, [nx, 0, nz]);
+          }
+        }
+      });
+    }
+  };
+  if (t.swp) slab(t.swp, CURB, PAL.sidewalk, PAL.curb);
+  if (t.tbp) slab(t.tbp, TRAM_BH, PAL.tramBed, PAL.curb);
   // drogi i przejścia w tunelu (np. pod placem Dominikańskim): pod ziemią, na powierzchni nierysowane (czarne pasy = „dziura”)
   for (const r of t.r) if (!isVehicleRoad(r.k) && !r.tu) drawRoad(r);
   for (const r of t.r) if (isVehicleRoad(r.k) && !r.tu) drawRoad(r);
 
   // --- tory ---
   for (const l of t.l) {
-    const p = densify(toXZ(l.p), SEG), n = offsets(p), ys = l.br ? deckYs(p, l.bw) : gys(p), tram = l.k === 'tram';
+    const p = densify(toXZ(l.p), SEG), n = offsets(p), ys = l.br ? deckYs(p, l.bw) : gys(p), tram = l.k === 'tram' || l.k === 'light_rail';
     // torowisko wyżej niż jezdnia i chodnik: podsypka (tramwaj: trawiaste), podkłady, szyny
-    const bw = tram ? 1.35 : 1.6, bh = tram ? .12 : .18;
-    strip(RB, p, n, -bw, bw, ys, tram ? PAL.tramBed : PAL.ballast, bh); for (const sd of [-bw, bw]) wall(RB, p, n, sd, ys, 0, bh, tram ? PAL.curb : PAL.ballast);
+    const bw = tram ? 1.35 : 1.6, bh = tram ? TRAM_BH : .18;
+    if (!(tram && t.tbp && !l.br)) { strip(RB, p, n, -bw, bw, ys, tram ? PAL.tramBed : PAL.ballast, bh); for (const sd of [-bw, bw]) wall(RB, p, n, sd, ys, 0, bh, tram ? PAL.curb : PAL.ballast); }
     if (!tram) sleepers(RB, p, n, ys, bh + .02, 1.25, .9, PAL.sleeper);
     for (const s0 of [-.72, .72]) { strip(RB, p, n, s0 - .035, s0 + .035, ys, PAL.rail, bh + .14); for (const sd of [s0 - .035, s0 + .035]) wall(RB, p, n, sd, ys, bh, bh + .14, PAL.rail); }
     if (l.br) {
-      strip(S, p, n, -2.2, 2.2, ys, C.deck, -.02);
+      strip(S, p, n, -2.2, 2.2, ys, C.deck, -.02); deckBody(p, n, 2.45, ys);
       const mi = Math.floor(p.length / 2), mp = p[mi], mn = n[mi];
       for (const sd of [-1, 1]) { if (otherBridge(mp[0] + mn[0] * sd * 3.7, mp[1] + mn[1] * sd * 3.7, l.id)) continue;
         wall(S, p, n, sd * 2.2, ys, -.02, .95, BAL_IN); wall(S, p, n, sd * 2.45, ys, -.6, .95, BAL_OUT); strip(S, p, n, Math.min(sd * 2.2, sd * 2.45), Math.max(sd * 2.2, sd * 2.45), ys, BAL_TOP, .97); }
@@ -798,7 +848,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
           const c = J.sh.c, P: XZ = [c[i], c[i + 1]], O: XZ = [c[i + 2], c[i + 3]], R = c[i + 4], a0 = c[i + 5], da = c[i + 6], sw = c[i + 7], N = 7, arc: XZ[] = [], nrm: XZ[] = [];
           for (let k = 0; k <= N; k++) { const an = a0 + da * k / N, ex = Math.cos(an), ez = Math.sin(an); arc.push([O[0] + ex * R, O[1] + ez * R]); nrm.push([-ex, -ez]); }
           const yP = yG(P); for (let k = 0; k < N; k++) F[3].tri([P[0], yP, P[1]], [arc[k][0], yG(arc[k]), arc[k][1]], [arc[k + 1][0], yG(arc[k + 1]), arc[k + 1][1]], C.road, [0, 1, 0]);
-          if (sw <= 0) continue;
+          if (sw <= 0 || t.swp) continue;
           const ys = arc.map(q => g(q[0], q[1]) + LIFT) as Ys; // chodnik wzdłuż łuku (od krawężnika w stronę środka łuku), krawężnik od jezdni
           strip(RB, arc, nrm, 0, sw, ys, PAL.sidewalk, CURB); wall(RB, arc, nrm, 0, ys, 0, CURB, PAL.curb); wall(RB, arc, nrm, sw, ys, 0, CURB, PAL.sidewalk);
         }
@@ -833,7 +883,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
         for (let k = 0; k <= N; k++) { const an = a0 + da * k / N, ex = Math.cos(an), ez = Math.sin(an); arc.push([O[0] + ex * RF, O[1] + ez * RF]); nrm.push([-ex, -ez]); }
         // asfalt od łuku do przecięcia krawężników (zaokrąglony narożnik jezdni)
         for (let k = 0; k < N; k++) F[3].tri([P[0], y, P[1]], [arc[k][0], y, arc[k][1]], [arc[k + 1][0], y, arc[k + 1][1]], C.road, [0, 1, 0]);
-        if (!A.sw || !B.sw) continue;
+        if (!A.sw || !B.sw || t.swp) continue;
         // chodnik w narożniku: pas od łuku krawężnika w stronę środka łuku (szerokość chodnika), krawężnik od strony jezdni
         const ys = arc.map(q => g(q[0], q[1]) + LIFT) as Ys;
         strip(RB, arc, nrm, 0, Math.min(SW, RF - .3), ys, PAL.sidewalk, CURB); wall(RB, arc, nrm, 0, ys, 0, CURB, PAL.curb);
