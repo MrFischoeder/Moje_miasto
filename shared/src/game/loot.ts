@@ -2,6 +2,7 @@
 // (na wolnym gruncie, nie w budynkach ani w wodzie), gracz podnosi je do plecaka (E / przycisk), może je wyrzucić
 // (aplikacja „Plecak” w telefonie). Plecak ma ograniczoną pojemność (liczba sztuk, także zakupy w sklepach).
 import type { World } from '../world/world';
+import { isDrug } from './drugs';
 
 export interface LootItem { id: number; x: number; y: number; z: number; n: string }
 
@@ -19,7 +20,8 @@ export const BACKPACK = 12, PICK_R = 1.8;
 export const LOOT_SPAWN = 0;
 /** Amunicja liczona w nabojach (punkt 28): nie zajmuje miejsc w plecaku jak przedmioty. */
 export const isAmmo = (n: string): boolean => n.startsWith('Naboje ');
-export const invCount = (inv: Record<string, number> | undefined): number => { let s = 0; for (const [n, v] of Object.entries(inv ?? {})) if (!isAmmo(n)) s += v; return s; };
+/** Zajęte miejsca w plecaku: amunicja nie liczy się wcale, porcje narkotyku (punkt 40) – jedno miejsce na rodzaj. */
+export const invCount = (inv: Record<string, number> | undefined): number => { let s = 0; for (const [n, v] of Object.entries(inv ?? {})) if (!isAmmo(n)) s += isDrug(n) ? (v > 0 ? 1 : 0) : v; return s; };
 
 export class LootService {
   readonly items = new Map<number, LootItem>();

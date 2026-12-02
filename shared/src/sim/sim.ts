@@ -5,6 +5,7 @@ import { BACKPACK, invCount, isAmmo, LootService } from '../game/loot';
 import { Fight } from '../game/fight';
 import { BLACK_MARKET, COMBAT, GUN_CODE, WEAPONS, type WeaponKey } from '../game/combat';
 import { NPCS, rankOf } from '../game/underworld';
+import { DRUG, PRODUCTS, RISK, SITES, StreetMarket, isDrug, progress, riskHit, type DrugSite, type SiteKind } from '../game/drugs';
 import { spawnsOf } from '../game/spawns';
 import { VEH } from './vehicles';
 import { TILE_SIZE, tileKey } from '../tiles/types';
@@ -292,6 +293,7 @@ export class Simulation {
     if (c.type === 'shoot') { this.fight.t = this.tick * SIM_DT; return this.fight.shoot(p, Number(c.yaw), Number(c.pitch), !!c.aim); }
     if (c.type === 'reload') { this.fight.t = this.tick * SIM_DT; return this.fight.reload(p); }
     if (c.type === 'black') return this.blackBuy(p, Number(c.item));
+    if (c.type === 'drug') return this.drug(p, c.a, c.k, c.n);
     if (c.type === 'gang') { this.fight.t = this.tick * SIM_DT; const n = this.fight.spawnGang(p, Math.max(1, Math.min(6, Math.round(Number(c.n) || 3)))); return n ? `🛠 Gangsterzy z bronią: ${n}.` : 'Brak miejsca na gangsterów.'; }
     if (c.type === 'pickup') { // podniesienie przedmiotu do plecaka
       if (p.vehicle != null || p.ride) return;
@@ -414,6 +416,7 @@ export class Simulation {
       w.gun = p.gun && p.vehicle == null && !p.ride && !p.dead ? GUN_CODE[p.gun as WeaponKey] : 0;
     }
     this.fight.step(SIM_DT, this.tick * SIM_DT);
+    if (this.tick % 30 === 0) this.stepDrugs();
     this.loot.step(SIM_DT, [...this.players.values()].filter(p => p.vehicle == null && !p.dead).map(p => this.entity(p.walker)));
     for (const [pid, n] of this.unstuck) {
       const p = this.players.get(pid); if (!p || n <= 0) { this.unstuck.delete(pid); continue; } this.unstuck.set(pid, n - 1);
@@ -778,6 +781,100 @@ export class Simulation {
     p.money = Math.round((p.money - price) * 100) / 100;
     const inv = p.inv ??= {}, n = ammo ? COMBAT.ammoPack[it.n] ?? 10 : 1; inv[it.n] = (inv[it.n] ?? 0) + n;
     return `${who}: „Masz, i nie mów, skąd.” ${it.n}${ammo ? ` (${n} szt.)` : ''} za ${price} ${cur}.`;
+  }
+
+  // ---------- narkotyki (punkt 40) ----------
+  /** popyt na ulicy i przechodnie, którzy już mieli kontakt z gracza towarem */
+  readonly street = new StreetMarket();
+  private siteId = 1;
+  /** Najbliższe własne miejsce produkcji w zasięgu ręki. */
+  private siteNear(p: PlayerState, k?: SiteKind): DrugSite | null {
+    const w = this.entity(p.walker); let best: DrugSite | null = null, bd = DRUG.reach;
+    for (const s of p.labs ?? []) { if (k && s.k !== k) continue; const d = Math.hypot(s.x - w.x, s.z - w.z); if (d <= bd && Math.abs(s.y - w.y) < 2) { bd = d; best = s; } }
+    return best;
+  }
+  /** Środek miasta (pierwsze miejsce startu) – ceny wg dzielnicy. */
+  private centre(): [number, number] { const s = spawnsOf(this.world.key)[0]; return s ? [s.x, s.z] : [0, 0]; }
+  /** Polecenia towaru: uruchomienie produkcji, zbiór, sprzedaż na ulicy, hurt przez telefon. */
+  drug(p: PlayerState, a: string, k?: string, n?: string): string | undefined {
+    if (p.dead) return;
+    const t = this.tick * SIM_DT, cur = this.rules?.money.cur ?? 'zł', inv = p.inv ??= {};
+    const take = (item: string) => { inv[item]--; if (inv[item] <= 0) delete inv[item]; };
+    if (a === 'bulk') { // hurt u Wąskiego (telefon): cały towar danego rodzaju, połowa ceny ulicznej z centrum
+      const name = String(n); if (!isDrug(name) || !inv[name]) return 'Nie masz takiego towaru.';
+      const q = inv[name], pay = Math.round(q * PRODUCTS[name].price * DRUG.bulk * (this.world.key === 'londyn' ? .35 : 1));
+      delete inv[name]; p.money = Math.round((p.money + pay) * 100) / 100; p.rep = (p.rep ?? 0) + Math.min(10, q);
+      return `Wąski: „Biorę wszystko.” ${name} ×${q} za ${pay} ${cur}.`;
+    }
+    if (p.vehicle != null || p.ride) return 'Wysiądź najpierw.';
+    const w = this.entity(p.walker);
+    if (a === 'set') {
+      const kind = k === 'lab' ? 'lab' : 'grow', def = SITES[kind];
+      const old = this.siteNear(p, kind);
+      if (old && old.t0 != null) return `${def.name} już pracuje (${Math.round((progress(old, t) ?? 0) * 100)}%).`;
+      if (!inv[def.feed]) return `Brak surowca: ${def.feed} (czarny rynek w telefonie: Broń).`;
+      if (old) { take(def.feed); old.t0 = t; return `${def.name}: start, gotowe za ${Math.round(def.time / 60)} min.`; }
+      if (!inv[def.kit]) return `Potrzebujesz: ${def.kit} (czarny rynek w telefonie: Broń).`;
+      const b = this.world.support(w.x, w.z, w.y)?.r?.info.b;
+      if (b == null) return `${def.name} tylko w budynku – w mieszkaniu albo piwnicy, nie na ulicy.`;
+      if ((p.labs ?? []).length >= DRUG.maxSites) return `Masz już ${DRUG.maxSites} miejsca produkcji.`;
+      take(def.kit); take(def.feed);
+      (p.labs ??= []).push({ id: this.siteId++, k: kind, x: Math.round(w.x * 10) / 10, y: Math.round(w.y * 100) / 100, z: Math.round(w.z * 10) / 10, b, t0: t });
+      return `${def.name} rozstawione. Gotowe za ${Math.round(def.time / 60)} min. ${kind === 'grow' ? 'Uważaj – zapach może ściągnąć policję.' : 'Uważaj – laboratorium może wybuchnąć.'}`;
+    }
+    if (a === 'take') {
+      const s = this.siteNear(p); if (!s) return 'Tu nie ma twojej uprawy ani laboratorium.';
+      const def = SITES[s.k], pr = progress(s, t);
+      if (pr == null) return `${def.name} stoi puste – dosyp surowca (${def.feed}).`;
+      if (pr < 1) return `${def.name}: jeszcze ${Math.ceil((1 - pr) * def.time / 60)} min.`;
+      if (!inv[def.product] && invCount(p.inv) >= BACKPACK) return `Plecak pełny (${BACKPACK} rzeczy).`;
+      inv[def.product] = (inv[def.product] ?? 0) + def.yield; s.t0 = null;
+      return `Zebrano: ${def.product} ×${def.yield} (masz ${inv[def.product]}).`;
+    }
+    if (a === 'deal') {
+      const name = Object.keys(PRODUCTS).sort((x, y) => PRODUCTS[y].price - PRODUCTS[x].price).find(q => inv[q]);
+      if (!name) return 'Nie masz towaru na sprzedaż.';
+      const tg = this.hitTarget(p), ped = tg && this.peds?.peds.get(tg.e.id);
+      if (!tg || (!ped && !tg.e.police)) return 'Podejdź do przechodnia.';
+      if (tg.e.police) { this.rules?.crime(p, DRUG.copStars, 'Próbowałeś sprzedać towar policjantowi'); return; }
+      if (this.street.asked.has(tg.e.id)) return 'Ten przechodzień już cię zna – szukaj innych.';
+      this.street.asked.add(tg.e.id);
+      w.yaw = Math.atan2(-(tg.e.x - w.x), -(tg.e.z - w.z));
+      const cop = this.rules ? [...this.rules.police.entities()].some(e => e.kind === 'walker' && Math.hypot(e.x - w.x, e.z - w.z) < DRUG.copR && Math.abs(e.y - w.y) < 3) : false;
+      if (cop) { this.rules?.crime(p, DRUG.copStars, 'Handel na oczach policji'); return; }
+      const r = rng(`deal/${tg.e.id}/${this.tick}`);
+      if (r() < DRUG.refuse) {
+        if (ped) ped.flee = 10;
+        if (r() < DRUG.snitch) { this.rules?.crime(p, 1, 'Przechodzień nie chciał towaru', PURSUIT.call); return; }
+        return 'Przechodzień: „Spadaj!” – nie kupił.';
+      }
+      const [cx, cz] = this.centre(), price = this.street.price(name, w.x, w.z, t, cx, cz, this.world.key === 'londyn' ? .35 : 1);
+      take(name); this.street.sold(w.x, w.z, t); p.money = Math.round((p.money + price) * 100) / 100; p.rep = (p.rep ?? 0) + 1;
+      return `Sprzedano: ${name} za ${price} ${cur} (zostało ${inv[name] ?? 0}).`;
+    }
+    return;
+  }
+  /** Ryzyko produkcji co sekundę: nalot po zapachu (uprawa), wybuch (laboratorium). Okno ryzyka co RISK.every s pracy. */
+  private stepDrugs(): void {
+    const t = this.tick * SIM_DT;
+    for (const p of this.players.values()) {
+      if (!p.labs?.length) continue;
+      for (const s of [...p.labs]) {
+        if (s.t0 == null || (progress(s, t) ?? 0) >= 1) continue;
+        const slot = Math.floor((t - s.t0) / RISK.every); if (slot < 1 || t - s.t0 - slot * RISK.every >= 1) continue; // raz na okno
+        if (!riskHit(p.id, s, slot)) continue;
+        p.labs.splice(p.labs.indexOf(s), 1);
+        const w = this.entity(p.walker), d = Math.hypot(w.x - s.x, w.z - s.z);
+        if (s.k === 'grow') {
+          if (d < DRUG.raidNear && !p.dead) this.rules?.crime(p, DRUG.raidStars, 'Nalot policji na uprawę – sąsiedzi poczuli zapach');
+          else this.rules?.notify(p, 'Policja zlikwidowała twoją uprawę (sąsiedzi poczuli zapach).');
+        } else {
+          for (const q of this.players.values()) { const e = this.entity(q.walker); if (Math.hypot(e.x - s.x, e.z - s.z) < DRUG.boomR && Math.abs(e.y - s.y) < 4) this.rules?.hurt(q, DRUG.boomDmg, 'wybuch laboratorium'); }
+          this.rules?.notify(p, '💥 Laboratorium wybuchło – sprzęt stracony.');
+          this.rules?.noise(p, s.x, s.y, s.z, DRUG.boomNoise, 'Wybuch w mieszkaniu');
+        }
+      }
+    }
   }
 
   // ---------- auta gracza: salon i dziupla ----------

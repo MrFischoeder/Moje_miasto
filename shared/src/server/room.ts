@@ -3,10 +3,11 @@
 // Bez Node i DOM: ten sam kod działa w serwerze (WebSocket) i w Workerze (gra jednoosobowa).
 import { Jobs } from '../game/jobs';
 import { Simulation } from '../sim/sim';
+import { progress, SITES } from '../game/drugs';
 import { CITY_TZ, GameClock, localTime } from '../transit/clock';
 import { TransitSystem } from '../transit/system';
 import type { TransitData } from '../transit/timetable';
-import { SIM_HZ } from '../sim/loop';
+import { SIM_DT, SIM_HZ } from '../sim/loop';
 /** strzały słychać (i widać smugi) do tylu metrów od strzelca (punkt 28) */
 const SHOT_HEAR = 500;
 import type { Command, PlayerState, SaveState } from '../sim/types';
@@ -178,6 +179,7 @@ export class Room {
     else if (cmd.type === 'shoot' && Number.isFinite(cmd.yaw) && Number.isFinite(cmd.pitch)) msg = this.sim.command(c.player.id, { type: 'shoot', yaw: Number(cmd.yaw), pitch: Number(cmd.pitch), aim: !!cmd.aim });
     else if (cmd.type === 'reload') msg = this.sim.command(c.player.id, { type: 'reload' });
     else if (cmd.type === 'black' && Number.isInteger(cmd.item)) msg = this.sim.command(c.player.id, { type: 'black', item: cmd.item });
+    else if (cmd.type === 'drug' && ['set', 'take', 'deal', 'bulk'].includes(cmd.a)) msg = this.sim.command(c.player.id, { type: 'drug', a: cmd.a, k: cmd.k === 'lab' ? 'lab' : 'grow', n: typeof cmd.n === 'string' ? cmd.n.slice(0, 40) : undefined });
     else if (cmd.type === 'gang') msg = this.opt.local || this.opt.dev ? this.sim.command(c.player.id, { type: 'gang', n: Number(cmd.n) || 3 }) : 'Tryb deweloperski jest wyłączony na tym serwerze.';
     else if (cmd.type === 'eat' && typeof cmd.n === 'string') msg = this.sim.command(c.player.id, { type: 'eat', n: cmd.n.slice(0, 40) });
     else if (cmd.type === 'spawnAt' && Number.isInteger(cmd.i)) msg = this.sim.command(c.player.id, { type: 'spawnAt', i: cmd.i });
@@ -280,10 +282,12 @@ export class Room {
     for (const c of this.clients.values()) {
       const p = c.player, tx = this.sim.taxi?.info(p.id) ?? null, cab = this.sim.cab?.info(p.id) ?? null, veh = p.vehicle != null ? this.sim.entities.get(p.vehicle) : undefined;
       const legal = !!veh && veh.kind === 'car' && veh.legal === p.id, owned = p.owned ?? [];
-      const sig = `${Math.round(p.hp)}|${Math.round(p.food ?? 100)}|${JSON.stringify(p.dev ?? {})}|${p.money.toFixed(2)}|${p.wanted}|${p.dead > 0}|${tx ? `${tx.st}:${tx.id}:${Math.round(tx.eta / 5)}:${tx.fare}` : ''}|${cab ? `${cab.st}:${cab.target}:${cab.pay}:${cab.earned}` : ''}|${legal}|${owned.join(',')}|${veh?.kind ?? ''}|${this.sim.market?.sold.size ?? 0}|${JSON.stringify(p.inv ?? {})}|${this.sim.trafficRules?.limit(p.id) ?? 0}|${p.rep ?? 0}|${p.gun ?? ''}:${p.gun ? p.mag?.[p.gun] ?? 0 : ''}:${(p.reloadAt ?? 0) > this.sim.fight.t}`;
+      // punkt 40: miejsca produkcji z postępem (co 2%)
+      const labsOut = (p.labs ?? []).map(s => { const pr = progress(s, this.sim.tick * SIM_DT); return { k: s.k, x: s.x, y: s.y, z: s.z, pr: pr == null ? -1 : Math.floor(pr * 50) * 2, left: pr == null ? 0 : Math.ceil((1 - pr) * SITES[s.k].time / 10) * 10 }; }), labs = JSON.stringify(labsOut);
+      const sig = `${Math.round(p.hp)}|${Math.round(p.food ?? 100)}|${JSON.stringify(p.dev ?? {})}|${p.money.toFixed(2)}|${p.wanted}|${p.dead > 0}|${tx ? `${tx.st}:${tx.id}:${Math.round(tx.eta / 5)}:${tx.fare}` : ''}|${cab ? `${cab.st}:${cab.target}:${cab.pay}:${cab.earned}` : ''}|${legal}|${owned.join(',')}|${veh?.kind ?? ''}|${this.sim.market?.sold.size ?? 0}|${JSON.stringify(p.inv ?? {})}|${this.sim.trafficRules?.limit(p.id) ?? 0}|${p.rep ?? 0}|${p.gun ?? ''}:${p.gun ? p.mag?.[p.gun] ?? 0 : ''}:${(p.reloadAt ?? 0) > this.sim.fight.t}|${labs}`;
       // przedmioty do podniesienia w pobliżu (przy zmianie zestawu)
       { const w = this.sim.entities.get(p.walker); if (w) { const it = this.sim.loot.around(w.x, w.z); const ls = it.map(q => q.id).join(','); if (ls !== c.lootSig) { c.lootSig = ls; this.sendJson(c.conn, { t: 'loot', items: it }); } } }
-      if (sig !== c.meSig) { c.meSig = sig; this.sendJson(c.conn, { t: 'me', hp: Math.round(p.hp), food: Math.round(p.food ?? 100), dv: p.dev ?? {}, money: p.money, wanted: p.wanted, dead: p.dead > 0, cur: R?.money.cur ?? 'zł', taxi: tx, cab, legal, owned, sold: [...(this.sim.market?.sold ?? [])].slice(-60), inv: p.inv ?? {}, lim: this.sim.trafficRules?.limit(p.id) ?? 0, rep: p.rep ?? 0, gun: p.gun ?? null, mag: p.gun ? p.mag?.[p.gun] ?? 0 : 0, rl: (p.reloadAt ?? 0) > this.sim.fight.t }); }
+      if (sig !== c.meSig) { c.meSig = sig; this.sendJson(c.conn, { t: 'me', hp: Math.round(p.hp), food: Math.round(p.food ?? 100), dv: p.dev ?? {}, money: p.money, wanted: p.wanted, dead: p.dead > 0, cur: R?.money.cur ?? 'zł', taxi: tx, cab, legal, owned, sold: [...(this.sim.market?.sold ?? [])].slice(-60), inv: p.inv ?? {}, lim: this.sim.trafficRules?.limit(p.id) ?? 0, rep: p.rep ?? 0, gun: p.gun ?? null, mag: p.gun ? p.mag?.[p.gun] ?? 0 : 0, rl: (p.reloadAt ?? 0) > this.sim.fight.t, labs: labsOut }); }
     }
     if (this.sim.doorEvents.length) this.broadcast({ t: 'doors', s: this.sim.doorEvents.splice(0) });
     if (this.sim.liftEvents.length) this.broadcast({ t: 'lifts', s: this.sim.liftEvents.splice(0) });

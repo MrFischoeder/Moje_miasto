@@ -1,6 +1,7 @@
 // Wejście klienta: łączy grę z HUD, menu, minimapą i sterowaniem dotykowym.
 import { isOpen as isShopOpen, shopKind as shopKindOf } from '@miasto/shared/game/shops';
 import { PICK_R } from '@miasto/shared/game/loot';
+import { isDrug, SITES } from '@miasto/shared/game/drugs';
 import { INTERCOM_LINES } from '@miasto/shared/game/intercom';
 import { MONEY } from '@miasto/shared/game/rules';
 import { intercomUnits } from '@miasto/shared/interiors/plan';
@@ -155,6 +156,11 @@ const ui: GameUI = {
     if (!kick && g.mode === 'walk' && !ride && g.session) { const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); for (const q of g.session.entities()) if (q.kind === 'walker' && q.npc && !q.hide && Math.abs(q.y - e.y) < 1.5) { const dx = q.x - e.x, dz = q.z - e.z, d = Math.hypot(dx, dz); if (d < 1.8 && (d < .4 || (dx * fx + dz * fz) / d > .2)) { fist = true; break; } } }
     kb.hidden = !kick && !fist; kb.innerHTML = (fist ? '👊 Uderz' : inv['Łom'] ? 'Podważ łomem' : 'Wyważ') + '<span class="k">B</span>';
     pb.hidden = !kick || !inv['Wytrych']; pb.innerHTML = '🔓 Wytrych<span class="k">N</span>';
+    // towar (punkt 40): przy własnej uprawie / laboratorium – stan i zbiór; przy przechodniu z towarem w plecaku – sprzedaż
+    const site = g.drugSiteNear(), db = $('dealBtn'), hasDrug = Object.keys(inv).some(n => isDrug(n) && inv[n] > 0);
+    db.hidden = !site && !(fist && hasDrug);
+    if (site) db.innerHTML = `${site.k === 'grow' ? '🌿' : '⚗️'} ${SITES[site.k].name}: ${site.pr < 0 ? 'start' : site.pr >= 100 ? 'zbierz' : site.pr + '%'}<span class="k">H</span>`;
+    else db.innerHTML = '💊 Sprzedaj towar<span class="k">H</span>';
     const cab = g.session?.me.cab, cabHint = cab?.target ? ` · ${cab.st === 'pickup' ? 'klient' : 'cel kursu'}: ${Math.round(Math.hypot(cab.target[0] - e.x, cab.target[1] - e.z))} m` : cab ? ' · czekasz na zlecenie' : '';
     const pickHint = inv['Wytrych'] ? ' · N: wytrych' : '';
     const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ${pickHint}` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor && !nearL ? ` · E: ${icom ? 'domofon · B: wyważ' + pickHint : locked ? 'zamknięte na klucz · B: wyważ' + pickHint : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '') + (board ? ` · E: wsiądź (bilet ${(MONEY[g.world.key]?.fare ?? 0).toFixed(2).replace('.', ',')} ${g.session?.me.cur ?? 'zł'})` : '');
@@ -262,6 +268,7 @@ $('xrayBtn').onclick = () => game.toggleXray();
 $('actBtn').onclick = () => { if (openLift() || openIntercom()) return; if (($('actBtn') as HTMLElement & { vault?: boolean }).vault) { game.input.pulseJump(); return; } const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
 $('kickBtn').onclick = () => { game.action('kick'); setTimeout(() => ui.slowFrame(game), 150); };
 $('pickBtn').onclick = () => { game.action('pick'); setTimeout(() => ui.slowFrame(game), 150); };
+$('dealBtn').onclick = () => { game.action('deal'); setTimeout(() => ui.slowFrame(game), 150); };
 $('walkBtn').onclick = () => game.action('modeWalk');
 $('carBtn').onclick = () => game.action('modeCar');
 $('heliBtn').onclick = () => game.action('modeHeli');

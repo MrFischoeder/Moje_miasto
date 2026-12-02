@@ -1,5 +1,6 @@
 // Kariera przestępcza (docs/ZADANIA.md, punkt 27): kontakty z półświatka, respekt i rangi, towar, pobicia.
 // Zlecenia: shared/src/game/jobs.ts; pobicie: Simulation.hit (sim.ts).
+import { DRUG_ILLEGAL } from './drugs';
 
 export interface NpcContact { id: number; name: string; color: string; /** czym się zajmuje (telefon) */ role: string }
 /** Kontakty NPC (identyfikatory ujemne, żeby nie myliły się z graczami). */
@@ -19,8 +20,8 @@ export function rankOf(rep: number): { i: number; name: string; next: number | n
 
 /** Nielegalny towar w plecaku: przepada przy zatrzymaniu (dodatkowa grzywna) i po śmierci. */
 export const TOWAR = 'Paczka z towarem';
-/** Karabin szturmowy i amunicja do niego (czarny rynek, punkt 28) też są nielegalne. */
-export const ILLEGAL = new Set([TOWAR, 'Karabin', 'Naboje 5,56 mm']);
+/** Karabin szturmowy i amunicja do niego (czarny rynek, punkt 28) oraz narkotyki i ich surowce (punkt 40) też są nielegalne. */
+export const ILLEGAL = new Set([TOWAR, 'Karabin', 'Naboje 5,56 mm', ...DRUG_ILLEGAL]);
 /** dodatkowa grzywna za nielegalny towar przy zatrzymaniu [zł] */
 export const TOWAR_FINE = 300;
 

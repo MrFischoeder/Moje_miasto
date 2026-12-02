@@ -27,6 +27,7 @@ import { CameraRig } from '../player/camera';
 import { disposeModel, makeAvatar, makeOfficer, makeHeli, pose as avatarPose, setGun, type AvatarModel, type VehicleModel } from '../player/models';
 import { CombatView } from './combatView';
 import { carsNear, COMBAT, targetOf, traceShot, WEAPON_LIST, WEAPONS, type Target, type WeaponKey } from '@miasto/shared/game/combat';
+import { DRUG } from '@miasto/shared/game/drugs';
 import { makePoliceVehicle, makeAmbulance, makeVehicle, registerHQ, setOccupants, VEHICLE_Q, type Vehicle3D } from '../player/vehicles';
 import { buildHQ } from '../player/vehiclesHQ';
 registerHQ(buildHQ);
@@ -328,7 +329,22 @@ export class Game {
       case 'gun': this.combat.unlock(); if (this.lastMode === 'walk' && !this.riding) this.nextGun(); break;
       case 'reload': if (s?.me.gun) s.sendCommand({ type: 'reload' }); break;
       case 'crouch': if (this.lastMode === 'walk' && !this.riding) this.crouch = !this.crouch; break;
+      case 'deal': { // punkt 40: przy własnej uprawie / laboratorium – zbiór albo start; gdzie indziej – sprzedaż przechodniowi
+        if (this.lastMode !== 'walk' || this.riding || !s) break;
+        const site = this.drugSiteNear();
+        if (site) s.sendCommand(site.pr < 0 ? { type: 'drug', a: 'set', k: site.k } : { type: 'drug', a: 'take' });
+        else s.sendCommand({ type: 'drug', a: 'deal' });
+        break;
+      }
     }
+  }
+
+  /** Własna uprawa / laboratorium w zasięgu ręki (punkt 40; zasięg jak na serwerze). */
+  drugSiteNear(): NetSession['me']['labs'][number] | null {
+    const s = this.session, e = this.controlled(); if (!s || !e || this.lastMode !== 'walk') return null;
+    let best: NetSession['me']['labs'][number] | null = null, bd = DRUG.reach;
+    for (const q of s.me.labs) { const d = Math.hypot(q.x - e.x, q.z - e.z); if (d <= bd && Math.abs(q.y - e.y) < 2) { bd = d; best = q; } }
+    return best;
   }
 
   // ---------- walka (punkt 28) ----------

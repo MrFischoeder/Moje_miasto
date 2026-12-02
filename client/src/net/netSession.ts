@@ -50,7 +50,7 @@ export class NetSession {
   /** własny stan z serwera: zdrowie, pieniądze, gwiazdki */
   /** serwer pozwala na tryb deweloperski (gra lokalna / serwer deweloperski) */
   dev = false;
-  readonly me: { hp: number; food: number; dv: import('@miasto/shared/sim/types').DevFlags; money: number; wanted: number; dead: boolean; cur: string; taxi: import('@miasto/shared/game/taxi').TaxiInfo | null; cab: import('@miasto/shared/game/cabJob').CabInfo | null; legal: boolean; owned: number[]; sold: string[]; inv: Record<string, number>; lim: number; rep: number; gun: string | null; mag: number; rl: boolean } = { hp: 100, food: 100, dv: {}, money: 0, wanted: 0, dead: false, cur: 'zł', taxi: null, cab: null, legal: false, owned: [], sold: [], inv: {}, lim: 0, rep: 0, gun: null, mag: 0, rl: false };
+  readonly me: { hp: number; food: number; dv: import('@miasto/shared/sim/types').DevFlags; money: number; wanted: number; dead: boolean; cur: string; taxi: import('@miasto/shared/game/taxi').TaxiInfo | null; cab: import('@miasto/shared/game/cabJob').CabInfo | null; legal: boolean; owned: number[]; sold: string[]; inv: Record<string, number>; lim: number; rep: number; gun: string | null; mag: number; rl: boolean; labs: NonNullable<Extract<import('@miasto/shared/net/protocol').ServerMsg, { t: 'me' }>['labs']> } = { hp: 100, food: 100, dv: {}, money: 0, wanted: 0, dead: false, cur: 'zł', taxi: null, cab: null, legal: false, owned: [], sold: [], inv: {}, lim: 0, rep: 0, gun: null, mag: 0, rl: false, labs: [] };
   onEvent: (text: string, kind: 'crime' | 'arrest' | 'death' | 'info') => void = () => {};
   /** strzały w pobliżu (punkt 28): [x, y, z, tx, ty, tz, kod broni, trafienie] */
   onShots: (s: number[][]) => void = () => {};
@@ -104,7 +104,7 @@ export class NetSession {
       else if (m.t === 'chat') this.onChat({ ...m, at: performance.now() });
       else if (m.t === 'pm') this.onPm(m);
       else if (m.t === 'time') this.clock.set(m.time, m.scale);
-      else if (m.t === 'me') Object.assign(this.me, { hp: m.hp, food: m.food ?? 100, dv: m.dv ?? {}, money: m.money, wanted: m.wanted, dead: m.dead, cur: m.cur, taxi: m.taxi ?? null, cab: m.cab ?? null, legal: !!m.legal, owned: m.owned ?? [], sold: m.sold ?? [], inv: m.inv ?? {}, lim: m.lim ?? 0, rep: m.rep ?? 0, gun: m.gun ?? null, mag: m.mag ?? 0, rl: !!m.rl });
+      else if (m.t === 'me') Object.assign(this.me, { hp: m.hp, food: m.food ?? 100, dv: m.dv ?? {}, money: m.money, wanted: m.wanted, dead: m.dead, cur: m.cur, taxi: m.taxi ?? null, cab: m.cab ?? null, legal: !!m.legal, owned: m.owned ?? [], sold: m.sold ?? [], inv: m.inv ?? {}, lim: m.lim ?? 0, rep: m.rep ?? 0, gun: m.gun ?? null, mag: m.mag ?? 0, rl: !!m.rl, labs: m.labs ?? [] });
       else if (m.t === 'event') this.onEvent(m.text, m.kind);
       else if (m.t === 'shots') this.onShots(m.s);
       else if (m.t === 'loot') { this.loot = m.items; this.lootVer++; }

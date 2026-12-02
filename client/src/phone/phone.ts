@@ -6,6 +6,7 @@ import './phone.css';
 import { NPCS } from '@miasto/shared/game/jobs';
 import { ILLEGAL, rankOf, RANKS } from '@miasto/shared/game/underworld';
 import { BLACK_MARKET, COMBAT, WEAPON_LIST } from '@miasto/shared/game/combat';
+import { DRUG, PRODUCTS, SITES } from '@miasto/shared/game/drugs';
 import { CAB_OK, CAR_PRICE, DZIUPLA, REREG_SHARE } from '@miasto/shared/game/cars';
 import { VEH } from '@miasto/shared/sim/vehicles';
 import { isOpen, shopKind } from '@miasto/shared/game/shops';
@@ -136,7 +137,7 @@ export class Phone {
   private threadId: number | null = null;
 
   home(): void {
-    this.threadId = null; this.current = () => this.home(); this.view.innerHTML = ''; this.tick();
+    this.threadId = null; this.live = false; this.current = () => this.home(); this.view.innerHTML = ''; this.tick();
     const home = h('div', 'home'), s = this.game.session, money = s ? `${s.me.money.toFixed(0)} ${s.me.cur}` : '';
     const w = h('div', 'widget', `<b>${esc(this.hm())}</b><span>${esc(this.game.cityName)} · ${money}${this.job ? ' · zlecenie: ' + esc(this.job.npc) : ''}</span>`);
     home.append(w);
@@ -150,6 +151,7 @@ export class Phone {
       ['🚕', 'Taxi', '#ffcc00', () => this.taxiApp()],
       ['🎒', 'Plecak', '#8e5b2e', () => this.backpackApp()],
       ['🔫', 'Broń', '#3a3a3c', () => this.gunsApp()],
+      ['🌿', 'Towar', '#2d6a4f', () => this.drugsApp()],
       ['🚗', 'Auta', '#5e5ce6', () => this.carsApp()],
       ['🏷️', 'Giełda', '#ff375f', () => this.marketApp()],
       [GEAR, 'Ustawienia', 'linear-gradient(#a1a1a6,#6e6e73)', () => this.settingsApp()],
@@ -333,6 +335,36 @@ export class Phone {
         if (ok) { const b = h('button', 'btn ok', 'Kup'); b.style.marginLeft = 'auto'; b.onclick = () => { s?.sendCommand({ type: 'black', item: i }); setTimeout(render, 500); }; r.append(b); }
         list.append(r);
       });
+      page.append(list); this.live = true;
+    };
+    this.current = render; render();
+  }
+
+  /** Towar (punkt 40): uprawy i laboratoria gracza, rozstawienie sprzętu z plecaka, sprzedaż hurtem Wąskiemu. */
+  drugsApp(): void {
+    const render = () => {
+      const { page } = this.page('Towar', () => this.home()), list = h('div', 'list'), s = this.game.session, me = s?.me, inv = me?.inv ?? {}, cur = me?.cur ?? 'zł', e = this.game.controlled();
+      list.append(h('div', 'empty', 'Sprzęt i surowce kupisz na czarnym rynku (aplikacja Broń). Uprawę i laboratorium rozstawisz tylko w budynku – w mieszkaniu albo piwnicy.<br><b>H</b> przy przechodniu – sprzedaż porcji (w śródmieściu drożej, w jednym miejscu popyt spada), <b>H</b> przy swoim sprzęcie – zbiór.<br>Zapach uprawy może ściągnąć policję, laboratorium może wybuchnąć. Towar przepada przy zatrzymaniu.'));
+      const labs = me?.labs ?? [];
+      if (!labs.length) list.append(h('div', 'empty', 'Nie masz jeszcze uprawy ani laboratorium.'));
+      for (const q of labs) {
+        const d = e ? Math.round(Math.hypot(q.x - e.x, q.z - e.z)) : 0, def = SITES[q.k];
+        const st = q.pr < 0 ? `puste – potrzeba: ${def.feed}` : q.pr >= 100 ? 'gotowe do zbioru' : `${q.pr}% · jeszcze ok. ${Math.ceil(q.left / 60)} min`;
+        list.append(h('div', 'row', `<div class="av" style="background:${q.k === 'grow' ? '#2d6a4f' : '#6a4c93'}">${q.k === 'grow' ? '🌿' : '⚗️'}</div><div class="tx"><b>${esc(def.name)}</b><span>${esc(st)} · ${d} m stąd</span></div>`));
+      }
+      for (const k of Object.keys(SITES) as (keyof typeof SITES)[]) {
+        const def = SITES[k]; if (!inv[def.kit]) continue;
+        const r = h('div', 'row', `<div class="av" style="background:#3a3a3c">📦</div><div class="tx"><b>${esc(def.kit)}</b><span>${esc(def.feed)}: ${inv[def.feed] ?? 0} · ${def.yield} porcji ${esc(def.product)} w ${Math.round(def.time / 60)} min</span></div>`);
+        const b = h('button', 'btn ok', 'Rozstaw tutaj'); b.style.marginLeft = 'auto'; b.onclick = () => { s?.sendCommand({ type: 'drug', a: 'set', k }); setTimeout(render, 500); }; r.append(b); list.append(r);
+      }
+      const prods = Object.keys(PRODUCTS).filter(n => inv[n]);
+      list.append(h('div', 'empty', `<b>Hurt – Wąski</b> · ${Math.round(DRUG.bulk * 100)}% ceny z ulicy, za to bez ryzyka`));
+      if (!prods.length) list.append(h('div', 'empty', 'Nie masz towaru.'));
+      for (const n of prods) {
+        const pay = Math.round(inv[n] * PRODUCTS[n].price * DRUG.bulk * (this.game.world?.key === 'londyn' ? .35 : 1));
+        const r = h('div', 'row', `<div class="av" style="background:#e76f51">💊</div><div class="tx"><b>${esc(n)} ×${inv[n]}</b><span>Wąski da ${pay} ${esc(cur)}</span></div>`);
+        const b = h('button', 'btn ok', 'Sprzedaj'); b.style.marginLeft = 'auto'; b.onclick = () => { s?.sendCommand({ type: 'drug', a: 'bulk', n }); setTimeout(render, 500); }; r.append(b); list.append(r);
+      }
       page.append(list); this.live = true;
     };
     this.current = render; render();

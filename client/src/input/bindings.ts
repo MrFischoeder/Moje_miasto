@@ -1,7 +1,7 @@
 // Mapowanie klawiszy na akcje (dane, nie kod). Pad dojdzie jako kolejne źródło.
 export type Axis = 'throttle' | 'steer' | 'lift';
 export type Button = 'run' | 'handbrake';
-export type Action = 'modeWalk' | 'modeCar' | 'modeHeli' | 'modeFly' | 'camera' | 'xray' | 'menu' | 'interact' | 'kick' | 'pick' | 'chat' | 'phone' | 'gun' | 'reload' | 'crouch';
+export type Action = 'modeWalk' | 'modeCar' | 'modeHeli' | 'modeFly' | 'camera' | 'xray' | 'menu' | 'interact' | 'kick' | 'pick' | 'chat' | 'phone' | 'gun' | 'reload' | 'crouch' | 'deal';
 
 export interface Bindings {
   axes: Record<Axis, { pos: string[]; neg: string[] }>;
@@ -36,5 +36,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     gun: ['KeyQ'],
     reload: ['KeyR'],
     crouch: ['KeyZ'],
+    // punkt 40: towar – sprzedaż przechodniowi przed sobą; przy własnej uprawie / laboratorium: zbiór albo start
+    deal: ['KeyH'],
   },
 };

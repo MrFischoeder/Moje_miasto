@@ -107,6 +107,8 @@ export interface PlayerState {
   reloadAt?: number;
   /** warianty aut posiadane legalnie (kupione albo przerejestrowane) */
   owned?: number[];
+  /** punkt 40: uprawy i laboratoria gracza (shared/src/game/drugs.ts) */
+  labs?: import('../game/drugs').DrugSite[];
   viewSeq: number;
   /** kierunek patrzenia ustawiony przez symulację przy zmianie viewSeq */
   viewYaw?: number; viewPitch?: number;
@@ -170,6 +172,8 @@ export type Command =
   | { type: 'reload' }
   /** czarny rynek (punkt 28): kupno u kontaktu z półświatka (towar nr item z BLACK_MARKET) */
   | { type: 'black'; item: number }
+  /** punkt 40: set – uruchom uprawę / laboratorium k tutaj (albo dosyp surowca), take – zbierz gotowy towar, deal – sprzedaj porcję przechodniowi przed sobą, bulk – sprzedaj cały towar n hurtem (telefon) */
+  | { type: 'drug'; a: 'set' | 'take' | 'deal' | 'bulk'; k?: 'grow' | 'lab'; n?: string }
   /** tryb deweloperski: gangsterzy z bronią atakują gracza (test walki) */
   | { type: 'gang'; n?: number }
   /** tryb deweloperski (Room przepuszcza tylko w grze lokalnej / na serwerze deweloperskim): przełączniki i ustawienie stanu gracza */

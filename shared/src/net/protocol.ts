@@ -115,7 +115,7 @@ export type ServerMsg =
   | { t: 'time'; time: number; scale: number }
   /** stan własnego gracza (wysyłany tylko jemu, przy zmianie) */
   | { t: 'loot'; items: import('../game/loot').LootItem[] }
-  | { t: 'me'; hp: number; /** sytość 0..100 (głód) */ food?: number; /** przełączniki deweloperskie */ dv?: import('../sim/types').DevFlags; money: number; wanted: number; dead: boolean; cur: string; taxi?: import('../game/taxi').TaxiInfo | null; cab?: import('../game/cabJob').CabInfo | null; legal?: boolean; owned?: number[]; sold?: string[]; inv?: Record<string, number>; lim?: number; /** respekt (punkt 27) */ rep?: number;
+  | { t: 'me'; hp: number; /** sytość 0..100 (głód) */ food?: number; /** przełączniki deweloperskie */ dv?: import('../sim/types').DevFlags; money: number; wanted: number; dead: boolean; cur: string; taxi?: import('../game/taxi').TaxiInfo | null; cab?: import('../game/cabJob').CabInfo | null; legal?: boolean; owned?: number[]; sold?: string[]; inv?: Record<string, number>; lim?: number; /** respekt (punkt 27) */ rep?: number; /** punkt 40: uprawy i laboratoria (pr – postęp %, -1 = puste; left – s do końca) */ labs?: { k: 'grow' | 'lab'; x: number; y: number; z: number; pr: number; left: number }[];
       /** punkt 28: broń w ręku (klucz WEAPONS), naboje w magazynku, przeładowuje */ gun?: string | null; mag?: number; rl?: boolean }
   /** strzały w pobliżu (punkt 28): [x, y, z, tx, ty, tz, kod broni, trafienie 0 nic / 1 człowiek / 2 przeszkoda] */
   | { t: 'shots'; s: number[][] }

@@ -54,6 +54,11 @@ export const BLACK_MARKET: BlackItem[] = [
   { n: 'Naboje 9 mm', price: 90, from: -2, rank: 1 },
   { n: 'Karabin', price: 7500, from: -3, rank: 2 },
   { n: 'Naboje 5,56 mm', price: 150, from: -3, rank: 2 },
+  // punkt 40: sprzęt i surowce do produkcji (shared/src/game/drugs.ts)
+  { n: 'Namiot do uprawy', price: 600, from: -2, rank: 0 },
+  { n: 'Nasiona konopi', price: 150, from: -2, rank: 0 },
+  { n: 'Sprzęt laboratoryjny', price: 3500, from: -3, rank: 2 },
+  { n: 'Prekursory', price: 700, from: -3, rank: 2 },
 ];
 
 /** Cel strzału: pionowa kapsuła (od y0 do y1) w punkcie (x, z). */
