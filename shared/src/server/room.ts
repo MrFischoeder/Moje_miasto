@@ -68,7 +68,7 @@ export class Room {
   private timing = { sum: 0, n: 0, max: 0, bytes: 0, since: 0 };
   stats: RoomStats = { players: 0, entities: 0, tiles: 0, tick: 0, tickMs: 0, tickMsMax: 0, bytesPerClientPerSec: 0 };
   /** zapis stanu graczy przy wyjściu (serwer zapisuje w pliku) */
-  onLeave: (p: PlayerState, pos: { x: number; y: number; z: number; yaw: number; money: number }) => void = () => {};
+  onLeave: (p: PlayerState, pos: { x: number; y: number; z: number; yaw: number; money: number; rep?: number }) => void = () => {};
 
   constructor(readonly id: string, readonly world: World, private tiles: TileLoader | null, opt: RoomOptions = {}, private now: () => number = () => Date.now()) {
     this.sim = new Simulation(world);
@@ -78,6 +78,17 @@ export class Room {
       pos: pid => { const p = this.sim.players.get(pid); if (!p) return null; const e = this.sim.entities.get(p.vehicle ?? p.walker); return e ? { x: e.x, z: e.z } : null; },
       send: (pid, msg) => { const c = this.clients.get(pid); if (c) this.sendJson(c.conn, msg); },
       pay: (pid, amount) => { const p = this.sim.players.get(pid); if (p) p.money = Math.round((p.money + amount) * 100) / 100; return this.sim.rules?.money.cur ?? 'zł'; },
+      player: pid => this.sim.players.get(pid),
+      car: pid => { const p = this.sim.players.get(pid), e = p?.vehicle != null && !p.passenger ? this.sim.entities.get(p.vehicle) : undefined; return e && e.kind === 'car' ? { id: e.id, v: e.v ?? 0, mine: e.owner === pid || e.legal === pid } : null; },
+      takeCar: pid => { const p = this.sim.players.get(pid); if (p) this.sim.takeCar(p); },
+      spawnNpc: (x, z, onHit) => {
+        const G = this.sim.peds?.graph, n = G?.nearest(x, z), q = { x, z, yaw: 0 }; if (G && n) G.pose(n.e, n.s, n.e.off, q); // na chodniku
+        const e = this.sim.spawn('walker', q.x, this.world.surfaceAt(q.x, q.z, 1e6), q.z, q.yaw); e.npc = true;
+        this.sim.hitHooks.set(e.id, p => onHit(p.id)); return { id: e.id, x: q.x, z: q.z };
+      },
+      knockNpc: id => { const e = this.sim.entities.get(id); if (e) { e.tilt = -Math.PI / 2; e.speed = 0; } },
+      despawn: id => { this.sim.entities.delete(id); this.sim.hitHooks.delete(id); },
+      notify: (pid, text) => { const p = this.sim.players.get(pid); if (p) this.sim.rules?.notify(p, text); },
     });
   }
 
@@ -94,12 +105,12 @@ export class Room {
   get full(): boolean { return this.clients.size >= this.opt.maxPlayers; }
 
   // ---------- połączenia ----------
-  join(conn: Conn, name: string, at?: { x: number; y: number; z: number; yaw: number; money?: number }): number | null {
+  join(conn: Conn, name: string, at?: { x: number; y: number; z: number; yaw: number; money?: number; rep?: number }): number | null {
     if (this.full) { this.sendJson(conn, { t: 'error', text: 'Sesja jest pełna' }); conn.close(); return null; }
     let nick = clean(name, 20) || 'Gracz', k = 2;
     const taken = new Set([...this.sim.players.values()].map(p => p.name));
     while (taken.has(nick)) nick = `${clean(name, 17) || 'Gracz'}#${k++}`;
-    const p = this.sim.addPlayer(nick, at); if (at?.money != null && Number.isFinite(at.money)) p.money = at.money;
+    const p = this.sim.addPlayer(nick, at); if (at?.money != null && Number.isFinite(at.money)) p.money = at.money; if (at?.rep != null && Number.isFinite(at.rep)) p.rep = Math.max(0, at.rep);
     this.clients.set(p.id, { conn, player: p, meSig: '', inputs: [], ack: 0, credit: 1, sent: new Map(), bytes: 0, chat: [] });
     this.welcome(conn, p.id);
     if (!this.opt.local) this.broadcast({ t: 'chat', from: '', color: p.color, text: `${nick} dołącza do gry`, sys: true });
@@ -109,7 +120,7 @@ export class Room {
 
   leave(pid: number): void {
     const c = this.clients.get(pid); if (!c) return;
-    const w = this.sim.entity(c.player.walker); this.onLeave(c.player, { x: w.x, y: w.y, z: w.z, yaw: w.yaw, money: c.player.money });
+    const w = this.sim.entity(c.player.walker); this.onLeave(c.player, { x: w.x, y: w.y, z: w.z, yaw: w.yaw, money: c.player.money, rep: c.player.rep ?? 0 });
     this.clients.delete(pid); this.sim.removePlayer(pid);
     if (!this.opt.local) this.broadcast({ t: 'chat', from: '', color: c.player.color, text: `${c.player.name} opuszcza grę`, sys: true });
     this.playersSig = '';
@@ -262,10 +273,10 @@ export class Room {
     for (const c of this.clients.values()) {
       const p = c.player, tx = this.sim.taxi?.info(p.id) ?? null, cab = this.sim.cab?.info(p.id) ?? null, veh = p.vehicle != null ? this.sim.entities.get(p.vehicle) : undefined;
       const legal = !!veh && veh.kind === 'car' && veh.legal === p.id, owned = p.owned ?? [];
-      const sig = `${Math.round(p.hp)}|${Math.round(p.food ?? 100)}|${JSON.stringify(p.dev ?? {})}|${p.money.toFixed(2)}|${p.wanted}|${p.dead > 0}|${tx ? `${tx.st}:${tx.id}:${Math.round(tx.eta / 5)}:${tx.fare}` : ''}|${cab ? `${cab.st}:${cab.target}:${cab.pay}:${cab.earned}` : ''}|${legal}|${owned.join(',')}|${veh?.kind ?? ''}|${this.sim.market?.sold.size ?? 0}|${JSON.stringify(p.inv ?? {})}|${this.sim.trafficRules?.limit(p.id) ?? 0}`;
+      const sig = `${Math.round(p.hp)}|${Math.round(p.food ?? 100)}|${JSON.stringify(p.dev ?? {})}|${p.money.toFixed(2)}|${p.wanted}|${p.dead > 0}|${tx ? `${tx.st}:${tx.id}:${Math.round(tx.eta / 5)}:${tx.fare}` : ''}|${cab ? `${cab.st}:${cab.target}:${cab.pay}:${cab.earned}` : ''}|${legal}|${owned.join(',')}|${veh?.kind ?? ''}|${this.sim.market?.sold.size ?? 0}|${JSON.stringify(p.inv ?? {})}|${this.sim.trafficRules?.limit(p.id) ?? 0}|${p.rep ?? 0}`;
       // przedmioty do podniesienia w pobliżu (przy zmianie zestawu)
       { const w = this.sim.entities.get(p.walker); if (w) { const it = this.sim.loot.around(w.x, w.z); const ls = it.map(q => q.id).join(','); if (ls !== c.lootSig) { c.lootSig = ls; this.sendJson(c.conn, { t: 'loot', items: it }); } } }
-      if (sig !== c.meSig) { c.meSig = sig; this.sendJson(c.conn, { t: 'me', hp: Math.round(p.hp), food: Math.round(p.food ?? 100), dv: p.dev ?? {}, money: p.money, wanted: p.wanted, dead: p.dead > 0, cur: R?.money.cur ?? 'zł', taxi: tx, cab, legal, owned, sold: [...(this.sim.market?.sold ?? [])].slice(-60), inv: p.inv ?? {}, lim: this.sim.trafficRules?.limit(p.id) ?? 0 }); }
+      if (sig !== c.meSig) { c.meSig = sig; this.sendJson(c.conn, { t: 'me', hp: Math.round(p.hp), food: Math.round(p.food ?? 100), dv: p.dev ?? {}, money: p.money, wanted: p.wanted, dead: p.dead > 0, cur: R?.money.cur ?? 'zł', taxi: tx, cab, legal, owned, sold: [...(this.sim.market?.sold ?? [])].slice(-60), inv: p.inv ?? {}, lim: this.sim.trafficRules?.limit(p.id) ?? 0, rep: p.rep ?? 0 }); }
     }
     if (this.sim.doorEvents.length) this.broadcast({ t: 'doors', s: this.sim.doorEvents.splice(0) });
     if (this.sim.liftEvents.length) this.broadcast({ t: 'lifts', s: this.sim.liftEvents.splice(0) });

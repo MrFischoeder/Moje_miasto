@@ -232,9 +232,20 @@ Zrobione: gwiazdki przybywają po jednej co 10 s; gdy dzwoni świadek – pierws
 - Potrącenie pieszego nie zawsze jest śmiertelne: pieszy sam wstaje albo przyjeżdża po niego karetka.
 - Policja reaguje z opóźnieniem, a poziom poszukiwania rośnie stopniowo.
 
-## 27. Charakter gry: kariera przestępcza
+## 27. Charakter gry: kariera przestępcza (PIERWSZY ETAP ZROBIONY – 02.12.2026: shared/src/game/jobs.ts, shared/src/game/underworld.ts, Simulation.hit, telefon – aplikacja „Zlecenia”; test shared/test/underworld.test.ts)
 
 Gracz nie jest zwykłym kurierem, tylko bandytą. Przykładowe zajęcia: przewożenie narkotyków i innego nielegalnego towaru, pobicia, zlecenia od półświatka. Wymaga przebudowy systemu zleceń i ich klimatu.
+
+Zrobione (pierwszy etap):
+
+- Kontakty z półświatka zamiast spedycji: Gruby Rysiek (paser), Wąski (towar na dzielni), Profesor (większe interesy), Zbyszek „Hak” (windykacja). Piszą z ofertami w Wiadomościach jak dotąd (przyjmij / odrzuć albo „tak” / „nie”).
+- Respekt i rangi: Płotka (0), Chłopak na posyłki (50), Żołnierz (150), Zaufany (400), Boss dzielnicy (1000). Za wykonane zlecenie respekt (+10…15), za zawalone −10 (zgubiona paczka, 15 min bez wykonania). Wyższa ranga – nowe rodzaje roboty i wyższe stawki (+25% na rangę). Ranga z paskiem postępu w aplikacji „Zlecenia”; respekt zapisywany na serwerze przy wyjściu z gry.
+- Przerzut towaru (Wąski; od rangi Żołnierz także większe transporty Profesora ×2,5): odbiór – „Paczka z towarem” w plecaku, dostawa – zapłata. Zatrzymanie przez policję: towar skonfiskowany i dodatkowa grzywna 300 zł; po śmierci towar przepada; zgubiona paczka = zawalone zlecenie.
+- Kradzież auta na zamówienie (Rysiek, od rangi 1): konkretny model z ulicy (wyżej SUV, dostawczak, motocykl, sportowe) podstawiony do dziupli; własne auto ani inny model się nie liczy; dziupla zabiera auto.
+- Windykacja (Hak): dłużnik stoi na chodniku przy adresie; dwa ciosy (B) – oddaje. Nauczka (od rangi 1): trzy ciosy.
+- Pobicie jako ogólna mechanika: B przy człowieku przed graczem (przycisk „👊 Uderz”) – przechodzień przewraca się i po chwili wstaje, inny gracz traci 12 zdrowia, policjant – od razu 2 gwiazdki. Bójka robi hałas na 20 m: świadkowie dzwonią na policję (punkty 25–26), bez świadków uchodzi na sucho.
+
+Zostaje: fabuła i postacie z historią (punkt 41), produkcja i handel narkotykami (punkt 40), broń i walka (punkt 28), włamania na zlecenie (konkretne mieszkanie, sejf), reakcja ofiar (ucieczka, oddawanie ciosów), animacja ciosu, sprawdzenie na telefonie.
 
 ## 28. Walka i strzelanie (rozszerzone 02.12.2026)
 

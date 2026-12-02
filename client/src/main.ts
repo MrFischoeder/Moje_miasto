@@ -149,7 +149,10 @@ const ui: GameUI = {
     const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop; (ab as HTMLElement & { loot?: boolean }).loot = !!loot;
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked && !icom ? 'ghost' : '';
     const inv = g.session?.me.inv ?? {}, pb = $('pickBtn'); // narzędzia z plecaka (punkt 25)
-    kb.hidden = !kick; kb.innerHTML = (inv['Łom'] ? 'Podważ łomem' : 'Wyważ') + '<span class="k">B</span>';
+    // człowiek w zasięgu ręki przed graczem (punkt 27): cios
+    let fist = false;
+    if (!kick && g.mode === 'walk' && !ride && g.session) { const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); for (const q of g.session.entities()) if (q.kind === 'walker' && q.npc && !q.hide && Math.abs(q.y - e.y) < 1.5) { const dx = q.x - e.x, dz = q.z - e.z, d = Math.hypot(dx, dz); if (d < 1.8 && (d < .4 || (dx * fx + dz * fz) / d > .2)) { fist = true; break; } } }
+    kb.hidden = !kick && !fist; kb.innerHTML = (fist ? '👊 Uderz' : inv['Łom'] ? 'Podważ łomem' : 'Wyważ') + '<span class="k">B</span>';
     pb.hidden = !kick || !inv['Wytrych']; pb.innerHTML = '🔓 Wytrych<span class="k">N</span>';
     const cab = g.session?.me.cab, cabHint = cab?.target ? ` · ${cab.st === 'pickup' ? 'klient' : 'cel kursu'}: ${Math.round(Math.hypot(cab.target[0] - e.x, cab.target[1] - e.z))} m` : cab ? ' · czekasz na zlecenie' : '';
     const pickHint = inv['Wytrych'] ? ' · N: wytrych' : '';

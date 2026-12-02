@@ -18,6 +18,7 @@ import { consumable, consume, EAT_HERE, HUNGER } from '../game/hunger';
 import { shopAlarm, type Front } from '../game/shopfronts';
 import { BREAKIN, noiseRange, TOOLS } from '../game/burglary';
 import { PURSUIT } from '../game/pursuit';
+import { HIT } from '../game/underworld';
 import { rng } from '../util/rng';
 import { INTERCOM_LINES, intercomAnswer } from '../game/intercom';
 import { toWorld } from '../interiors/geom';
@@ -607,10 +608,44 @@ export class Simulation {
     if (p.vehicle != null || p.ride || p.dead) return false;
     const w = this.entity(p.walker), d = this.world.interiors.nearDoor(w.x, w.z, w.y);
     const sd = this.world.nearShopDoor(w.x, w.z, w.y);
+    const target = this.hitTarget(p);
+    if (target && (!d || d.open || target.d < d.dist) && (!sd || target.d < sd.dist)) return this.hit(p, target.e); // człowiek bliżej niż drzwi: cios
     if (sd && (!d || sd.dist < d.dist)) return this.shopDoor(p, sd.f, sd.id, true);
     if (!d || d.open) return false;
     if (!(d.code & DOOR_LOCKED) || (d.code & DOOR_BROKEN)) { this.setDoorCode(d.d.id, d.code | DOOR_OPEN); return true; } // nie na klucz: kopniak otwiera
     return this.force(p, d.d.id, !d.d.ext, null);
+  }
+
+  /** cele ciosów z zleceń (dłużnik, „frajer”): id bytu -> reakcja na cios (punkt 27) */
+  readonly hitHooks = new Map<number, (p: PlayerState, e: Entity) => void>();
+  /** ostatnie zgłoszenie bójki: id celu -> czas [s] (jedna bójka = jedno zgłoszenie) */
+  private fights = new Map<number, number>();
+  /** Człowiek (pieszy NPC, policjant, inny gracz, cel zlecenia) w zasięgu ręki przed graczem. */
+  hitTarget(p: PlayerState): { e: Entity; d: number } | null {
+    const w = this.entity(p.walker), fx = -Math.sin(w.yaw), fz = -Math.cos(w.yaw); let best: { e: Entity; d: number } | null = null;
+    for (const e of this.entities.values()) {
+      if (e.kind !== 'walker' || e === w || e.hide || Math.abs(e.y - w.y) > 1.5) continue;
+      const dx = e.x - w.x, dz = e.z - w.z, d = Math.hypot(dx, dz);
+      if (d > HIT.reach || (d > .4 && (dx * fx + dz * fz) / d < .2)) continue; // przed graczem
+      if (!best || d < best.d) best = { e, d };
+    }
+    return best;
+  }
+  /** Pobicie (punkt 27): cios w człowieka przed graczem. Hałas bójki – świadkowie dzwonią na policję (Rules.noise);
+   *  pieszy po ciosie przewraca się i po chwili wstaje; uderzenie policjanta to od razu 2 gwiazdki. */
+  hit(p: PlayerState, e: Entity): boolean {
+    const w = this.entity(p.walker), t = this.tick * SIM_DT;
+    w.yaw = Math.atan2(-(e.x - w.x), -(e.z - w.z));
+    const hook = this.hitHooks.get(e.id);
+    if (hook) hook(p, e);
+    else if (e.police) { this.rules?.crime(p, 2, 'Napaść na policjanta'); return true; }
+    else if (this.peds?.peds.has(e.id)) { this.peds.knock(e.id, 10); this.rules?.notify(p, 'Cios – przechodzień leży.'); }
+    else { const q = [...this.players.values()].find(o => o.walker === e.id); if (q) { this.rules?.hurt(q, 12, `pobicie (${p.name})`); this.rules?.notify(q, `${p.name} cię uderzył (-12 zdrowia)`); } }
+    if (t - (this.fights.get(e.id) ?? -1e9) > HIT.report) { // świadkowie bójki (jedno zgłoszenie na bójkę)
+      this.fights.set(e.id, t);
+      if (this.rules?.noise(p, w.x, w.y, w.z, HIT.noise, 'Pobicie') === false && !hook) this.rules.notify(p, 'Nikt nie widział bójki.');
+    }
+    return true;
   }
 
   /** Przeszukanie pojemnika (szafa, lodówka, kasa...) w zasięgu ręki. */
@@ -721,6 +756,13 @@ export class Simulation {
     p.money = Math.round((p.money - fee) * 100) / 100; e.legal = p.id; e.owner = p.id; e.npc = false; e.parked = false;
     const own = p.owned ??= []; if (!own.includes(v)) own.push(v);
     return `Auto (${VEH[v].name}) przerejestrowane na ciebie za ${fee} ${cur}. Ma teraz „papiery”.`;
+  }
+
+  /** Dziupla zabiera auto gracza (zlecenie pasera, punkt 27): gracz wysiada obok, auto znika. */
+  takeCar(p: PlayerState): void {
+    const id = p.vehicle; if (id == null) return; const v = this.entities.get(id); if (!v || v.kind !== 'car') return;
+    this.exitVehicle(p, true); for (const q of this.players.values()) if (q.vehicle === id) this.exitVehicle(q, true);
+    this.entities.delete(id);
   }
 
   // ---------- pojazdy ----------

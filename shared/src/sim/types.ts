@@ -78,6 +78,8 @@ export interface PlayerState {
   wanted: number;
   /** czas zegara gry [s], gdy policja ostatnio widziała gracza */
   seenAt: number;
+  /** respekt w półświatku (punkt 27, rangi: shared/src/game/underworld.ts) */
+  rep?: number;
   /** punkt 26: gwiazdki w drodze (zgłoszenia) i czas następnej */
   heat?: number; heatAt?: number;
   /** czas ostatniego obrażenia [s] (regeneracja po przerwie) */

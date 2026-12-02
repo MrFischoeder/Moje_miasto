@@ -9,6 +9,7 @@ import { Police } from '../traffic/police';
 import { carBody, inBody, speedOf, type Body } from '../sim/collide';
 import { rng } from '../util/rng';
 import { PURSUIT } from './pursuit';
+import { ILLEGAL, TOWAR_FINE } from './underworld';
 import { BREAKIN, witnesses, witnessText, type Listener } from './burglary';
 import type { Item } from '../interiors/plan';
 import LOOT from '../interiors/data/lupy.json';
@@ -138,7 +139,8 @@ export class Rules {
       p.dead = 4; const lost = Math.min(p.money, this.money.death); p.money -= lost; p.wanted = 0; p.heat = 0;
       this.host.dropOut(p);
       const w = this.host.entity(p.walker); if (w) w.tilt = -Math.PI / 2;
-      this.ev(p, `Nie żyjesz (${cause}). Szpital: -${lost} ${this.money.cur}`, 'death');
+      const gone = this.dropIllegal(p);
+      this.ev(p, `Nie żyjesz (${cause}). Szpital: -${lost} ${this.money.cur}${gone ? ` · przepadło: ${gone}` : ''}`, 'death');
     }
   }
 
@@ -167,11 +169,20 @@ export class Rules {
     if (tb.crime) this.crime(p, tb.crime[0] as number, tb.crime[1] as string, PURSUIT.alarm);
   }
 
+  /** Nielegalny towar z plecaka przepada (zatrzymanie, śmierć); zwraca opis albo ''. */
+  private dropIllegal(p: PlayerState): string {
+    const inv = p.inv; if (!inv) return ''; const out: string[] = [];
+    for (const n of Object.keys(inv)) if (ILLEGAL.has(n)) { out.push(inv[n] > 1 ? `${n} ×${inv[n]}` : n); delete inv[n]; }
+    return out.join(', ');
+  }
+
   /** Zatrzymanie przez policję: grzywna, gwiazdki zerowane, wypuszczenie przy komisariacie. */
   arrest(p: PlayerState): void {
     if (p.dead || !p.wanted) return;
     const fine = Math.min(p.money, Math.max(this.money.fine, Math.round(p.money * .1)));
-    p.money -= fine; p.wanted = 0; p.heat = 0; this.host.dropOut(p);
+    const gone = this.dropIllegal(p), extra = gone ? Math.min(p.money - fine, TOWAR_FINE) : 0;
+    p.money -= fine + Math.max(0, extra); p.wanted = 0; p.heat = 0; this.host.dropOut(p);
+    if (gone) this.ev(p, `Policja skonfiskowała: ${gone} (dodatkowo -${Math.max(0, extra)} ${this.money.cur})`, 'arrest');
     const at = this.nearestPoi(p, ['police']); if (at) this.host.place(p, at[0], at[1]);
     this.ev(p, `ZATRZYMANY! Grzywna ${fine} ${this.money.cur}`, 'arrest');
   }

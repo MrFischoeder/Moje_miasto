@@ -4,6 +4,7 @@
 import { BACKPACK, invCount, lootColor } from '@miasto/shared/game/loot';
 import './phone.css';
 import { NPCS } from '@miasto/shared/game/jobs';
+import { rankOf, RANKS } from '@miasto/shared/game/underworld';
 import { CAB_OK, CAR_PRICE, DZIUPLA, REREG_SHARE } from '@miasto/shared/game/cars';
 import { VEH } from '@miasto/shared/sim/vehicles';
 import { isOpen, shopKind } from '@miasto/shared/game/shops';
@@ -271,16 +272,19 @@ export class Phone {
     this.current = render; render();
   }
 
-  /** Zlecenia: aktywne zlecenie i cel */
+  /** Zlecenia (punkt 27): ranga i respekt w półświatku, aktywne zlecenie i cel, kontakty */
   jobs(): void {
     const render = () => {
       const { page } = this.page('Zlecenia', () => this.home()), list = h('div', 'list');
+      const rep = this.game.session?.me.rep ?? 0, rk = rankOf(rep), prev = RANKS[rk.i][0], pct = rk.next ? Math.round((rep - prev) / (rk.next - prev) * 100) : 100;
+      list.append(h('div', 'empty', `Ranga: <b>${esc(rk.name)}</b> · respekt ${rep}${rk.next ? ` / ${rk.next}` : ''}<div style="height:6px;border-radius:3px;background:#3a3a3c;margin:6px 0 0"><div style="height:6px;border-radius:3px;background:#ff453a;width:${pct}%"></div></div>`));
       if (this.job?.target) {
         const p = this.myPos(), d = p ? Math.round(Math.hypot(this.job.target[0] - p.x, this.job.target[1] - p.z)) : 0;
         const r = h('div', 'row', `<div class="av" style="background:#ff453a">💼</div><div class="tx"><b>${esc(this.job.npc)}</b><span>Cel: ${esc(this.place(...this.job.target))} · ${d} m</span></div>`);
         const jg = h('button', 'btn ok', '🧭 Prowadź do celu zlecenia'); jg.style.cssText = 'display:block;margin:12px auto'; jg.onclick = () => { if (this.job?.target) { this.game.nav.set(this.job.target[0], this.job.target[1], 'Cel zlecenia'); this.toggle(false); } };
         r.onclick = () => this.mapApp(this.job!.target, false, () => this.job?.target ? [{ x: this.job.target[0], z: this.job.target[1], color: '#ff453a', label: 'Cel zlecenia', kind: 'job' }] : []); list.append(r, jg);
-      } else list.append(h('div', 'empty', 'Brak aktywnego zlecenia.<br>Kontakty (Mietek, Pani Halina, Szef, Kurier Expres) piszą z ofertami w Wiadomościach.'));
+      } else list.append(h('div', 'empty', 'Brak aktywnego zlecenia. Ludzie z miasta piszą z robotą w Wiadomościach.'));
+      for (const n of NPCS) list.append(h('div', 'row', `<div class="av" style="background:${n.color}">${esc(n.name[0])}</div><div class="tx"><b>${esc(n.name)}</b><span>${esc(n.role)}</span></div>`));
       page.append(list);
     };
     this.current = render; render();
