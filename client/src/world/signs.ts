@@ -123,8 +123,10 @@ export class Signs {
   /** witryny w pobliżu (przycisk sklepu, zakupy) */
   fronts: Front[] = [];
 
+  /** limit czasu budowy nowych witryn na wywołanie [ms]; pending: zostały niezbudowane (wywołać update wcześniej) */
+  static BUDGET_MS = 5; pending = false;
   update(x: number, z: number, r = 110): void {
-    const near = new Set<Sign>(); this.holes = [];
+    const near = new Set<Sign>(); this.holes = []; this.pending = false;
     const doors = this.doorsAt?.() ?? [], hour = this.hourAt?.() ?? 12; this.fronts = [];
     // drzwi do wnętrza w miejscu witryny: witryna przesuwa się wzdłuż ściany (szklana witryna zawsze widoczna);
     // gdy na ścianie nie ma miejsca, znika tylko makieta wnętrza (drzwi zostają przejściem)
@@ -148,10 +150,16 @@ export class Signs {
       { const dc = doorOffset(f); this.holes.push({ c: [f.c[0] + f.u[0] * dc, f.c[1] + f.u[1] * dc], u: f.u, w: SHOP_DOOR_W + .1, y0: f.base - .05, y1: f.base + 2.3 }); } // otwór drzwi do podłogi
       this.fronts.push(f);
     });
+    // nowe witryny i szyldy: najbliższe najpierw, w limicie czasu (punkt 18 – w locie wiele naraz dawało klatki ponad 100 ms); reszta przy kolejnym wywołaniu
+    const add: [number, Sign][] = [];
     this.list.forEach(s => {
-      if (Math.abs(s.x - x) > r || Math.abs(s.z - z) > r) return; near.add(s); if (this.live.has(s)) return;
-      const o = s.make(); o.position.x = s.x; o.position.z = s.z; o.position.y += s.y; this.group.add(o); this.live.set(s, o);
+      if (Math.abs(s.x - x) > r || Math.abs(s.z - z) > r) return; near.add(s); if (!this.live.has(s)) add.push([Math.hypot(s.x - x, s.z - z), s]);
     });
+    const t0 = performance.now();
+    for (const [, s] of add.sort((a, b) => a[0] - b[0])) {
+      const o = s.make(); o.position.x = s.x; o.position.z = s.z; o.position.y += s.y; this.group.add(o); this.live.set(s, o);
+      if (performance.now() - t0 > Signs.BUDGET_MS) { this.pending = true; break; }
+    }
     for (const [s, o] of this.live) if (!near.has(s)) this.drop(s, o);
   }
 

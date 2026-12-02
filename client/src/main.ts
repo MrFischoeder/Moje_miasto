@@ -432,7 +432,7 @@ function savePerfLog(): void {
     `Ustawienia: auta ${carRng.value}, piesi ${pedRng.value}, wnętrza ${$<HTMLInputElement>('intChk').checked ? 'tak' : 'nie'}, pojazdy ${VEHICLE_Q.hq ? 'szczegółowe' : 'proste'}, gra ${game.online ? 'sieciowa' : 'lokalna'}`,
     'Wiersze zaczynające się od # to zdarzenia (zmiany ustawień); pozostałe to pomiary co sekundę.', '',
     ['czas', 'fps', 'klatka_ms', 'najgorsza_ms', 'cpu_ms', 'gpu_ms', 'rysowanie_ms', 'interfejs_ms', 'komunikacja_ms', 'auta_ms', 'kafle_ms',
-      'wywolania', 'trojkaty', 'auta_npc', 'piesi_npc', 'komunikacja', 'kafle', 'symulacja_ms', 'symulacja_maks_ms', 'tryb', 'x', 'z'].join('\t')];
+      'wywolania', 'trojkaty', 'auta_npc', 'piesi_npc', 'komunikacja', 'kafle', 'symulacja_ms', 'symulacja_maks_ms', 'tryb', 'x', 'z', 'wysokosc', 'najgorsza_cpu_ms', 'najgorsza_czesci'].join('\t')];
   const a = document.createElement('a'), d = new Date(), p2 = (n: number) => String(n).padStart(2, '0');
   a.href = URL.createObjectURL(new Blob([[...head, ...perfLog].join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' }));
   a.download = `moje-miasto-wydajnosc-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.txt`;
@@ -450,6 +450,7 @@ setInterval(() => {
   const lines = [
     `FPS ${r.fps.toFixed(0).padStart(3)}   klatka śr. ${r.frameAvg.toFixed(1)} ms, najgorsza ${r.frameMax.toFixed(0)} ms`,
     `CPU klatki ${r.cpuAvg.toFixed(1)} ms; reszta (GPU, przeglądarka) ok. ${Math.max(0, r.frameAvg - r.cpuAvg).toFixed(1)} ms`,
+    `Najgorsza klatka: CPU ${r.worst.cpu.toFixed(0)} ms${r.worst.parts.length ? ' – ' + r.worst.parts.map(([n, v]) => `${n.split(' ')[0]} ${v.toFixed(0)}`).join(', ') : ''}`,
     ...r.parts.filter(([, v]) => v >= .05).map(([n, v]) => `  ${n.padEnd(27)}${ms(v)}`),
     `Rysowanie: ${d.calls} wywołań, ${k(d.tris)} trójkątów, ${k(d.lines)} linii`,
     `Widoczne: ${cars} aut NPC, ${peds} pieszych NPC, ${game.transitVisible} pojazdów komunikacji`,
@@ -464,7 +465,8 @@ setInterval(() => {
   perfLog.push([new Date().toLocaleTimeString('pl-PL'), r.fps.toFixed(0), r.frameAvg.toFixed(1), r.frameMax.toFixed(0), r.cpuAvg.toFixed(1),
     Math.max(0, r.frameAvg - r.cpuAvg).toFixed(1), part('rysowanie'), part('interfejs'), part('komunikacja'), part('auta'), part('kafle'),
     d.calls, d.tris, cars, peds, game.transitVisible, game.view ? [...game.view.streamer.loadedTiles()].length : 0,
-    st ? st.tickMs.toFixed(1) : '-', st ? st.tickMsMax.toFixed(0) : '-', game.mode, cam.x.toFixed(0), cam.z.toFixed(0)].join('\t'));
+    st ? st.tickMs.toFixed(1) : '-', st ? st.tickMsMax.toFixed(0) : '-', game.mode, cam.x.toFixed(0), cam.z.toFixed(0), cam.y.toFixed(0),
+    r.worst.cpu.toFixed(0), r.worst.parts.map(([n, v]) => `${n.split(' ')[0]}:${v.toFixed(0)}`).join(',')].join('\t'));
   if (perfLog.length > LOG_MAX) perfLog.splice(0, perfLog.length - LOG_MAX);
   if (perfLog.length % 10 === 0) try { localStorage.setItem('mm.perflog', perfLog.join('\n')); } catch { /* brak miejsca */ }
   perfLogN.textContent = `zapisano ${perfLog.length} s`;

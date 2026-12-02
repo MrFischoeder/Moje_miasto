@@ -28,7 +28,7 @@ export class CityView {
     }
     const f = (v: number) => Math.floor(v / TILE_SIZE);
     this.ground = new GroundGrid(f(a - 800), f(c - 800), f(b + 800), f(d + 800), world.metro.holes, xray, world.terrain ? world.ground : null, world.terrain?.step, (x, y) => !!world.terrain?.hasFine(x, y));
-    this.group.add(this.ground.mesh, this.ground.lines);
+    this.group.add(this.ground.mesh, this.ground.near, this.ground.lines);
     this.streamer = new TileStreamer(world, source, this.ground);
     installLamps(this.ground.mat, this.streamer.mats.lamps); // światło latarni także na gruncie
     this.streamer.onChange = () => this.signs.rebuild(this.streamer.loadedTiles(), world.ground, world);
@@ -37,7 +37,7 @@ export class CityView {
   }
 
   /** Co klatkę: kafelki wokół gracza, grunt. */
-  update(x: number, z: number, radius: number): void { this.streamer.update(x, z, radius); this.ground.update(x, z, Math.min(radius, 1500)); }
+  update(x: number, z: number, radius: number): void { this.streamer.update(x, z, radius); this.ground.update(x, z, Math.min(radius, 1500)); if (this.signs.pending) this.signs.update(x, z); } // witryny niedobudowane w limicie czasu: dalej w następnej klatce
   /** Rzadziej: podpisy w pobliżu. */
   slowUpdate(x: number, z: number): void { this.signs.update(x, z); }
 

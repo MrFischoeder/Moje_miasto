@@ -33,6 +33,8 @@ export class InteriorView {
   readonly group = new THREE.Group();
   private levels = new Map<string, THREE.Object3D[]>();
   private version = -1;
+  /** zostały piętra do zbudowania (limit czasu na klatkę) */
+  private behind = false;
   /** skrzydła drzwi (przebudowa po zmianie stanu drzwi albo zestawu pięter) */
   private doorObjs: THREE.Object3D[] = []; private doorKey = '';
   /** neony klubów w piwnicach (z daleka, niezależnie od wnętrz) */
@@ -45,12 +47,18 @@ export class InteriorView {
   update(x: number, z: number, doors: WindowUniforms | null, extra: { c: [number, number]; u: [number, number]; w: number; y0: number; y1: number; up?: number }[] = []): void {
     const I = this.world.interiors;
     const tn = performance.now(); if (tn - this.neonT > 1000) { this.neonT = tn; this.updateNeons(x, z); }
-    if (I.version !== this.version) {
-      this.version = I.version;
+    if (I.version !== this.version || this.behind) {
+      this.version = I.version; this.behind = false;
       const want = new Map<string, { p: Plan; L: Level }>();
       for (const lv of I.live.values()) for (const [k, L] of lv.levels) want.set(lv.plan.id + '/' + k, { p: lv.plan, L: L.level });
       for (const [key, objs] of this.levels) if (!want.has(key)) { for (const o of objs) { this.group.remove(o); dispose(o); } this.levels.delete(key); }
-      for (const [key, { p, L }] of want) if (!this.levels.has(key)) { const objs = buildLevelView(p, L); for (const o of objs) this.group.add(o); this.levels.set(key, objs); }
+      // budowa pięter w limicie czasu (punkt 18), najbliższe najpierw; reszta w kolejnych klatkach
+      const add = [...want].filter(([key]) => !this.levels.has(key)).map(([key, v]) => { const f = v.p.frame; return { key, v, d: Math.hypot(f.ox - x, f.oz - z) }; }).sort((a, b) => a.d - b.d);
+      const t0 = performance.now();
+      for (const { key, v } of add) {
+        if (performance.now() - t0 > 4) { this.behind = true; break; }
+        const objs = buildLevelView(v.p, v.L); for (const o of objs) this.group.add(o); this.levels.set(key, objs);
+      }
     }
     const dk = I.version + '/' + I.doorVersion;
     if (dk !== this.doorKey) {

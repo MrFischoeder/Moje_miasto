@@ -396,7 +396,7 @@ export class Game {
     { const cam = this.ctx.camera, far = Math.min(6000, fog.far * 1.15 + 60); if (Math.abs(cam.far - far) > 25) { cam.far = far; cam.updateProjectionMatrix(); } } // poza mgłą nic nie jest rysowane
     // wnętrza budynków wokół gracza (ten sam algorytm co na serwerze: przewidywanie ruchu się zgadza)
     if (this.interiors) {
-      if (now - this.lastInt > 300) { this.lastInt = now; const me = s0Pos(this); w.interiors.sync(me ? [me] : []); }
+      if (now - this.lastInt > 300) { this.lastInt = now; const me = air && alt > 25 ? null : s0Pos(this); w.interiors.sync(me ? [me] : []); T.lap('wnętrza: plany'); } // wysoko w powietrzu bez wnętrz (niewidoczne, a ich budowa szarpała lot – punkt 18)
       this.interiors.update(P.x, P.z, this.view!.streamer.mats.windows, this.view!.signs.holes); { const il = s.player()?.inLift; this.interiors.liftView.update(dt, il ? { id: il, y: P.y } : null); }
       this.view!.signs.animateDoors(id => w.interiors.isOpen(shopDoorId(id)), dt); // drzwi sklepów (punkt 34)
     }
@@ -409,10 +409,11 @@ export class Game {
       const day = under ? .6 : daylight(lt.sec / 3600); this.view!.streamer.mats.setLight(day); this.transitView?.setLight(day);
       this.view!.streamer.updateLamps(P.x, P.z, under ? 0 : 1 - daylight(lt.sec / 3600));
       const cp = this.ctx.camera.position; this.view!.streamer.updateWindows(cp.x, cp.z, under ? 0 : litFraction(lt.sec / 3600));
+      T.lap('światła i okna (co 0,5 s)');
     }
     if (now - this.lastSlow > 500) {
       this.lastSlow = now; this.labels.update(w, P.x, P.z); T.lap('etykiety');
-      this.view!.slowUpdate(P.x, P.z); T.lap('kafle (doczytywanie)'); this.ui.slowFrame(this);
+      this.view!.slowUpdate(P.x, P.z); T.lap('kafle (co 0,5 s)'); this.ui.slowFrame(this);
     }
     T.lap('interfejs');
     const R = this.ctx.renderer; R.render(this.ctx.scene, this.ctx.camera); T.lap('rysowanie (wysłanie do GPU)');
@@ -424,12 +425,13 @@ export class Game {
 
   /** Pojazdy i postacie innych graczy; własny byt interpolowany między krokami przewidywania. */
   private renderEntities(alpha: number, dt: number): void {
-    const s = this.session!, p = s.player()!, seen = new Set<number>();
+    const s = this.session!, p = s.player()!, seen = new Set<number>(), t0 = performance.now();
     for (const e of s.entities()) {
       if (e.kind === 'walker' && (e.id === p.walker || e.hide)) continue;
       seen.add(e.id);
       let m = this.models.get(e.id);
       if (m && e.kind === 'car' && (m.root.userData.v !== (e.v ?? 0) || m.root.userData.hq !== VEHICLE_Q.hq || (e.npc && m.root.userData.pk !== !!e.parked))) { this.world3d.remove(m.root); disposeModel(m); this.models.delete(e.id); m = undefined; } // zmiana pojazdu gracza
+      if (!m && e.npc && performance.now() - t0 > 3) continue; // nowe modele NPC w limicie czasu na klatkę (punkt 18) – reszta w następnych klatkach
       if (!m) {
         if (e.kind === 'walker') {
           if (e.police) m = makeOfficer(e.id);

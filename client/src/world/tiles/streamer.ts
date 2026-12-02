@@ -16,7 +16,9 @@ import { assembleTile, buildTileView, TileMaterials, type TileView } from './til
 
 export interface StreamStats {
   /** najdłuższy pojedynczy krok pracy nad kaflem [ms] i jego nazwa (diagnostyka płynności) */
-  maxStepMs: number; maxStepName?: string; indexed: number; loaded: number; visible: number; pending: number; lastBuildMs: number; maxBuildMs: number; lastAssembleMs?: number; maxAssembleMs?: number }
+  maxStepMs: number; maxStepName?: string;
+  /** ostatnie wolne kroki (> 6 ms): nazwa i czas (diagnostyka) */
+  slow?: [string, number][]; indexed: number; loaded: number; visible: number; pending: number; lastBuildMs: number; maxBuildMs: number; lastAssembleMs?: number; maxAssembleMs?: number }
 
 const lab = (label: string, f: () => void) => Object.assign(f, { label });
 
@@ -126,7 +128,7 @@ export class TileStreamer {
       }));
     }
     // kroki w limicie czasu (co najmniej jeden na klatkę)
-    { const t0 = performance.now(); do { const st = this.steps.shift(); if (!st) break; const s0 = performance.now(); st(); const ds = performance.now() - s0; if (ds > this.stats.maxStepMs) { this.stats.maxStepMs = ds; this.stats.maxStepName = (st as { label?: string }).label ?? '?'; } } while (performance.now() - t0 < TileStreamer.BUDGET_MS); }
+    { const t0 = performance.now(); do { const st = this.steps.shift(); if (!st) break; const s0 = performance.now(); st(); const ds = performance.now() - s0; if (ds > this.stats.maxStepMs) { this.stats.maxStepMs = ds; this.stats.maxStepName = (st as { label?: string }).label ?? '?'; } if (ds > 6) { const sl = this.stats.slow ??= []; sl.push([(st as { label?: string }).label ?? '?', Math.round(ds)]); if (sl.length > 40) sl.shift(); } } while (performance.now() - t0 < TileStreamer.BUDGET_MS); }
     // odsłanianie elementów nowych kafli po kilka na klatkę
     for (let n = 0; n < TileStreamer.REVEAL_PER_FRAME && this.reveal.length; n++) { const q = this.reveal.shift()!; q.o.visible = !(q.win && this.xray); }
     // zwalnianie: poza promieniem + 600 m
