@@ -62,6 +62,8 @@ export class Input {
   releasePointer(): void { if (this.locked) document.exitPointerLock(); }
 
   /** Dotyk: joystick po lewej, przeciąganie po prawej obraca kamerę, przyciski ▲▼ helikoptera. */
+  /** Krótkie wciśnięcie skoku (przycisk „Przeskocz płot” / E przy płocie): przeskok liczy symulacja (World.fenceAhead). */
+  pulseJump(): void { this.touchJump = true; setTimeout(() => { this.touchJump = false; }, 150); }
   attachJump(btn: HTMLElement): void {
     btn.addEventListener('pointerdown', e => { e.preventDefault(); this.touchJump = true; });
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => { this.touchJump = false; });

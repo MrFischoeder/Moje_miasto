@@ -7,7 +7,10 @@ import { makeProj, normName, type Proj } from '../data/projection';
 import type { Tags } from '../osm/features';
 import { Activity } from './activity';
 import { QUAY_W, quaySegments, reach } from './quays';
-import { TILE_SIZE, tileKey, type Flat, type TileData } from '../tiles/types';
+
+/** Przeskok przez płot: zasięg [m], minimalny cos kąta patrzenia na płot, odległość lądowania za płotem [m], najwyższa przeszkoda [m]. */
+export const VAULT = { reach: 1.2, facing: .57, land: .9, maxH: 2 };
+import { FENCE_H, TILE_SIZE, tileKey, type Flat, type TileData } from '../tiles/types';
 import { CAR_PTS, PolyIndex, type XZ } from './collision';
 import { RegionIndex, type Region, type Support, type Surface } from './regions';
 import { buildMetroLayout, type MetroLayout, type Station } from './metro/layout';
@@ -150,20 +153,46 @@ export class World implements Surface {
   /** rośnie przy dodaniu / usunięciu kafla (pomosty mostów): profile wysokości tras komunikacji do przeliczenia */
   deckVersion = 0;
   // ---------- płoty posesji ----------
-  private fences = new Map<string, { x0: number; z0: number; x1: number; z1: number; k: string }[]>();
+  private fences = new Map<string, { x0: number; z0: number; x1: number; z1: number; k: string; h: number }[]>();
   private addFences(t: TileData, k: string): void {
     for (const f of t.fe ?? []) for (let i = 0; i + 3 < f.s.length; i += 4) {
-      const s = { x0: f.s[i], z0: f.s[i + 1], x1: f.s[i + 2], z1: f.s[i + 3], k };
+      const s = { x0: f.s[i], z0: f.s[i + 1], x1: f.s[i + 2], z1: f.s[i + 3], k, h: FENCE_H[f.k] ?? FENCE_H[0] };
       if (this.nearWater((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2)) continue; // jak w rysowaniu: płot nie wchodzi do wody
       for (let gx = Math.floor((Math.min(s.x0, s.x1) - .5) / 16); gx <= Math.floor((Math.max(s.x0, s.x1) + .5) / 16); gx++) for (let gz = Math.floor((Math.min(s.z0, s.z1) - .5) / 16); gz <= Math.floor((Math.max(s.z0, s.z1) + .5) / 16); gz++) {
         const key = gx + ',' + gz; let l = this.fences.get(key); if (!l) this.fences.set(key, l = []); l.push(s); }
     }
   }
   /** Punkt na płocie (pas 0,6 m: krok biegnącego pieszego go nie przeskoczy; bramy są otworami). */
-  onFence(x: number, z: number): boolean {
-    const l = this.fences.get(Math.floor(x / 16) + ',' + Math.floor(z / 16)); if (!l) return false;
-    for (const s of l) { const dx = s.x1 - s.x0, dz = s.z1 - s.z0, L2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - s.x0) * dx + (z - s.z0) * dz) / L2)); if ((s.x0 + dx * t - x) ** 2 + (s.z0 + dz * t - z) ** 2 < .09) return true; }
-    return false;
+  onFence(x: number, z: number): boolean { return this.fenceH(x, z) > 0; }
+  /** Wysokość płotu w punkcie (pas 0,6 m) albo 0. */
+  fenceH(x: number, z: number): number {
+    const l = this.fences.get(Math.floor(x / 16) + ',' + Math.floor(z / 16)); if (!l) return 0; let h = 0;
+    for (const s of l) { const dx = s.x1 - s.x0, dz = s.z1 - s.z0, L2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - s.x0) * dx + (z - s.z0) * dz) / L2)); if ((s.x0 + dx * t - x) ** 2 + (s.z0 + dz * t - z) ** 2 < .09) h = Math.max(h, s.h); }
+    return h;
+  }
+  /**
+   * Przeskok przez płot (pieszy, y = poziom stóp, yaw = kierunek patrzenia): najbliższy płot w zasięgu ręki
+   * (VAULT.reach), na który gracz patrzy (do ok. 55° od prostopadłej), z wolnym miejscem lądowania za nim.
+   * Zwraca punkt lądowania i wysokość płotu nad stopami.
+   */
+  fenceAhead(x: number, z: number, yaw: number, y: number): { x: number; z: number; h: number } | null {
+    if (!this.fences.size) return null;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw); let best: { x: number; z: number; h: number } | null = null, bd = VAULT.reach;
+    const seen = new Set<object>();
+    for (let gx = Math.floor((x - 2) / 16); gx <= Math.floor((x + 2) / 16); gx++) for (let gz = Math.floor((z - 2) / 16); gz <= Math.floor((z + 2) / 16); gz++) for (const s of this.fences.get(gx + ',' + gz) ?? []) {
+      if (seen.has(s)) continue; seen.add(s);
+      const dx = s.x1 - s.x0, dz = s.z1 - s.z0, L = Math.hypot(dx, dz); if (L < .3) continue;
+      const t = Math.max(0, Math.min(L, ((x - s.x0) * dx + (z - s.z0) * dz) / L)), cx = s.x0 + dx / L * t, cz = s.z0 + dz / L * t, d = Math.hypot(x - cx, z - cz);
+      if (d >= bd || d < .05) continue;
+      const ax = (cx - x) / d, az = (cz - z) / d; // w stronę płotu
+      if (ax * fx + az * fz < VAULT.facing) continue; // gracz nie patrzy na płot
+      const g = this.ground(cx, cz), h = g + s.h - y; if (h > VAULT.maxH || h < .3) continue; // za wysoko (np. stoimy niżej) albo to nie przeszkoda
+      const lx = cx + ax * VAULT.land, lz = cz + az * VAULT.land, sup = this.support(lx, lz, y);
+      if (!sup || Math.abs(sup.h - y) > 1 || this.fenceH(lx, lz) || this.nearWater(lx, lz, .5) || this.blocked(lx, lz, sup.h)) continue; // za płotem: budynek, woda, drugi płot
+      if (this.inBuilding((x + lx) / 2, (z + lz) / 2) && !this.inPassage((x + lx) / 2, (z + lz) / 2)) continue;
+      best = { x: lx, z: lz, h }; bd = d;
+    }
+    return best;
   }
   // ---------- bramy przejazdowe ----------
   private passages = new Map<string, { a: XZ; b: XZ; hw: number; k: string }[]>();
@@ -200,7 +229,7 @@ export class World implements Surface {
       if (sd.length) { if (!sd.some(q => this.interiors.isOpen(shopDoorId(q.h)))) return true; }
       else if (!this.shopRooms.hit(x, z)) return true;
     }
-    if (this.fences.size && this.onFence(x, z) && (y == null || y < this.ground(x, z) + 1.4)) return true;
+    if (this.fences.size) { const fh = this.fenceH(x, z); if (fh && (y == null || y < this.ground(x, z) + fh)) return true; } // nad płotem (przeskok) – przejście
     if (!this.water.hit(x, z)) return false;
     // nad wodą tylko pomost w zasięgu kroku (nie wyżej niż 1,2 m, nie niżej niż 3 m): inaczej ruch zablokowany, bez schodzenia na dno rzeki pod mostem
     return !this.decks.containing(x, z).some(d => y == null || (d.h <= y + 1.2 && d.h > y - 3));

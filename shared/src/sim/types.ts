@@ -15,6 +15,8 @@ export interface Entity {
   vx: number; vy: number; vz: number;
   /** pieszy: uniesienie skoku nad podłożem [m] (y = podłoże + jy) */
   jy?: number;
+  /** pieszy: czas od początku przeskoku przez płot [s] (0 / brak = nie skacze); vx, vz = przesunięcie całego przeskoku, vy = wysokość uniesienia */
+  vault?: number;
   roll: number; tilt: number;
   /** region chodzenia (indeks w World.regions.list), -1 = powierzchnia */
   reg: number;

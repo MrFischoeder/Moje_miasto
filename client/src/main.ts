@@ -142,6 +142,10 @@ const ui: GameUI = {
     if (near) act = nearHere ? `🛗 Winda · ${near.floor === 0 ? 'parter' : 'piętro ' + near.floor} · wsiądź` : `🛗 Wezwij windę (jest: ${Math.round((nearS!.y - near.plan.f0) / near.plan.H) || 'parter'})`;
     ($('actBtn') as HTMLElement & { lift?: typeof lift }).lift = lift;
     if (loot) act = `✋ Podnieś: ${loot.n}`;
+    // płot przed pieszym (patrzy na niego, w zasięgu ręki): przeskok
+    const vault = !act && g.mode === 'walk' && !ride && !liftIn && !(e.vault ?? 0) && !!g.world.fenceAhead(e.x, e.z, e.yaw, e.y - (e.jy ?? 0));
+    if (vault) act = '🤸 Przeskocz płot';
+    ($('actBtn') as HTMLElement & { vault?: boolean }).vault = vault;
     const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop; (ab as HTMLElement & { loot?: boolean }).loot = !!loot;
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked && !icom ? 'ghost' : '';
     kb.hidden = !kick; kb.innerHTML = 'Wyważ<span class="k">B</span>';
@@ -232,11 +236,11 @@ const openIntercom = () => {
   $('icomUi').hidden = false; game.input.releasePointer(); return true;
 };
 $('icomX').onclick = () => { $('icomUi').hidden = true; };
-game.action = a => { if (a === 'interact' && !$('actBtn').hidden && (openLift() || openIntercom())) return; const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && ($('actBtn') as HTMLElement & { loot?: boolean }).loot && !$('actBtn').hidden) game.session?.sendCommand({ type: 'pickup' }); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
+game.action = a => { if (a === 'interact' && !$('actBtn').hidden && (openLift() || openIntercom())) return; if (a === 'interact' && !$('actBtn').hidden && ($('actBtn') as HTMLElement & { vault?: boolean }).vault) { game.input.pulseJump(); return; } const sh = ($('actBtn') as HTMLElement & { shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }).shop; if (a === 'chat') openChat(); else if (a === 'phone') phone.toggle(); else if (a === 'interact' && ($('actBtn') as HTMLElement & { loot?: boolean }).loot && !$('actBtn').hidden) game.session?.sendCommand({ type: 'pickup' }); else if (a === 'interact' && sh && !$('actBtn').hidden) phone.shopApp(sh.p, sh.name); else origAction(a); }; // E przy sklepie: ekspedient
 game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB')); game.input.attachJump($('jumpB'));
 
 $('xrayBtn').onclick = () => game.toggleXray();
-$('actBtn').onclick = () => { if (openLift() || openIntercom()) return; const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
+$('actBtn').onclick = () => { if (openLift() || openIntercom()) return; if (($('actBtn') as HTMLElement & { vault?: boolean }).vault) { game.input.pulseJump(); return; } const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
 $('kickBtn').onclick = () => { game.action('kick'); setTimeout(() => ui.slowFrame(game), 150); };
 $('walkBtn').onclick = () => game.action('modeWalk');
 $('carBtn').onclick = () => game.action('modeCar');

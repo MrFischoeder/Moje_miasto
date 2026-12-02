@@ -34,7 +34,13 @@ export function walkStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   let jy = e.jy ?? 0; const base = e.y - jy;
   // potrącony (leży: tilt ≠ 0, ustawia serwer): bez chodzenia i skoku, tylko opadanie po wyrzuceniu w górę
   const down = !!e.tilt;
-  if (cmd.brake && !down && jy <= 0 && (e.vy ?? 0) <= 0) e.vy = JUMP_V;
+  // przeskok przez płot: skok przy płocie, na który gracz patrzy (World.fenceAhead) – zaplanowany tor zamiast fizyki
+  if ((e.vault ?? 0) > 0) return vaultStep(e, dt, w, base);
+  if (cmd.brake && !down && jy <= 0 && (e.vy ?? 0) <= 0) {
+    const v = w.fenceAhead(e.x, e.z, e.yaw, base);
+    if (v) { e.vx = v.x - e.x; e.vz = v.z - e.z; e.vy = v.h + VAULT_CLEAR; e.vault = 0; return vaultStep(e, dt, w, base); }
+    e.vy = JUMP_V;
+  }
   const { f, s } = down ? { f: 0, s: 0 } : cmd, sp = 4.5 * (cmd.run ? 3 : 1);
   let ground = base;
   if (f || s) {
@@ -42,16 +48,33 @@ export function walkStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
     const dx = (-sy * f + cy * s) * m * sp * dt, dz = (-cy * f - sy * s) * m * sp * dt;
     const sup = (x: number, z: number) => w.support(x, z, base);
     let g = sup(e.x + dx, e.z + dz);
+    const x0 = e.x, z0 = e.z;
     if (g) { e.x += dx; e.z += dz; }
     else if ((g = sup(e.x + dx, e.z))) e.x += dx;
     else if ((g = sup(e.x, e.z + dz))) e.z += dz;
     if (g) { ground = g.h; e.reg = g.r ? g.r.id : -1; }
-  }
+    e.vx = (e.x - x0) / dt; e.vz = (e.z - z0) / dt; // prędkość (np. bieg przy głodzie)
+  } else e.vx = e.vz = 0;
   if ((e.vy ?? 0) !== 0 || jy > 0) {
     e.vy = (e.vy ?? 0) - GRAVITY * dt; jy = Math.max(0, jy + e.vy * dt);
     if (jy <= 0) { jy = 0; e.vy = 0; }
   }
   e.jy = jy; e.y = ground + jy;
+}
+
+/** Przeskok: wybicie (VAULT_T[0]), przejście nad płotem (do VAULT_T[1]), lądowanie (do VAULT_T[2]); uniesienie ponad płot o VAULT_CLEAR [m]. */
+export const VAULT_T = [.22, .5, .72], VAULT_CLEAR = .3;
+/** postęp przesunięcia poziomego w chwili t (0..1): mało przy wybiciu i lądowaniu, większość nad płotem */
+const vaultFrac = (t: number) => t <= VAULT_T[0] ? .06 * t / VAULT_T[0] : t <= VAULT_T[1] ? .06 + .86 * (t - VAULT_T[0]) / (VAULT_T[1] - VAULT_T[0]) : Math.min(1, .92 + .08 * (t - VAULT_T[1]) / (VAULT_T[2] - VAULT_T[1]));
+/** uniesienie nad podłożem w chwili t przy wysokości p */
+const vaultJy = (t: number, p: number) => t <= VAULT_T[0] ? p * Math.sin(Math.PI / 2 * t / VAULT_T[0]) : t <= VAULT_T[1] ? p : p * Math.cos(Math.PI / 2 * Math.min(1, (t - VAULT_T[1]) / (VAULT_T[2] - VAULT_T[1])));
+function vaultStep(e: Entity, dt: number, w: World, base: number): void {
+  const t0 = e.vault ?? 0, t1 = Math.min(VAULT_T[2], t0 + dt), df = vaultFrac(t1) - vaultFrac(t0);
+  const nx = e.x + e.vx * df, nz = e.z + e.vz * df;
+  if (!(w.inBuilding(nx, nz) && !w.inPassage(nx, nz))) { e.x = nx; e.z = nz; }
+  const g = w.support(e.x, e.z, base); let ground = base; if (g) { ground = g.h; e.reg = g.r ? g.r.id : -1; }
+  if (t1 >= VAULT_T[2]) { e.vault = 0; e.jy = 0; e.vy = 0; e.vx = e.vz = 0; e.y = ground; return; }
+  e.vault = t1; e.jy = vaultJy(t1, e.vy); e.y = ground + e.jy;
 }
 
 export function carStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {

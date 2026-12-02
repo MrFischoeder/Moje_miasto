@@ -1,5 +1,6 @@
 // Gra po stronie klienta: ładowanie miasta, sesja (lokalny serwer w Workerze albo serwer sieciowy),
 // przewidywanie własnego ruchu, interpolacja innych graczy, renderowanie.
+import { VAULT_T } from '@miasto/shared/sim/vehicles';
 import { LootView } from '../world/lootView';
 import { Navigator } from '@miasto/shared/game/nav';
 import * as THREE from 'three';
@@ -448,7 +449,9 @@ export class Game {
         w.ph += sp * dt * 2.2; w.x = x; w.z = z; this.walkPhase.set(e.id, w);
         const sw = Math.min(1, sp / 4) * Math.sin(w.ph) * .6;
         a.legs[0].rotation.x = sw; a.legs[1].rotation.x = -sw; a.arms[0].rotation.x = -sw; a.arms[1].rotation.x = sw;
-        a.root.position.set(x, y + (e.tilt ? .15 : 0), z); a.root.rotation.set(0, yaw, 0); a.root.rotateX(e.tilt);
+        const vt = e.vault ?? 0, vp = vt > 0 ? Math.sin(Math.PI * Math.min(1, vt / VAULT_T[2])) : 0; // przeskok przez płot: nogi podkulone, ręce do przodu, pochylenie
+        if (vp) { a.legs[0].rotation.x = 1.3 * vp; a.legs[1].rotation.x = .8 * vp; a.arms[0].rotation.x = a.arms[1].rotation.x = 2.2 * vp; }
+        a.root.position.set(x, y + (e.tilt ? .15 : 0), z); a.root.rotation.set(0, yaw, 0); a.root.rotateX(e.tilt - .45 * vp);
         continue;
       }
       m.root.visible = !(e.id === p.vehicle && this.rig.fp) && !(e.kind === 'heli' && e.v === 1); // lot deweloperski: bez helikoptera

@@ -93,6 +93,8 @@ export interface TileWaterway { id: number; k: WaterwayKind; p: Flat; wd: number
  * działka po lewej stronie kierunku 0→1; k = rodzaj płotu (0 sztachety, 1 pręty na podmurówce, 2 siatka, 3 mur).
  */
 export interface TileFence { s: Flat; g: Flat; k: number }
+/** Wysokość płotu nad gruntem [m] wg rodzaju k (z podmurówką; rysowanie: client/src/world/tiles/props.ts, przeskok: World.fenceAhead). */
+export const FENCE_H = [1.25, 1.5, 1.52, 1.55];
 
 export type NodeKind = 'signals' | 'crossing' | 'stop' | 'give_way' | 'lamp' | 'tram_stop' | 'entrance' | 'station';
 export interface TileNode {

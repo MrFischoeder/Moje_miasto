@@ -327,3 +327,7 @@ Zgłoszone 02.12.2026. Serwer już umie wsadzić gracza do tramwaju lub autobusu
 - sprawdzić w grze na telefonie i komputerze o 13:00.
 
 Ocena (02.12.2026): łatwe – głównie interfejs, logika jest w `sim.board` / `sim.alight` i `TransitSystem.boardable`.
+
+## 38. Przeskakiwanie przez płoty (ZROBIONE – 02.12.2026: przy płocie posesji, na który pieszy patrzy (do 1,2 m, do ok. 55° od prostopadłej), przycisk „🤸 Przeskocz płot” (E, dotyk; spacja przy płocie działa tak samo) – postać wybija się, przechodzi ok. 0,3 m nad płotem (sztachety 1,25 m, pręty 1,5 m, siatka 1,52 m, mur 1,55 m) i ląduje 0,9 m za nim, całość ok. 0,7 s; poza ręce do przodu, nogi podkulone. Przeskok tylko gdy za płotem jest wolne miejsce (bez budynku, wody, drugiego płotu). Liczy to wspólny krok pieszego (shared/src/sim/vehicles.ts vaultStep, World.fenceAhead), więc działa sieciowo z przewidywaniem ruchu; migawka przenosi stan skoku pieszego (protokół v5). Test: shared/test/vault.test.ts; sprawdzone w grze o 13:00 – sztachety przy x 2603 z 2301)
+
+Zostaje: przeskakiwanie innych niskich przeszkód (barierki, murki bez danych o płocie).
