@@ -12,6 +12,7 @@ import { DOOR_BROKEN, DOOR_LOCKED, DOOR_OPEN } from '../src/interiors/interiors'
 import { BREAKIN, noiseRange, witnesses, TOOLS } from '../src/game/burglary';
 import { shopKind } from '../src/game/shops';
 import { SIM_DT } from '../src/sim/loop';
+import { PURSUIT } from '../src/game/pursuit';
 
 const ROOT = join(__dirname, '../..');
 const tile = (x: number, y: number): TileData => JSON.parse(gunzipSync(readFileSync(join(ROOT, `client/public/tiles/warszawa/${x}_${y}.json.gz`))).toString());
@@ -58,7 +59,8 @@ describe('hałas i świadkowie (punkt 25)', () => {
   it('świadek w zasięgu hałasu wzywa policję (raz na włamanie), świadek za daleko – nie', () => {
     const near = atLockedDoor(); near.witness(BREAKIN.noise.kick - 5);
     for (let k = 0; k < BREAKIN.kicks; k++) near.sim.command(near.p.id, { type: 'kick' });
-    expect(near.p.wanted).toBe(BREAKIN.stars);
+    expect(near.p.wanted).toBe(0); // punkt 26: świadek dzwoni, policja z opóźnieniem
+    near.sim.rules!.step(.01, near.sim.rules!.t + PURSUIT.call); expect(near.p.wanted).toBe(BREAKIN.stars);
     expect(near.ev().some(t => t.includes('inny gracz usłyszał hałas'))).toBe(true);
     const far = atLockedDoor(); far.witness(BREAKIN.noise.kick + 5);
     for (let k = 0; k < BREAKIN.kicks; k++) far.sim.command(far.p.id, { type: 'kick' });

@@ -20,6 +20,8 @@ export interface RulesHost {
   light(node: number, heading: number, t: number): number;
   fine(p: PlayerState, amount: number, text: string): void;
   crime(p: PlayerState, stars: number, text: string): void;
+  /** czy auto jest w rejestrze skradzionych (punkt 26) */
+  reported?(carId: number): boolean;
   notify(p: PlayerState, text: string): void;
 }
 
@@ -44,12 +46,12 @@ export class TrafficRules {
       const fx = -Math.sin(car.yaw), fz = -Math.cos(car.yaw), on = this.onEdge(car.x, car.z, fx, fz);
       if (!on) { s.edge = null; s.lim = 0; s.over = 0; continue; }
       const prev = s.edge === on.e && on.fwd ? s.s : null; s.edge = on.e; s.s = on.s; s.lim = limitKmh(on.e);
-      const kmh = Math.abs(car.speed) * 3.6, stolen = car.legal !== p.id;
+      const kmh = Math.abs(car.speed) * 3.6, stolen = car.legal !== p.id, wanted = stolen && (this.h.reported?.(car.id) ?? true);
       // prędkość
       if (kmh > s.lim + 10 && kmh > s.lim * 1.2) s.over += dt; else s.over = 0;
       if (s.over > 1.5 && s.cool <= 0) {
         s.over = 0;
-        if (speedCam(on.e)) { s.cool = 20; this.punish(p, stolen, 'Fotoradar', Math.min(1500, 100 + Math.round((kmh - s.lim) / 10) * 100), `${Math.round(kmh)} km/h przy ograniczeniu ${s.lim}`); }
+        if (speedCam(on.e)) { s.cool = 20; this.punish(p, stolen, wanted, 'Fotoradar', Math.min(1500, 100 + Math.round((kmh - s.lim) / 10) * 100), `${Math.round(kmh)} km/h przy ograniczeniu ${s.lim}`); }
         else if (s.warnCool <= 0) { s.warnCool = 30; this.h.notify(p, `Przekraczasz prędkość: ${Math.round(kmh)} km/h, ograniczenie ${s.lim} km/h.`); }
       }
       // czerwone światło: przejazd przez linię zatrzymania (3 m przed końcem krawędzi ze światłami)
@@ -57,7 +59,7 @@ export class TrafficRules {
         const line = on.e.len - 3;
         if (prev < line && on.s >= line && car.speed > 2 && this.h.light(on.e.to, on.e.endHeading, t) === 2 && s.cool <= 0) {
           s.cool = 15;
-          if (redCam(on.e.to)) this.punish(p, stolen, 'Kamera na skrzyżowaniu', 500, 'przejazd na czerwonym świetle');
+          if (redCam(on.e.to)) this.punish(p, stolen, wanted, 'Kamera na skrzyżowaniu', 500, 'przejazd na czerwonym świetle');
           else this.h.notify(p, 'Przejazd na czerwonym świetle (tym razem bez kamery).');
         }
       }
@@ -65,8 +67,9 @@ export class TrafficRules {
     for (const id of [...this.st.keys()]) if (!seen.has(id)) this.st.delete(id);
   }
 
-  private punish(p: PlayerState, stolen: boolean, who: string, amount: number, what: string): void {
-    if (stolen) this.h.crime(p, 1, `${who}: ${what} – auto bez twoich papierów, policja je namierza`);
+  private punish(p: PlayerState, stolen: boolean, reported: boolean, who: string, amount: number, what: string): void {
+    if (reported) this.h.crime(p, 1, `${who}: ${what} – auto z rejestru skradzionych, policja je namierza`);
+    else if (stolen) this.h.notify(p, `${who}: ${what} – mandat przyjdzie do właściciela auta (auto nie jest jeszcze zgłoszone jako skradzione).`);
     else this.h.fine(p, amount, `${who}: ${what}. Mandat`);
   }
 

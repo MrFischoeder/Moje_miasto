@@ -34,6 +34,8 @@ export interface Entity {
   npc?: boolean;
   /** policja (radiowóz albo policjant) */
   police?: boolean;
+  /** karetka (punkt 26) */
+  amb?: boolean;
   /** auto zarejestrowane legalnie na gracza (id); brak = kradzione / bez papierów */
   legal?: number;
   /** auto zaparkowane przy ulicy / na parkingu (bez kierowcy; NPC może do niego wsiąść i odjechać) */
@@ -76,6 +78,8 @@ export interface PlayerState {
   wanted: number;
   /** czas zegara gry [s], gdy policja ostatnio widziała gracza */
   seenAt: number;
+  /** punkt 26: gwiazdki w drodze (zgłoszenia) i czas następnej */
+  heat?: number; heatAt?: number;
   /** czas ostatniego obrażenia [s] (regeneracja po przerwie) */
   hurtAt: number;
   /** odliczanie do odrodzenia po śmierci [s] (0 = żyje) */

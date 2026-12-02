@@ -17,6 +17,7 @@ import { isOpen, shopKind, SHOP_R } from '../game/shops';
 import { consumable, consume, EAT_HERE, HUNGER } from '../game/hunger';
 import { shopAlarm, type Front } from '../game/shopfronts';
 import { BREAKIN, noiseRange, TOOLS } from '../game/burglary';
+import { PURSUIT } from '../game/pursuit';
 import { rng } from '../util/rng';
 import { INTERCOM_LINES, intercomAnswer } from '../game/intercom';
 import { toWorld } from '../interiors/geom';
@@ -159,7 +160,7 @@ export class Simulation {
     if (!this.trafficRules) this.trafficRules = new TrafficRules({
       graph: () => this.traffic?.graph ?? null, light: (n, hd, tt) => this.traffic!.light(n, hd, tt),
       fine: (p, amount, text) => { const cur = this.rules?.money.cur ?? 'zł', paid = Math.min(p.money, amount); p.money = Math.round((p.money - paid) * 100) / 100; this.rules?.notify(p, `${text} ${amount} ${cur}${paid < amount ? ` (pobrano ${paid.toFixed(0)} ${cur})` : ''}.`); },
-      crime: (p, n, text) => this.rules?.crime(p, n, text), notify: (p, text) => this.rules?.notify(p, text),
+      crime: (p, n, text) => this.rules?.crime(p, n, text), reported: id => !!this.rules?.isReported(id), notify: (p, text) => this.rules?.notify(p, text),
     });
     { const drivers: { p: PlayerState; car: Entity }[] = []; for (const p of this.players.values()) if (p.vehicle != null && !p.passenger) { const car = this.entities.get(p.vehicle); if (car && car.kind === 'car') drivers.push({ p, car }); } this.trafficRules.step(SIM_DT, t, drivers); }
     if (this.market && this.tick % 15 === 0) this.market.step(pts);
@@ -178,7 +179,7 @@ export class Simulation {
     if (this.rules?.police.isUnitCar(v.id)) { this.rules.police.release(v.id); this.rules.crime(p, 2, 'Kradzież radiowozu'); this.enter(p, v); return true; }
     const parked = !!this.traffic?.isParked(v.id);
     if (!this.traffic || !this.traffic.release(v.id)) return false;
-    this.rules?.crime(p, 1, 'Kradzież auta');
+    this.rules?.theft(p, v, !parked);
     if (parked) { v.speed = 0; this.enter(p, v); return true; } // zaparkowane: bez kierowcy
     const rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw), side = this.world.key === 'londyn' ? 1 : -1; // drzwi kierowcy
     this.peds?.flee(v.x + rx * 1.8 * side, v.z + rz * 1.8 * side);
@@ -554,7 +555,7 @@ export class Simulation {
     if (n < need) { this.kicks.set(id, [n, t, rep]); this.rules?.notify(p, `Kopniak w drzwi${shop ? ' sklepu' : ''} (${n}/${need})${rep ? '' : ' · nikt nie słyszy'}`); return true; }
     this.kicks.delete(id);
     this.setDoorCode(id, DOOR_OPEN | DOOR_BROKEN);
-    if (shop && shopAlarm(shop.p.id)) this.rules?.crime(p, 2, `${what}: włączył się alarm, policja w drodze`);
+    if (shop && shopAlarm(shop.p.id)) this.rules?.crime(p, 2, `${what}: włączył się alarm, policja w drodze`, PURSUIT.alarm);
     else if (!rep) this.rules?.notify(p, `${bar ? 'Drzwi podważone łomem' : 'Drzwi wyważone'} – nikt nie słyszał, policja nie została wezwana`);
     return true;
   }
@@ -594,7 +595,7 @@ export class Simulation {
         this.rules?.notify(p, 'Wytrych pękł w zamku – drzwi dalej zamknięte.'); continue;
       }
       this.setDoorCode(k.id, this.world.interiors.doorCode(k.id) | DOOR_OPEN); // zamek cały: po zamknięciu drzwi znów na klucz
-      if (k.shop && shopAlarm(k.shop.p.id)) this.rules?.crime(p, 2, `Włamanie do sklepu ${k.shop.text}: włączył się alarm, policja w drodze`);
+      if (k.shop && shopAlarm(k.shop.p.id)) this.rules?.crime(p, 2, `Włamanie do sklepu ${k.shop.text}: włączył się alarm, policja w drodze`, PURSUIT.alarm);
       else this.rules?.notify(p, 'Zamek puścił – drzwi otwarte, bez śladów włamania.');
     }
   }
@@ -658,10 +659,10 @@ export class Simulation {
   devSet(p: PlayerState, c: Extract<Command, { type: 'dev' }>): string {
     const d = p.dev ??= {}, out: string[] = [], num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null;
     if (typeof c.noHunger === 'boolean') { d.noHunger = c.noHunger; if (c.noHunger) p.food = HUNGER.max; out.push(`głód ${c.noHunger ? 'wyłączony' : 'włączony'}`); }
-    if (typeof c.noPolice === 'boolean') { d.noPolice = c.noPolice; if (c.noPolice) p.wanted = 0; out.push(`policja ${c.noPolice ? 'wyłączona' : 'włączona'}`); }
+    if (typeof c.noPolice === 'boolean') { d.noPolice = c.noPolice; if (c.noPolice) { p.wanted = 0; p.heat = 0; } out.push(`policja ${c.noPolice ? 'wyłączona' : 'włączona'}`); }
     if (typeof c.lockWanted === 'boolean') { d.lockWanted = c.lockWanted; out.push(`poziom poszukiwania ${c.lockWanted ? 'zablokowany' : 'odblokowany'}`); }
     const f = num(c.food, 0, HUNGER.max); if (f != null) { p.food = f; out.push(`sytość ${Math.round(f)}%`); }
-    const wv = num(c.wanted, 0, 5); if (wv != null) {
+    const wv = num(c.wanted, 0, 5); if (wv != null) { p.heat = 0; // zgłoszenia w drodze (punkt 26) kasowane
       if (wv > 0 && d.noPolice) out.push('najpierw włącz policję');
       else { p.wanted = Math.round(wv); p.seenAt = this.rules?.t ?? 0; out.push(p.wanted ? `poszukiwany ${'★'.repeat(p.wanted)}` : 'bez poszukiwania'); }
     }

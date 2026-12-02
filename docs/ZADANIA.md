@@ -224,7 +224,9 @@ Zrobione: każdy kopniak robi hałas o zasięgu 30 m (łom 16 m, wytrych 4 m; dr
 - Wyważenie drzwi nie wzywa policji automatycznie. Robi hałas o określonym zasięgu.
 - Policja jest wzywana tylko wtedy, gdy w zasięgu hałasu są świadkowie (np. gracz nie poczekał, aż przejdą).
 
-## 26. Stopniowe ściganie (kradzieże aut i potrącenia)
+## 26. Stopniowe ściganie (kradzieże aut i potrącenia) (ZROBIONE – 02.12.2026: shared/src/game/pursuit.ts, Rules.crime z opóźnieniem, rejestr skradzionych aut, potrąceni w peds.ts, karetka w kliencie; testy w shared/test/rules.test.ts)
+
+Zrobione: gwiazdki przybywają po jednej co 10 s; gdy dzwoni świadek – pierwsza po 12 s, alarm / napad na kasę – po 6 s, policja na miejscu (potrącony policjant, kradzież radiowozu, policjant słyszy włamanie) – od razu. Kradzież auta bez gwiazdek: auto trafia do rejestru skradzionych po zgłoszeniu (z kierowcą po 40 s, zaparkowane po 3 min); jazda zgłoszonym autem – gwiazdka, potem patrol rozpoznaje je co 90 s; kamery i fotoradary na niezgłoszonym kradzionym aucie – mandat idzie do właściciela, po zgłoszeniu – gwiazdka; przerejestrowanie w dziupli usuwa z rejestru. Pieszy potrącony poniżej 30 km/h wstaje po 5–12 s i idzie dalej, mocniej – po 25 s przyjeżdża karetka (biały furgon z czerwonym pasem i niebieskimi światłami), po 12 s zabiera rannego. Zostaje: karetka pojawia się przy rannym zamiast dojeżdżać ulicami; widoczny w HUD stan „zgłoszenie w drodze”; sprawdzenie na telefonie.
 
 - Kradzież samochodu nie oznacza natychmiastowego aresztowania. Po pewnym czasie auto trafia do rejestru skradzionych i policja zaczyna go szukać.
 - Potrącenie pieszego nie zawsze jest śmiertelne: pieszy sam wstaje albo przyjeżdża po niego karetka.

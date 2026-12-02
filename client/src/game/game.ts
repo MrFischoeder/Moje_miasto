@@ -25,7 +25,7 @@ import { decodeTile, HttpTileSource, MemoryTileSource, NoTiles, type TileSource 
 import { StationLabels } from '../world/labels';
 import { CameraRig } from '../player/camera';
 import { disposeModel, makeAvatar, makeOfficer, makeHeli, type AvatarModel, type VehicleModel } from '../player/models';
-import { makePoliceVehicle, makeVehicle, registerHQ, setOccupants, VEHICLE_Q, type Vehicle3D } from '../player/vehicles';
+import { makePoliceVehicle, makeAmbulance, makeVehicle, registerHQ, setOccupants, VEHICLE_Q, type Vehicle3D } from '../player/vehicles';
 import { buildHQ } from '../player/vehiclesHQ';
 registerHQ(buildHQ);
 import { Input } from '../input/input';
@@ -440,7 +440,7 @@ export class Game {
           else if (e.npc) m = makeAvatar(PED_COLORS[e.id % PED_COLORS.length], '', e.id);
           else { const pl = [...s.players.values()].find(q => q.walker === e.id); m = makeAvatar(pl?.color ?? '#7dffb0', pl?.name ?? '?', e.id); }
         }
-        else if (e.kind === 'car') { m = e.police ? makePoliceVehicle(e.id) : makeVehicle(e.v ?? 0, e.npc || e.parked ? NPC_COLORS[e.id % NPC_COLORS.length] : 0xe8b830, !!e.npc && !e.parked, e.id); m.root.userData.v = e.v ?? 0; m.root.userData.pk = !!e.parked; }
+        else if (e.kind === 'car') { m = e.police ? makePoliceVehicle(e.id) : e.amb ? makeAmbulance(e.v ?? 8, e.id) : makeVehicle(e.v ?? 0, e.npc || e.parked ? NPC_COLORS[e.id % NPC_COLORS.length] : 0xe8b830, !!e.npc && !e.parked, e.id); m.root.userData.v = e.v ?? 0; m.root.userData.pk = !!e.parked; }
         else m = makeHeli();
         this.models.set(e.id, m); this.world3d.add(m.root);
       }

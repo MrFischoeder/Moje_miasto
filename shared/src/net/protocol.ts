@@ -4,7 +4,7 @@ import type { LiftState } from '../interiors/interiors';
 // Pozycje: liczby całkowite w centymetrach; kąty: int16 (pełny obrót = 65536).
 import type { Command, Entity, EntityKind, InputCmd, PlayerState, SaveState } from '../sim/types';
 
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 export const MSG_INPUT = 1, MSG_SNAPSHOT = 2;
 
 // ---------- kwantyzacja ----------
@@ -45,7 +45,7 @@ export const NF = FIELDS.length;
 export type QState = Int32Array;
 
 export function quantize(e: Entity, out: QState = new Int32Array(NF + 1)): QState {
-  out[0] = KINDS.indexOf(e.kind) | (e.air ? 4 : 0) | (e.hide ? 8 : 0) | (Math.min(3, e.pass.length) << 4) | (e.npc ? 64 : 0) | (e.police ? 128 : 0) | (e.parked ? 256 : 0);
+  out[0] = KINDS.indexOf(e.kind) | (e.air ? 4 : 0) | (e.hide ? 8 : 0) | (Math.min(3, e.pass.length) << 4) | (e.npc ? 64 : 0) | (e.police ? 128 : 0) | (e.parked ? 256 : 0) | (e.amb ? 512 : 0);
   out[1] = qPos(e.x); out[2] = qPos(e.y); out[3] = qPos(e.z); out[4] = qAng(e.yaw); out[5] = qSmall(e.pitch);
   out[6] = qVel(e.speed); out[7] = qVel(e.vx); out[8] = qVel(e.vy); out[9] = qVel(e.vz); out[10] = qSmall(e.kind === 'walker' ? e.jy ?? 0 : e.roll); out[11] = qSmall(e.tilt); // pieszy: zamiast przechyłu uniesienie skoku
   out[12] = e.reg; out[13] = q8(e.kind === 'walker' ? e.vault ?? 0 : e.lift); /* pieszy: czas przeskoku przez płot */ out[14] = e.driver ?? 0; out[15] = e.owner ?? 0; out[16] = e.v ?? 0;
@@ -55,7 +55,7 @@ const SIZE = [2, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 1];
 
 /** Byt odtworzony po stronie klienta. */
 export function applyQ(e: Entity, q: QState): void {
-  e.kind = KINDS[q[0] & 3]; e.air = !!(q[0] & 4); e.hide = !!(q[0] & 8); e.npc = !!(q[0] & 64); e.police = !!(q[0] & 128); e.parked = !!(q[0] & 256);
+  e.kind = KINDS[q[0] & 3]; e.air = !!(q[0] & 4); e.hide = !!(q[0] & 8); e.npc = !!(q[0] & 64); e.police = !!(q[0] & 128); e.parked = !!(q[0] & 256); e.amb = !!(q[0] & 512);
   e.x = dPos(q[1]); e.y = dPos(q[2]); e.z = dPos(q[3]); e.yaw = dAng(q[4]); e.pitch = dSmall(q[5]);
   e.speed = q[6] / 100; e.vx = q[7] / 100; e.vy = q[8] / 100; e.vz = q[9] / 100; e.tilt = dSmall(q[11]);
   e.reg = q[12];

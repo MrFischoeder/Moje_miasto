@@ -8,6 +8,7 @@ import { World } from '../src/world/world';
 import { Simulation, START_MONEY } from '../src/sim/sim';
 import { NO_INPUT } from '../src/sim/types';
 import { HUNGER } from '../src/game/hunger';
+import { PURSUIT } from '../src/game/pursuit';
 
 const raw = parseOsmJson(JSON.parse(readFileSync(join(__dirname, '../../tests/fixtures/miasto-testowe.json'), 'utf8')));
 const world = new World('warszawa', { tiles: buildTiles(raw, 'warszawa', CITIES.warszawa.o).values() });
@@ -22,13 +23,16 @@ function setup() {
 }
 
 describe('policja i zasady gry', () => {
-  it('kradzież auta: gwiazdka, policja przyjeżdża, wysiada i zatrzymuje (grzywna, zero gwiazdek)', () => {
+  it('kradzież auta: rejestr skradzionych po zgłoszeniu, wtedy gwiazdka; policja przyjeżdża, wysiada i zatrzymuje (grzywna, zero gwiazdek)', () => {
     const { sim, p, w, tr, run } = setup();
     run(5);
     const c = [...tr.cars.values()][0]; c.v = 0; c.e.speed = 0;
     Object.assign(w, { x: c.e.x + 1.5, z: c.e.z, y: c.e.y });
-    sim.command(p.id, { type: 'enter' });
-    expect(p.wanted).toBe(1); expect(sim.rules!.events.some(e => e.kind === 'crime')).toBe(true);
+    sim.command(p.id, { type: 'enter' }); const car = p.vehicle!;
+    expect(p.wanted).toBe(0); expect(sim.rules!.events.some(e => e.kind === 'crime')).toBe(true); // punkt 26: jeszcze nie zgłoszone
+    expect(sim.rules!.isReported(car)).toBe(false);
+    run(PURSUIT.stolenDriver + 1);
+    expect(sim.rules!.isReported(car)).toBe(true); expect(p.wanted).toBe(1);
     sim.command(p.id, { type: 'mode', mode: 'walk' }); // stoi pieszo obok auta
     expect(p.vehicle).toBeNull();
     let units = 0, minD = Infinity;
@@ -50,8 +54,39 @@ describe('policja i zasady gry', () => {
     const ped = [...sim.peds!.peds.values()][0];
     Object.assign(car, { x: ped.e.x + 1, z: ped.e.z, y: ped.e.y, speed: 10 });
     sim.rules!.step(1 / 30, 100);
-    expect(p.wanted).toBe(1); expect(ped.e.tilt).toBeLessThan(-1); expect(sim.peds!.peds.has(ped.e.id)).toBe(false);
+    expect(p.wanted).toBe(0); expect(p.heat).toBe(1); // punkt 26: świadkowie dzwonią, policja z opóźnieniem
+    expect(ped.e.tilt).toBeLessThan(-1); expect(sim.peds!.peds.has(ped.e.id)).toBe(false);
+    expect(sim.peds!.isDown(ped.e.id)).toEqual({ up: false }); // 36 km/h: karetka
+    sim.rules!.step(1 / 30, 100 + PURSUIT.call);
+    expect(p.wanted).toBe(1);
     void w;
+  });
+
+  it('potrącony pieszy: lekko – wstaje i idzie dalej; mocno – przyjeżdża karetka i go zabiera (punkt 26)', () => {
+    const { sim, p, run } = setup();
+    run(8); p.dev = { noPolice: true };
+    const [a, b] = [...sim.peds!.peds.values()];
+    expect(sim.peds!.knock(a.e.id, 15)).toBe(true); expect(sim.peds!.knock(b.e.id, 60)).toBe(true);
+    expect(sim.peds!.isDown(a.e.id)).toEqual({ up: true });
+    run(PURSUIT.pedUp[1] + .5);
+    expect(sim.peds!.peds.has(a.e.id)).toBe(true); expect(a.e.tilt).toBe(0); // wstał
+    expect(sim.peds!.isDown(b.e.id)).toEqual({ up: false });
+    run(PURSUIT.ambulance - PURSUIT.pedUp[1]);
+    const amb = sim.peds!.ambulances; expect(amb.length).toBe(1); expect(amb[0].amb).toBe(true);
+    expect(Math.hypot(amb[0].x - b.e.x, amb[0].z - b.e.z)).toBeLessThan(15);
+    run(PURSUIT.ambulanceStay + 1);
+    expect(sim.peds!.ambulances.length).toBe(0); expect(sim.peds!.isDown(b.e.id)).toBeNull(); expect(sim.entities.has(amb[0].id)).toBe(false);
+  });
+
+  it('gwiazdki rosną stopniowo; zgłoszenie z opóźnieniem; mandaty z kamer na niezgłoszone kradzione auto – bez policji', () => {
+    const { sim, p } = setup(), R = sim.rules!;
+    R.step(.03, 10); R.crime(p, 3, 'Test', PURSUIT.call);
+    expect(p.wanted).toBe(0);
+    R.step(.03, 10 + PURSUIT.call); expect(p.wanted).toBe(1);
+    R.step(.03, 10 + PURSUIT.call + 1); expect(p.wanted).toBe(1); // jeszcze nie
+    R.step(.03, 10 + PURSUIT.call + PURSUIT.starStep); expect(p.wanted).toBe(2);
+    R.step(.03, 10 + PURSUIT.call + 2 * PURSUIT.starStep); expect(p.wanted).toBe(3); expect(p.heat).toBe(0);
+    R.crime(p, 1, 'Na oczach policji'); expect(p.wanted).toBe(4); // policja widzi: od razu
   });
 
   it('śmierć: odrodzenie po 4 s z pełnym zdrowiem, strata pieniędzy, bez gwiazdek', () => {

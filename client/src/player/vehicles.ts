@@ -183,6 +183,15 @@ export function setOccupants(m: Vehicle3D, driver: boolean, passengers: number):
   m.occupants.forEach((o, i) => { o.visible = i === 0 ? driver : i <= passengers; });
 }
 
+/** Karetka (punkt 26): biały dostawczak z czerwonym pasem i niebieskimi światłami. */
+export function makeAmbulance(v: number, seed = 0): Vehicle3D {
+  const m = makeVehicle(v, 0xf6f6f2, true, seed), add = (p: Part) => { const g = merge([p]); const mesh = new THREE.Mesh(g, VC); m.root.add(mesh); return mesh; };
+  // wymiary furgonu (makeVehicle, wariant 8): zabudowa x ±1, y do 2,5, z od -2,15 do 2,95 (przód w -z)
+  add(bx(.04, .3, 4.8, -1.02, 1.2, .45, 0xd82020)); add(bx(.04, .3, 4.8, 1.02, 1.2, .45, 0xd82020)); add(bx(1.4, .12, .34, 0, 2.56, -1.9, 0x202024));
+  const a = add(bx(.55, .16, .34, -.38, 2.68, -1.9, 0x2a5aff, 0x1030a0)), b = add(bx(.55, .16, .34, .38, 2.68, -1.9, 0x2a5aff, 0x1030a0));
+  m.lights = [a, b]; return m;
+}
+
 /** Radiowóz: biały sedan z niebieskim pasem i migającą belką (kierowca-policjant) */
 export function makePoliceVehicle(seed = 0): Vehicle3D {
   const m = makeVehicle(1, 0xf0f0f0, true, seed), add = (p: Part) => { const g = merge([p]); const mesh = new THREE.Mesh(g, VC); m.root.add(mesh); return mesh; };

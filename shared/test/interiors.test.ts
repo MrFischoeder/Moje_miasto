@@ -16,6 +16,9 @@ import { ringXZ, toWorld } from '../src/interiors/geom';
 import { Simulation } from '../src/sim/sim';
 import { NO_INPUT } from '../src/sim/types';
 import { DOOR_OPEN as DOOR_OPEN_ } from '../src/interiors/interiors';
+import { PURSUIT } from '../src/game/pursuit';
+/** punkt 26: zgłoszenia docierają do policji z opóźnieniem – przesunięcie zegara zasad o s sekund */
+const later = (sim: Simulation, s: number) => { const r = sim.rules!; r.step(.01, r.t + s); };
 
 const ROOT = join(__dirname, '../..');
 const tile = (city: string, x: number, y: number): TileData => JSON.parse(gunzipSync(readFileSync(join(ROOT, `client/public/tiles/${city}/${x}_${y}.json.gz`))).toString());
@@ -118,7 +121,7 @@ describe('przeszukiwanie', () => {
     const e1 = ev(); expect(e1.length).toBeGreaterThan(0); expect(e1[0]).toContain(shelf.n);
     sim.command(p.id, { type: 'enter' }); expect(ev()[0]).toContain('pusto');
     const m0 = p.money; stand(till); sim.command(p.id, { type: 'enter' });
-    expect(p.money).toBeGreaterThan(m0); expect(p.wanted).toBe(2);
+    expect(p.money).toBeGreaterThan(m0); expect(p.wanted).toBe(0); later(sim, PURSUIT.alarm); later(sim, PURSUIT.starStep); expect(p.wanted).toBe(2);
     expect(ev().some(t => t.includes('Napad'))).toBe(true);
     sim.stepPlayer(p.id, NO_INPUT); sim.endStep();
   });
@@ -168,7 +171,7 @@ describe('drzwi', () => {
     const sw = sim.addPlayer('swiadek'); Object.assign(sim.entity(sw.walker), { x: x + 5, z, y: e.d.y0 }); // świadek (punkt 25)
     sim.command(p.id, { type: 'kick' }); sim.command(p.id, { type: 'kick' }); expect(w.interiors.isOpen(e.d.id)).toBe(false);
     sim.command(p.id, { type: 'kick' }); expect(w.interiors.doorCode(e.d.id)).toBe(DOOR_OPEN | DOOR_BROKEN);
-    expect(p.wanted).toBeGreaterThan(0);
+    later(sim, PURSUIT.call); expect(p.wanted).toBeGreaterThan(0);
     sim.command(p.id, { type: 'enter' }); expect(w.interiors.doorCode(e.d.id)).toBe(DOOR_BROKEN); // wyważone: da się przymknąć, bez zamka
     sim.command(p.id, { type: 'enter' }); expect(w.interiors.isOpen(e.d.id)).toBe(true);
   });
@@ -407,7 +410,7 @@ describe('drzwi sklepów (punkt 34)', () => {
       const ev = () => sim.rules!.events.splice(0).map(e => e.text);
       ev(); sim.command(p.id, { type: 'enter' }); expect(w.interiors.isOpen(id)).toBe(false); expect(ev().some(t => t.includes('zamknięte'))).toBe(true);
       for (let k = 0; k < 3; k++) sim.command(p.id, { type: 'kick' });
-      expect(w.interiors.isOpen(id)).toBe(true); expect(p.wanted).toBe(alarm ? 2 : 0); // bez alarmu i bez świadków (punkt 25) – bez policji
+      expect(w.interiors.isOpen(id)).toBe(true); later(sim, PURSUIT.alarm); later(sim, PURSUIT.starStep); expect(p.wanted).toBe(alarm ? 2 : 0); // bez alarmu i bez świadków (punkt 25) – bez policji
       expect(ev().some(t => t.includes(alarm ? 'alarm' : 'nikt nie słyszał'))).toBe(true);
     }
   });

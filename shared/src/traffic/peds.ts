@@ -7,6 +7,7 @@ import type { RoadClass } from '../tiles/types';
 import type { XZ } from '../world/collision';
 import type { Entity } from '../sim/types';
 import { toXZ, type World } from '../world/world';
+import { AMBULANCE_V, PURSUIT } from '../game/pursuit';
 
 export interface WalkEdge { id: number; a: number; b: number; pts: XZ[]; cum: number[]; len: number; off: number }
 
@@ -86,30 +87,55 @@ interface Ped { e: Entity; edge: WalkEdge; dir: 1 | -1; s: number; v: number; of
 
 export interface PedHost {
   readonly world: World;
-  spawn(kind: 'walker', x: number, y: number, z: number, yaw: number): Entity;
+  spawn(kind: 'walker' | 'car', x: number, y: number, z: number, yaw: number): Entity;
   despawn(id: number): void;
 }
 
 export class Pedestrians {
   readonly graph = new WalkGraph();
   readonly peds = new Map<number, Ped>();
-  /** potrąceni: leżą chwilę, potem znikają */
-  private down = new Map<number, { e: Entity; t: number }>();
+  /** potrąceni (punkt 26): lżej – wstają po chwili i idą dalej; mocniej – leżą do przyjazdu karetki, która ich zabiera */
+  private down = new Map<number, { p: Ped; t: number; up: boolean; amb: Entity | null }>();
+  /** karetki w drodze / na miejscu (do testów i statystyk) */
+  get ambulances(): Entity[] { const out: Entity[] = []; for (const d of this.down.values()) if (d.amb) out.push(d.amb); return out; }
+  /** potrąceni leżący na ziemi */
+  get downed(): number { return this.down.size; }
   private R = rng('piesi');
   private tileCount = -1; private tick = 0;
   /** najwięcej pieszych wokół gracza (ustawienie gry); natężenie wg godziny mnoży ten limit */
   max = PED_MAX;
   constructor(private host: PedHost) {}
 
-  /** Potrącenie: pieszy przewraca się i znika po 20 s. */
-  knock(id: number): boolean {
+  /** Potrącenie z prędkością kmh: pieszy się przewraca; poniżej PURSUIT.pedUpKmh wstaje sam, mocniej – czeka na karetkę. */
+  knock(id: number, kmh = 50): boolean {
     const p = this.peds.get(id); if (!p) return false;
-    this.peds.delete(id); p.e.tilt = -Math.PI / 2; p.e.speed = 0; this.down.set(id, { e: p.e, t: 20 }); return true;
+    this.peds.delete(id); p.e.tilt = -Math.PI / 2; p.e.speed = 0;
+    const up = kmh < PURSUIT.pedUpKmh, [a, b] = PURSUIT.pedUp;
+    this.down.set(id, { p, t: up ? a + (b - a) * this.R() : PURSUIT.ambulance, up, amb: null }); return true;
+  }
+  /** Czy pieszy leży po potrąceniu (i czy wstanie sam). */
+  isDown(id: number): { up: boolean } | null { const d = this.down.get(id); return d ? { up: d.up } : null; }
+
+  private stepDown(dt: number): void {
+    const W = this.host.world;
+    for (const [id, d] of this.down) {
+      d.t -= dt; if (d.t > 0) continue;
+      const e = d.p.e;
+      if (d.up) { // wstaje i odchodzi najbliższym chodnikiem
+        this.down.delete(id); e.tilt = 0;
+        const n = this.graph.nearest(e.x, e.z); if (!n) { this.host.despawn(id); continue; }
+        Object.assign(d.p, { edge: n.e, s: d.p.dir === 1 ? n.s : n.e.len - n.s, off: n.e.off, flee: 8 }); this.peds.set(id, d.p);
+      } else if (!d.amb) { // przyjeżdża karetka: staje obok rannego
+        const yaw = e.yaw, [x, z] = W.freeSpot(e.x + Math.cos(yaw) * 3, e.z - Math.sin(yaw) * 3, yaw);
+        const a = this.host.spawn('car', x, W.surfaceAt(x, z, e.y + 1), z, yaw); a.npc = true; a.amb = true; a.v = AMBULANCE_V;
+        d.amb = a; d.t = PURSUIT.ambulanceStay;
+      } else { this.down.delete(id); this.host.despawn(id); this.host.despawn(d.amb.id); } // ranny zabrany, karetka odjeżdża
+    }
   }
 
   step(dt: number, hour: number, players: { x: number; z: number }[]): void {
     const W = this.host.world;
-    for (const [id, d] of this.down) { d.t -= dt; if (d.t <= 0) { this.down.delete(id); this.host.despawn(id); } }
+    this.stepDown(dt);
     if (W.tiles.size !== this.tileCount || this.tick++ % 30 === 0) {
       this.tileCount = W.tiles.size;
       if (this.graph.sync(W)) for (const p of [...this.peds.values()]) if (!this.graph.has(p.edge)) this.remove(p);

@@ -8,6 +8,7 @@ import type { Traffic } from '../traffic/traffic';
 import { Police } from '../traffic/police';
 import { carBody, inBody, speedOf, type Body } from '../sim/collide';
 import { rng } from '../util/rng';
+import { PURSUIT } from './pursuit';
 import { BREAKIN, witnesses, witnessText, type Listener } from './burglary';
 import type { Item } from '../interiors/plan';
 import LOOT from '../interiors/data/lupy.json';
@@ -62,12 +63,54 @@ export class Rules {
   notify(p: PlayerState, text: string): void { this.ev(p, text, 'info'); }
   private ev(p: PlayerState, text: string, kind: GameEvent['kind']): void { this.events.push({ pid: p.id, text, kind }); }
 
-  /** Przestępstwo: +gwiazdki (do 5). */
-  crime(p: PlayerState, stars: number, text: string): void {
-    if (p.dead) return;
+  /** Przestępstwo (punkt 26: stopniowo): delay = 0 – policja widzi od razu (pierwsza gwiazdka teraz), delay > 0 – ktoś dzwoni,
+   *  pierwsza gwiazdka po delay s. Pozostałe gwiazdki dochodzą po jednej co PURSUIT.starStep s (do 5). */
+  crime(p: PlayerState, stars: number, text: string, delay = 0): void {
+    if (p.dead || stars <= 0) return;
     if (p.dev?.noPolice) { this.ev(p, `${text} · (policja wyłączona – tryb deweloperski)`, 'crime'); return; }
-    const before = p.wanted; p.wanted = Math.min(5, p.wanted + stars); p.seenAt = this.t;
-    this.ev(p, `${text}${p.wanted > before ? ' · poszukiwany ' + '★'.repeat(p.wanted) : ''}`, 'crime');
+    const pending = p.heat ?? 0;
+    if (delay <= 0) {
+      const before = p.wanted; p.wanted = Math.min(5, p.wanted + 1); p.seenAt = this.t;
+      p.heat = pending + stars - 1; if (!pending) p.heatAt = this.t + PURSUIT.starStep;
+      this.ev(p, `${text}${p.wanted > before ? ' · poszukiwany ' + '★'.repeat(p.wanted) : ''}`, 'crime');
+    } else {
+      p.heat = pending + stars; p.heatAt = Math.min(pending ? p.heatAt ?? Infinity : Infinity, this.t + delay);
+      this.ev(p, `${text}${/policj/.test(text) ? '' : ' · ktoś dzwoni na policję'}`, 'crime');
+    }
+  }
+
+  /** Zgłoszenia w toku: kolejna gwiazdka, gdy minie czas (wołane co krok). */
+  private stepHeat(p: PlayerState, t: number): void {
+    if (!p.heat || t < (p.heatAt ?? 0)) return;
+    if (p.dev?.noPolice || p.wanted >= 5) { p.heat = 0; return; }
+    p.wanted++; p.heat--; p.seenAt = t; p.heatAt = t + PURSUIT.starStep;
+    this.ev(p, `Policja cię szuka: ${'★'.repeat(p.wanted)}`, 'crime');
+  }
+
+  /** Rejestr skradzionych aut: id auta -> złodziej, czas zgłoszenia, czy zgłoszone, kiedy patrol ostatnio rozpoznał. */
+  readonly stolen = new Map<number, { by: number; at: number; reported: boolean; spot: number }>();
+  /** Kradzież auta (punkt 26): bez gwiazdek od razu – auto trafi do rejestru po zgłoszeniu (kierowca szybciej niż właściciel). */
+  theft(p: PlayerState, car: Entity, withDriver: boolean): void {
+    const d = withDriver ? PURSUIT.stolenDriver : PURSUIT.stolenParked;
+    this.stolen.set(car.id, { by: p.id, at: this.t + d, reported: false, spot: 0 });
+    this.ev(p, withDriver ? 'Kradzież auta – kierowca zaraz zgłosi ją policji' : 'Kradzież auta – nikt nie widział; właściciel zgłosi ją za kilka minut', 'crime');
+  }
+  /** Czy auto jest w rejestrze skradzionych (zgłoszone). */
+  isReported(id: number): boolean { return !!this.stolen.get(id)?.reported; }
+  private stepStolen(players: PlayerState[], t: number): void {
+    for (const [id, s] of this.stolen) {
+      const car = this.host.entity(id);
+      if (!car || car.legal != null) { this.stolen.delete(id); continue; } // auto zniknęło albo przerejestrowane w dziupli
+      const d = players.find(q => q.vehicle === id && !q.passenger && !q.dead);
+      if (!s.reported) {
+        if (t < s.at) continue;
+        s.reported = true; s.spot = t;
+        if (d) this.crime(d, 1, 'Auto, którym jedziesz, trafiło do rejestru skradzionych – policja go szuka');
+        else { const th = players.find(q => q.id === s.by); if (th) this.ev(th, 'Skradzione auto trafiło do rejestru – lepiej nim nie jeździć', 'info'); }
+        continue;
+      }
+      if (d && !d.wanted && !d.heat && t - s.spot >= PURSUIT.spotEvery) { s.spot = t; this.crime(d, 1, 'Patrol rozpoznał auto z rejestru skradzionych'); }
+    }
   }
 
   /** Hałas przy włamaniu (punkt 25): słuchacze w zasięgu r od (x, y, z). Jeśli ktoś słyszy – zgłasza włamanie (gwiazdki,
@@ -83,7 +126,7 @@ export class Rules {
     const ws = witnesses(x, y, z, r, list); if (!ws.length) return false;
     if (H.peds) for (const w of ws) if (w.kind === 'ped') { const q = H.peds.peds.get(w.id); if (q) q.flee = 20; }
     const pol = ws.some(w => w.kind === 'police');
-    this.crime(p, BREAKIN.stars + (pol ? BREAKIN.policeExtra : 0), `${what}: ${witnessText(ws)} ${ws.length > 1 ? 'usłyszeli' : 'usłyszał'} hałas${pol ? '' : ' i dzwoni na policję'}`);
+    this.crime(p, BREAKIN.stars + (pol ? BREAKIN.policeExtra : 0), `${what}: ${witnessText(ws)} ${ws.length > 1 ? 'usłyszeli' : 'usłyszał'} hałas${pol ? '' : ' i dzwoni na policję'}`, pol ? 0 : PURSUIT.call);
     return true;
   }
 
@@ -92,7 +135,7 @@ export class Rules {
     if (p.dead || dmg <= 0) return;
     p.hp = Math.max(0, p.hp - dmg); p.hurtAt = this.t;
     if (p.hp <= 0) {
-      p.dead = 4; const lost = Math.min(p.money, this.money.death); p.money -= lost; p.wanted = 0;
+      p.dead = 4; const lost = Math.min(p.money, this.money.death); p.money -= lost; p.wanted = 0; p.heat = 0;
       this.host.dropOut(p);
       const w = this.host.entity(p.walker); if (w) w.tilt = -Math.PI / 2;
       this.ev(p, `Nie żyjesz (${cause}). Szpital: -${lost} ${this.money.cur}`, 'death');
@@ -121,14 +164,14 @@ export class Rules {
       if (tb.food && (p.food ?? HUNGER.max) < HUNGER.max - 2) got.push(consume(p, { food: tb.food }) + ' (podjadasz)');
     }
     this.ev(p, `${it.n}: ${got.length ? got.join(', ') : 'nic'}`, got.length ? 'info' : 'info');
-    if (tb.crime) this.crime(p, tb.crime[0] as number, tb.crime[1] as string);
+    if (tb.crime) this.crime(p, tb.crime[0] as number, tb.crime[1] as string, PURSUIT.alarm);
   }
 
   /** Zatrzymanie przez policję: grzywna, gwiazdki zerowane, wypuszczenie przy komisariacie. */
   arrest(p: PlayerState): void {
     if (p.dead || !p.wanted) return;
     const fine = Math.min(p.money, Math.max(this.money.fine, Math.round(p.money * .1)));
-    p.money -= fine; p.wanted = 0; this.host.dropOut(p);
+    p.money -= fine; p.wanted = 0; p.heat = 0; this.host.dropOut(p);
     const at = this.nearestPoi(p, ['police']); if (at) this.host.place(p, at[0], at[1]);
     this.ev(p, `ZATRZYMANY! Grzywna ${fine} ${this.money.cur}`, 'arrest');
   }
@@ -164,9 +207,11 @@ export class Rules {
       if (f1 <= 0 && p.hp > HUNGER.floorHp) p.hp = Math.max(HUNGER.floorHp, p.hp - HUNGER.starveDmg * dt);
       // regeneracja zdrowia po 8 s bez obrażeń (tylko gdy gracz nie jest głodny)
       if (p.hp < 100 && t - p.hurtAt > 8 && f1 >= HUNGER.noRegen) p.hp = Math.min(100, p.hp + 4 * dt);
-      // gwiazdki wygasają, gdy policja nie widzi gracza
-      if (p.wanted && !p.dev?.lockWanted && t - p.seenAt > 30 + 10 * p.wanted) { p.wanted--; p.seenAt = t; this.ev(p, p.wanted ? `Poziom poszukiwania spada: ${'★'.repeat(p.wanted)}` : 'Zgubiłeś policję', 'info'); }
+      this.stepHeat(p, t);
+      // gwiazdki wygasają, gdy policja nie widzi gracza (nie w trakcie zgłoszeń)
+      if (p.wanted && !p.heat && !p.dev?.lockWanted && t - p.seenAt > 30 + 10 * p.wanted) { p.wanted--; p.seenAt = t; this.ev(p, p.wanted ? `Poziom poszukiwania spada: ${'★'.repeat(p.wanted)}` : 'Zgubiłeś policję', 'info'); }
     }
+    this.stepStolen(players, t);
     this.police.step(dt, t);
     this.hits(players, dt);
   }
@@ -194,7 +239,7 @@ export class Rules {
     const under = (m: { b: Body }, e: Entity) => Math.abs(e.y - m.b.y) < 2 && !!inBody(m.b, e.x, e.z, .3);
     for (const m of movers) {
       const sp = speedOf(m.b);
-      if (H.peds) for (const ped of [...H.peds.peds.values()]) if (under(m, ped.e) && H.peds.knock(ped.e.id)) { if (m.by) this.crime(m.by, 1, 'Potrącenie pieszego'); this.fling(ped.e, m.b, sp); }
+      if (H.peds) for (const ped of [...H.peds.peds.values()]) if (under(m, ped.e) && H.peds.knock(ped.e.id, sp * 3.6)) { if (m.by) this.crime(m.by, 1, sp * 3.6 < PURSUIT.pedUpKmh ? 'Potrącenie pieszego (wstaje, ale świadkowie dzwonią)' : 'Potrącenie pieszego – ranny czeka na karetkę', PURSUIT.call); this.fling(ped.e, m.b, sp); }
       if (m.by) for (const e of [...this.police.entities()]) if (e.kind === 'walker' && under(m, e) && this.police.knockOfficer(e.id)) this.crime(m.by, 2, 'Potrącenie policjanta');
       for (const q of players) {
         if (q === m.by || q.vehicle != null || q.ride || q.dead || this.hitCool.has(q.id)) continue; const w = H.entity(q.walker);
@@ -204,7 +249,7 @@ export class Rules {
         this.fling(w, m.b, sp);
         this.ev(q, `Potrącenie ${m.what} (${Math.round(sp * 3.6)} km/h): -${dmg} zdrowia`, 'crime');
         this.hurt(q, dmg, 'potrącenie ' + m.what);
-        if (m.by) this.crime(m.by, 1, `Potrącenie gracza ${q.name}`);
+        if (m.by) this.crime(m.by, 1, `Potrącenie gracza ${q.name}`, PURSUIT.call);
       }
     }
   }
