@@ -45,7 +45,7 @@ describe('fasady ze zdjęć', () => {
   const D = join(ROOT, 'client/public/tiles/wroclaw');
   it.skipIf(!existsSync(D))('potok kafli: każdy budynek ze zdjęcia osobno, z kolorem i danymi frontu', () => {
     const found = new Map<number, TileBuilding>();
-    for (const f of readdirSync(D)) { if (!f.endsWith('.json.gz')) continue; const [x, y] = f.split('.')[0].split('_').map(Number); if (Math.abs(x) > 8 || Math.abs(y) > 8) continue;
+    for (const f of readdirSync(D)) { if (!f.endsWith('.json.gz')) continue;
       for (const b of JSON.parse(gunzipSync(readFileSync(join(D, f))).toString()).b as TileBuilding[]) if (b.ph) found.set(b.id, b); }
     for (const [id, f] of Object.entries(PHOTO)) {
       const b = found.get(+id); expect(b, 'budynek ' + id).toBeDefined();

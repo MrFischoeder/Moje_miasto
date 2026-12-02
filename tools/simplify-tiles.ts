@@ -158,7 +158,7 @@ function simplifyTile(t: TileData): TileData {
     if (q.st === 'blok' && !q.lvTag && q.lv < 4) { q.b.lv = q.W >= 30 ? 5 : 4; q.b.h = Math.round((q.b.lv * 2.8 + .6) * 10) / 10; } stats.st[q.st] = (stats.st[q.st] ?? 0) + 1; }
   // fasady ze zdjęć (punkt 29, shared/world/facades.ts): parametry odczytane ze zdjęcia mają pierwszeństwo przed OSM i stylem
   for (const b of out) { const f = !b.part && PHOTO[b.id]; if (!f) continue; stats.photo++;
-    if (f.bc) b.bc = f.bc; if (f.rc) b.rc = f.rc; if (f.rs) b.rs = f.rs; if (f.rh != null) b.rh = f.rh; if (f.st) b.st = f.st;
+    if (f.bc) b.bc = f.bc; if (f.rc) b.rc = f.rc; if (f.rs) b.rs = f.rs; if (f.rh != null) b.rh = f.rh; if (f.st) b.st = f.st; if (f.bm) b.bm = f.bm;
     if (f.lv != null) b.lv = f.lv; b.h = photoHeight(f, b.mh, b.h);
     b.ph = tilePhoto(f); }
   for (const b of out) { stats.b1++; stats.v1 += b.o.length / 2; }

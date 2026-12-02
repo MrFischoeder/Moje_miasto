@@ -16,6 +16,206 @@
    0.973
   ]
  },
+ "3690843": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000024_7ff8c559_view.jpg"
+  ],
+  "opis": "Św. Antoniego 2-4 (Pokoyhof): kremowy dom handlowy z zielonymi pasami gzymsów, gęste trójdzielne okna, ceglasty dach z lukarnami i szczytami z blankami, witryny sklepów w parterze, 5 kondygnacji",
+  "bc": "#ebe6d4",
+  "rc": "#b45a3e",
+  "st": "kam",
+  "lv": 5,
+  "lh": 3.8,
+  "sp": 2.6,
+  "ww": 1.4,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   0.418,
+   -0.908
+  ]
+ },
+ "8812547": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg"
+  ],
+  "opis": "Plac Solny 14a: żółta neorenesansowa kamienica z bogatym gzymsem z kostkami, naczółki i płyciny pod oknami, boniowany parter, 5 kondygnacji",
+  "bc": "#e6d48c",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.238,
+   -0.971
+  ]
+ },
+ "13061643": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000055_22451244_view.jpg"
+  ],
+  "opis": "Ks. Piotra Skargi: nowoczesny biurowiec, szklana elewacja w poziomych pasach, ciemne ramy, 6 kondygnacji, podcień w parterze",
+  "bc": "#5d6870",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 6,
+  "sp": 1.6,
+  "ww": 1.5,
+  "wh": 2.2,
+  "gf": "arcade",
+  "fn": [
+   -0.296,
+   0.955
+  ]
+ },
+ "14086260": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Peronowa_000011_a97f1a6c_view.jpg"
+  ],
+  "opis": "Piłsudskiego (naprzeciw Dworca, narożnik): szarobrązowa kamienica z łukowymi witrynami w parterze, zaokrąglony narożnik, dach z kominami, 5 kondygnacji",
+  "bc": "#a99b84",
+  "rc": "#7a5a48",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.3,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   -0.317,
+   0.948
+  ]
+ },
+ "14175639": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000013_86969331_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000014_4e255e88_view.jpg"
+  ],
+  "opis": "Św. Antoniego 31a: beżowa kamienica z prostymi naczółkami na wspornikach, płyciny z ornamentem roślinnym pod oknami, boniowany parter z łukowymi oknami i bramą, wydatny gzyms z kostkami, 4 kondygnacje",
+  "bc": "#e3d6b4",
+  "st": "kam",
+  "lv": 4,
+  "lh": 3.8,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 2,
+  "gf": "plain",
+  "ev": 1,
+  "fn": [
+   -0.377,
+   0.926
+  ]
+ },
+ "14308177": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000045_fe71bafe_view.jpg"
+  ],
+  "opis": "Plac Solny 16: łososiowa kamienica z naczółkami, złocone ornamenty w fryzie nad parterem, kolumnowy portal z balkonem, 5 kondygnacji",
+  "bc": "#eeb393",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.358,
+   -0.934
+  ]
+ },
+ "14308178": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg"
+  ],
+  "opis": "Plac Solny 13: biało-kremowa kamienica z wykuszem i łukowym portalem, 5 kondygnacji",
+  "bc": "#efebdf",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.1,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.254,
+   -0.967
+  ]
+ },
+ "100913946": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000005_ee1d0aee_view.jpg"
+  ],
+  "opis": "Piłsudskiego (naprzeciw Dworca Głównego): długi powojenny blok w żółtym tynku, balkony z zielonymi balustradami, neon „dobry wieczór we Wrocławiu” na dachu, 6 kondygnacji, sklepy w parterze",
+  "bc": "#dcc27a",
+  "rs": "flat",
+  "st": "pow",
+  "lv": 6,
+  "sp": 2.6,
+  "ww": 1.2,
+  "wh": 1.4,
+  "gf": "shop",
+  "fn": [
+   -0.327,
+   0.945
+  ]
+ },
+ "100918746": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000015_40b9d1ad_view.jpg"
+  ],
+  "opis": "Piłsudskiego (narożnik): kremowa kamienica z łukowymi oknami ostatniego piętra, fryz arkadowy pod gzymsem, wieżyczka narożna, ochrowy parter z witrynami, 5 kondygnacji",
+  "bc": "#e4dcc0",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.5,
+  "ww": 1.2,
+  "wh": 2,
+  "gf": "shop",
+  "fn": [
+   0.336,
+   -0.942
+  ]
+ },
+ "100943294": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000015_40b9d1ad_view.jpg"
+  ],
+  "opis": "Piłsudskiego: oliwkowo-beżowa kamienica neorenesansowa, bogate obramienia okien, łukowe okna, brama łukowa, 5 kondygnacji, sklepy w parterze",
+  "bc": "#cdc3a2",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.333,
+   -0.943
+  ]
+ },
+ "101124518": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000031_e4468160_view.jpg"
+  ],
+  "opis": "Ruska 51a (Bank Pekao): biały biurowiec z lat 90. z brązowo-szklanym ryzalitem klatki schodowej, prostokątne okna, płaski dach, 7 kondygnacji",
+  "bc": "#ebe8df",
+  "rs": "flat",
+  "st": "biuro",
+  "lv": 7,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.5,
+  "gf": "shop",
+  "fn": [
+   0.959,
+   0.283
+  ]
+ },
  "101124566": {
   "src": [
    "rynek_82001323/images/Wrocław_Rynek_000006_b1431495_view.jpg"
@@ -31,6 +231,119 @@
   "fn": [
    -0.969,
    -0.245
+  ]
+ },
+ "101124647": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Oławska_000001_0229f201_view.jpg"
+  ],
+  "opis": "Świdnicka 1 / Rynek: jasnozielona kamienica z białymi pilastrami i obramieniami, 5 kondygnacji",
+  "bc": "#cfdcb8",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.963,
+   0.269
+  ]
+ },
+ "101124739": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000008_82412674_view.jpg"
+  ],
+  "opis": "Świdnicka 9a: biały powojenny blok z okienami w żółtych obramieniach i żółtymi balkonami, cofnięte ostatnie piętro z balustradą, przejazd bramny i ogródki restauracji w parterze, płaski dach, 6 kondygnacji",
+  "bc": "#ecebe6",
+  "rs": "flat",
+  "st": "blok",
+  "lv": 6,
+  "lh": 3.1,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.4,
+  "gf": "shop",
+  "fn": [
+   0.962,
+   0.273
+  ]
+ },
+ "101124839": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg"
+  ],
+  "opis": "Plac Solny 10: jasnoróżowa kamienica z białymi obramieniami, rząd okrągłych okienek pod gzymsem, płaska attyka, 5 kondygnacji",
+  "bc": "#f0d6d4",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.963,
+   0.27
+  ]
+ },
+ "101124956": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000018_2e07afaa_view.jpg"
+  ],
+  "opis": "Świdnicka 28 (Hotel Traffic, Teatr Polski): beżowa neorenesansowa kamienica z łukowymi oknami w obramieniach, gzyms z ząbkami, łukowe portale w parterze, 4 kondygnacje",
+  "bc": "#e5dcc2",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 4,
+  "lh": 4.2,
+  "sp": 2.6,
+  "ww": 1,
+  "wh": 2.2,
+  "gf": "shop",
+  "fn": [
+   -0.966,
+   -0.26
+  ]
+ },
+ "101124967": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Oławska_000001_0229f201_view.jpg",
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000004_c467d21c_view.jpg"
+  ],
+  "opis": "Oławska 5: powojenna kamienica nawiązująca do historycznej, kremowy tynk, okna w czerwonych obramieniach, czerwony pas nad witrynami parteru, strome czerwone dachy szczytowe, 5 kondygnacji",
+  "bc": "#efe4d6",
+  "rc": "#a8483a",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   -0.963,
+   -0.271
+  ]
+ },
+ "101125114": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000014_41ec36f9_view.jpg"
+  ],
+  "opis": "Świdnicka 22: kamienica z piaskowca z wykuszami i bogatą rzeźbą, kuta balustrada attyki, witryna kawiarni w parterze, 6 kondygnacji",
+  "bc": "#c8b294",
+  "st": "kam",
+  "lv": 6,
+  "lh": 3.3,
+  "sp": 1.8,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.953,
+   -0.302
   ]
  },
  "101125196": {
@@ -49,6 +362,199 @@
   "fn": [
    -0.962,
    -0.273
+  ]
+ },
+ "101125256": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000018_b77ea8d9_view.jpg"
+  ],
+  "opis": "Św. Antoniego 22: beżowa kamienica z gzymsem z kostkami, łukowe bramy w parterze, 5 kondygnacji",
+  "bc": "#e3d6b8",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.373,
+   -0.928
+  ]
+ },
+ "101125334": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg"
+  ],
+  "opis": "Plac Solny: kremowa kamienica z wysokim barokowym szczytem, 5 kondygnacji",
+  "bc": "#efe5c4",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.962,
+   0.272
+  ]
+ },
+ "101125353": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Rynek_000051_f56e47c7_view.jpg"
+  ],
+  "opis": "Rynek 16-17: żółta kamienica z białymi naczółkami i fryzem z meandrem, lukarny w ceglastym dachu, 5 kondygnacji",
+  "bc": "#ecc35e",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.321,
+   -0.947
+  ]
+ },
+ "101125889": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000039_412247af_view.jpg"
+  ],
+  "opis": "Kiełbaśnicza 32 / Ruska: narożna kamienica, kremowe piętra, parter boniowany w kolorze musztardowym, rzeźby postaci na narożniku, 5 kondygnacji",
+  "bc": "#efe6d3",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.301,
+   0.953
+  ]
+ },
+ "101126062": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000016_aa9cfdf0_view.jpg"
+  ],
+  "opis": "Piłsudskiego / Stawowa (narożnik): masywna kamienica z lat 20., brązowo-oliwkowy tynk, parter i piętro okładzina z ciemnego kamienia, ryzality z pionowymi pasami, mansarda z lukarnami, 6 kondygnacji, sklepy w parterze",
+  "bc": "#a8966e",
+  "rc": "#6e6a64",
+  "st": "kam",
+  "lv": 6,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.965,
+   0.262
+  ]
+ },
+ "101126233": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Rynek_000051_f56e47c7_view.jpg"
+  ],
+  "opis": "Rynek 15: różowa kamienica z barokowym wolutowym szczytem i jasnymi pilastrami, 5 kondygnacji",
+  "bc": "#e5a59a",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.307,
+   -0.952
+  ]
+ },
+ "101126319": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000009_3d905ba4_view.jpg"
+  ],
+  "opis": "Św. Antoniego 35: biały blok mieszkalny z lat 90. z wykuszami obłożonymi brązową cegłą, przejazd bramny łukiem, lokale w parterze, płaski dach, 6 kondygnacji",
+  "bc": "#e8e6e1",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 6,
+  "lh": 3,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.4,
+  "gf": "shop",
+  "fn": [
+   -0.994,
+   -0.113
+  ]
+ },
+ "101126387": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000015_3b43453b_view.jpg"
+  ],
+  "opis": "Kościół św. Antoniego (Św. Antoniego 32): barokowa fasada w kolorze bladoniebieskoszarym, pilastry i szczyt z wolutami, kamienny portal z figurą",
+  "bc": "#cdd4d8",
+  "rc": "#a4472f",
+  "fn": [
+   0.435,
+   -0.901
+  ]
+ },
+ "101126766": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000014_22f84059_view.jpg"
+  ],
+  "opis": "Piłsudskiego (hotel): biała secesyjna kamienica z wykuszem i falistym szczytem, balkony z kutymi balustradami, łukowe witryny w parterze, 5 kondygnacji",
+  "bc": "#f1eee6",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   -0.32,
+   0.947
+  ]
+ },
+ "101126845": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000024_7ff8c559_view.jpg"
+  ],
+  "opis": "Św. Antoniego 8: szarobeżowa, zaniedbana kamienica z prostymi obramieniami okien i lukarnami, łukowa brama, 5 kondygnacji",
+  "bc": "#cfc3ad",
+  "rc": "#6a5a52",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.359,
+   -0.933
+  ]
+ },
+ "101126912": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000014_22f84059_view.jpg"
+  ],
+  "opis": "Piłsudskiego: szarobeżowa kamienica z piaskowcowym detalem, nisze z rzeźbami, mocny gzyms, 5 kondygnacji, brama łukowa",
+  "bc": "#cfc4ae",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1.1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   -0.303,
+   0.953
   ]
  },
  "101127025": {
@@ -70,6 +576,44 @@
    -0.108
   ]
  },
+ "101127302": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg"
+  ],
+  "opis": "Plac Solny 11 (Galeria na Solnym): zielona kamienica z barokowym szczytem, ochrowy parter z łukowymi arkadami, 4 kondygnacje",
+  "bc": "#9fb38c",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "arcade",
+  "fn": [
+   0.961,
+   0.277
+  ]
+ },
+ "101127364": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg"
+  ],
+  "opis": "Plac Solny 8-9: różowo-beżowa kamienica z wolutowym szczytem, 5 kondygnacji",
+  "bc": "#e7c3b6",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.962,
+   0.275
+  ]
+ },
  "101127437": {
   "src": [
    "rynek_82001323/images/Wrocław_Rynek_000031_759cdafb_view.jpg"
@@ -88,23 +632,382 @@
    -0.275
   ]
  },
- "101130721": {
+ "101127722": {
   "src": [
-   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg"
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000012_df563b18_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000014_4e255e88_view.jpg"
   ],
-  "opis": "Rynek-Ratusz 26: oliwkowo-żółta kamienica, łukowe okna parteru, 3 kondygnacje, dach z dachówki kalenicą wzdłuż ulicy",
-  "bc": "#d6c88a",
-  "rc": "#a4472f",
+  "opis": "Św. Antoniego 36-38: szara neorenesansowa kamienica z loggiami i łukowymi arkadami balkonów, ozdobny szczyt, 5 kondygnacji",
+  "bc": "#b9b4a8",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.386,
+   -0.923
+  ]
+ },
+ "101127727": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000015_1ca4ded5_view.jpg"
+  ],
+  "opis": "Świdnicka 24: zaniedbana szarozielona kamienica z odpadającym tynkiem, balkon, duże przeszklenie z zielonymi ramami na 1. piętrze, witryna cukierni w parterze, 6 kondygnacji",
+  "bc": "#b8bba8",
+  "st": "kam",
+  "lv": 6,
+  "lh": 3.2,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.956,
+   -0.294
+  ]
+ },
+ "101127986": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Rynek_000051_f56e47c7_view.jpg"
+  ],
+  "opis": "Rynek 14: zielonkawa kamienica z jasnymi pilastrami, szeroki pas okien na 1. piętrze, punkt informacji turystycznej, płaska attyka, 6 kondygnacji",
+  "bc": "#c0cfa3",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 6,
+  "lh": 3.2,
+  "sp": 1.8,
+  "ww": 0.8,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.312,
+   -0.95
+  ]
+ },
+ "101128081": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000003_1378a358_view.jpg"
+  ],
+  "opis": "Sukiennice 14/15 (blok śródrynkowy, przy Ratuszu): żółta barokowa kamienica z ochrowymi obramieniami, łukowe okna parteru, czerwony dach czterospadowy z lukarną, 3 kondygnacje",
+  "bc": "#e8cc78",
+  "rc": "#b04a30",
+  "rs": "hipped",
   "st": "kam",
   "lv": 3,
+  "lh": 3.8,
   "sp": 2.4,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   0.924,
+   0.383
+  ]
+ },
+ "101128965": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Oławska_000061_8fed075b_view.jpg"
+  ],
+  "opis": "Galeria Dominikańska (od strony Oławskiej): centrum handlowe z łososiowej okładziny ceramicznej z pasami okien i przeszkleniami, wielkie reklamy na elewacji, 4 kondygnacje, płaski dach",
+  "bc": "#c98d72",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 4,
+  "lh": 4.2,
+  "sp": 2.4,
+  "ww": 1.6,
+  "wh": 2.4,
+  "gf": "shop",
+  "fn": [
+   0.126,
+   0.992
+  ]
+ },
+ "101129538": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000036_9f695e67_view.jpg"
+  ],
+  "opis": "Ruska 62-63: brązowoszara kamienica z ozdobnymi naczółkami, ślepa łososiowa ściana szczytowa, parter z podcieniami na czerwonych filarach, 5 kondygnacji",
+  "bc": "#b7a58e",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.1,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "arcade",
+  "ev": 1,
+  "fn": [
+   0.354,
+   -0.935
+  ]
+ },
+ "101129661": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000016_802ef575_view.jpg"
+  ],
+  "opis": "Świdnicka 33 (Hotel Monopol): neobarokowy gmach z jasnego piaskowca, zaokrąglony narożnik z kolumnami i rzeźbami, wielkie łukowe okna, wieżyczka z hełmem, ciemny dach mansardowy, 4 kondygnacje",
+  "bc": "#d8c4a2",
+  "rc": "#3c3a3a",
+  "st": "kam",
+  "lv": 4,
+  "lh": 4.6,
+  "sp": 2.8,
+  "ww": 1.6,
+  "wh": 2.6,
+  "gf": "shop",
+  "fn": [
+   0.952,
+   0.307
+  ]
+ },
+ "101129788": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000015_3b43453b_view.jpg"
+  ],
+  "opis": "Św. Antoniego 34: szaroniebieska kamienica z białymi obramieniami, lukarny w dachu, łukowa brama, 4 kondygnacje",
+  "bc": "#bcc6cc",
+  "rc": "#8a3e2e",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.466,
+   -0.885
+  ]
+ },
+ "101130121": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000016_aa9cfdf0_view.jpg"
+  ],
+  "opis": "Stawowa 15: szaroniebieska kamienica z balkonami, 5 kondygnacji",
+  "bc": "#b9bec4",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.3,
   "ww": 1,
-  "wh": 1.6,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   0.962,
+   0.275
+  ]
+ },
+ "101130620": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000003_1378a358_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 27a: miętowa kamienica z kremowymi pilastrami, arkadowe okna parteru, czerwony dach z lukarnami, 3 kondygnacje",
+  "bc": "#c7dccf",
+  "rc": "#b04a30",
+  "st": "kam",
+  "lv": 3,
+  "lh": 3.6,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   -0.404,
+   0.915
+  ]
+ },
+ "101130721": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg",
+   "rynek_82001323/images/Wrocław_Rynek_000009_4472af07_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 26: kremowożółta kamienica z białymi obramieniami, czerwony dach z lukarnami, 4 kondygnacje",
+  "bc": "#efdfae",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
   "gf": "shop",
   "ev": 1,
   "fn": [
    0.922,
    0.388
+  ]
+ },
+ "101130732": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg"
+  ],
+  "opis": "Plac Solny 6-7: jasnozielona kamienica ze szczytem, 5 kondygnacji",
+  "bc": "#cfdcb4",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.961,
+   0.276
+  ]
+ },
+ "101130849": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000019_f73b576c_view.jpg"
+  ],
+  "opis": "Piłsudskiego 82: kamienica z lat 20., szarooliwkowy tynk z pionowymi lizenami, parter okładzina z płyt kamiennych, wielka łukowa brama, 6 kondygnacji",
+  "bc": "#a99d82",
+  "st": "kam",
+  "lv": 6,
+  "sp": 2.3,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.302,
+   -0.953
+  ]
+ },
+ "101131032": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000028_6dd26d6c_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000029_27126891_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000031_e4468160_view.jpg"
+  ],
+  "opis": "Kazimierza Wielkiego: błękitna kamienica barokowa z naczółkami, dach okapem z lukarnami, 4 kondygnacje",
+  "bc": "#9cb3d4",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 4,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.971,
+   -0.24
+  ]
+ },
+ "101131092": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000017_774d0348_view.jpg"
+  ],
+  "opis": "Św. Antoniego 28: bladoniebieska barokowa kamienica z białymi obramieniami i boniowanymi narożnikami, kamienny łukowy portal, lukarny, 3 kondygnacje",
+  "bc": "#bcc9d4",
+  "rc": "#5b3e36",
+  "st": "kam",
+  "lv": 3,
+  "lh": 3.8,
+  "sp": 2.6,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.429,
+   -0.903
+  ]
+ },
+ "101131175": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000045_fe71bafe_view.jpg"
+  ],
+  "opis": "Plac Solny 17: ceglastoróżowa kamienica z ozdobnym szczytem, białe obramienia okien, 5 kondygnacji",
+  "bc": "#de7a62",
+  "rc": "#b04a30",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   -0.964,
+   -0.264
+  ]
+ },
+ "101131942": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000012_74029cfc_view.jpg",
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000014_41ec36f9_view.jpg"
+  ],
+  "opis": "Świdnicka 18-20: biurowiec z lat 90., jasnobeżowy tynk w poziome boniowanie, pionowe pasy zielonkawego szkła, granitowy parter z witrynami, płaski dach, 6 kondygnacji",
+  "bc": "#dfcbb8",
+  "rs": "flat",
+  "st": "biuro",
+  "lv": 6,
+  "lh": 3.4,
+  "sp": 1.6,
+  "ww": 1.4,
+  "wh": 2.2,
+  "gf": "shop",
+  "fn": [
+   -0.961,
+   -0.276
+  ]
+ },
+ "101132309": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000017_774d0348_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000018_b77ea8d9_view.jpg"
+  ],
+  "opis": "Św. Antoniego 26: kremowa klasycystyczna kamienica z pilastrami i płycinami pod oknami, lukarny w ciemnym dachu, łukowe wejścia, 4 kondygnacje",
+  "bc": "#eee2c4",
+  "rc": "#5b3e36",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.414,
+   -0.91
+  ]
+ },
+ "101132937": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000012_1a30969f_view.jpg"
+  ],
+  "opis": "Piłsudskiego: szarobeżowa kamienica z balkonami, 5 kondygnacji",
+  "bc": "#c9bfae",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.3,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   -0.32,
+   0.947
+  ]
+ },
+ "101133023": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000014_22f84059_view.jpg"
+  ],
+  "opis": "Piłsudskiego (Hotel Europejski): łososiowa kamienica z kremowym ryzalitem środkowym, łukowe okna najwyższego piętra, napis EUROPEJSKI na dachu, 6 kondygnacji, kawiarnia w parterze",
+  "bc": "#e98f73",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 6,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   -0.324,
+   0.946
   ]
  },
  "101133648": {
@@ -122,6 +1025,122 @@
   "fn": [
    -0.963,
    -0.27
+  ]
+ },
+ "101133866": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000020_75224902_view.jpg"
+  ],
+  "opis": "Pl. Teatralny / Świdnicka (narożnik): neorenesansowa kamienica, czerwona cegła licowa z białymi obramieniami i pilastrami, łukowe okna ostatniego piętra, narożna wieżyczka, sklepy w parterze, 5 kondygnacji",
+  "bc": "#cf6650",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "bm": "brick",
+  "fn": [
+   0.222,
+   -0.975
+  ]
+ },
+ "101133931": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000019_24b11ada_view.jpg"
+  ],
+  "opis": "Św. Antoniego 15: secesyjna kamienica w kolorze piaskowożółtym z szarymi płycinami i sztukaterią, falisty szczyt środkowy, przejazd bramny pośrodku, zielone witryny w parterze, 5 kondygnacji",
+  "bc": "#e6d3a2",
+  "rc": "#7a4434",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.393,
+   0.919
+  ]
+ },
+ "101134590": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000045_fe71bafe_view.jpg"
+  ],
+  "opis": "Plac Solny 18-19: żółta kamienica z białymi obramieniami i szczytem, ceglasty dach, 5 kondygnacji",
+  "bc": "#ecdc8e",
+  "rc": "#b04a30",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   -0.964,
+   -0.267
+  ]
+ },
+ "101134664": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000028_6dd26d6c_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000029_27126891_view.jpg"
+  ],
+  "opis": "Kazimierza Wielkiego: szarobeżowa kamienica z gzymsami międzykondygnacyjnymi, ciemny dach z lukarnami, 4 kondygnacje",
+  "bc": "#cdbfa9",
+  "rc": "#8e5a3f",
+  "st": "kam",
+  "lv": 4,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.996,
+   -0.088
+  ]
+ },
+ "101135126": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg"
+  ],
+  "opis": "Plac Solny 6-7a: ceglastoczerwona kamienica z białymi obramieniami i ozdobnym szczytem, 5 kondygnacji",
+  "bc": "#d46a55",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.961,
+   0.276
+  ]
+ },
+ "101135133": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000012_df563b18_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000014_4e255e88_view.jpg"
+  ],
+  "opis": "Św. Antoniego 40: secesyjna kamienica z czerwonej cegły z szarymi płycinami sgraffito (orły, postacie), łukowe okna z ceglanymi obramieniami, lukarny w dachu, 5 kondygnacji",
+  "bc": "#9e4b3c",
+  "rc": "#5b3a32",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "bm": "brick",
+  "ev": 1,
+  "fn": [
+   0.378,
+   -0.926
   ]
  },
  "101135568": {
@@ -142,23 +1161,522 @@
    -0.249
   ]
  },
+ "101136163": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000035_dd08c51a_view.jpg"
+  ],
+  "opis": "Ruska 65: pistacjowozielona kamienica z poziomymi gzymsami, łukowe portale bramy i wejścia, 6 kondygnacji",
+  "bc": "#b8cc96",
+  "rc": "#9a4632",
+  "st": "kam",
+  "lv": 6,
+  "sp": 1.9,
+  "ww": 0.8,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "lh": 3.2,
+  "fn": [
+   0.296,
+   -0.955
+  ]
+ },
  "101136534": {
   "src": [
-   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg"
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg",
+   "rynek_82001323/images/Wrocław_Rynek_000003_1378a358_view.jpg"
   ],
-  "opis": "Rynek-Ratusz 27: blok śródrynkowy, ochrowo-beżowa kamienica z jasnymi obramieniami okien, 3 kondygnacje, stromy dach z czerwonej dachówki kalenicą wzdłuż ulicy, lukarny",
-  "bc": "#d8b878",
-  "rc": "#a4472f",
+  "opis": "Rynek-Ratusz 27: kremowa kamienica z ochrowymi pilastrami, łukowy portal, czerwony dach z lukarnami, 3 kondygnacje",
+  "bc": "#ece0c0",
+  "rc": "#b04a30",
   "st": "kam",
   "lv": 3,
-  "sp": 3,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "lh": 3.6,
+  "fn": [
+   0.925,
+   0.38
+  ]
+ },
+ "101136569": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Rynek_000048_3535ca12_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Rynek_000051_f56e47c7_view.jpg"
+  ],
+  "opis": "Rynek 1 / Plac Solny 20: neorenesansowy gmach, piaskowcowe filary i szczyt z okulusem, czerwone płyciny między oknami, wielkie łukowe okna na 1. piętrze, 5 kondygnacji",
+  "bc": "#b84a40",
+  "st": "kam",
+  "lv": 5,
+  "lh": 4,
+  "sp": 2.6,
+  "ww": 1.3,
+  "wh": 2.6,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.466,
+   -0.885
+  ]
+ },
+ "101137074": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Rynek_000051_f56e47c7_view.jpg"
+  ],
+  "opis": "Rynek 13: secesyjna kamienica z piaskowca, bogaty szczyt z okulusem, balkon z kamienną balustradą, łukowe okno parteru, 5 kondygnacji",
+  "bc": "#cdb99a",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "lh": 3.9,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.307,
+   -0.952
+  ]
+ },
+ "101137132": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Podwale_000049_d19b551c_view.jpg"
+  ],
+  "opis": "Podwale (nad fosą, przy przystanku): mały parterowy pawilon kawiarni, beżowo-oliwkowe ściany z przeszkleniami, ciemny łamany dach z szerokim okapem",
+  "bc": "#b9ab88",
+  "rc": "#55524c",
+  "rs": "hipped",
+  "rh": 2.2,
+  "lv": 1,
+  "lh": 3.2,
+  "sp": 1.6,
   "ww": 1.2,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   0.931,
+   0.364
+  ]
+ },
+ "101137410": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000032_279321fa_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000034_5c7a80cf_view.jpg"
+  ],
+  "opis": "Ruska 58-59: szarobeżowa, zaniedbana kamienica z podcieniami na masywnych boniowanych filarach, duże okna na 1. piętrze, naczółki na wyższych, 5 kondygnacji",
+  "bc": "#c7b896",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "arcade",
+  "ev": 1,
+  "fn": [
+   -0.605,
+   -0.796
+  ]
+ },
+ "101138076": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000019_f73b576c_view.jpg"
+  ],
+  "opis": "Piłsudskiego 84: kontynuacja tej samej pierzei – szarooliwkowy tynk, lizeny, płyciny pod oknami, parter z płyt kamiennych i witryną sklepu, 6 kondygnacji",
+  "bc": "#a99d82",
+  "st": "kam",
+  "lv": 6,
+  "sp": 2.3,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.311,
+   -0.95
+  ]
+ },
+ "101138389": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000004_c467d21c_view.jpg"
+  ],
+  "opis": "Świdnicka 5: żółta kamienica z białymi naczółkami, fryzem z meandrem i lukarnami, parter ceglastoczerwony z łukowymi witrynami, 5 kondygnacji",
+  "bc": "#ecc94e",
+  "rc": "#8a3e2e",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 0.9,
   "wh": 1.8,
   "gf": "shop",
   "ev": 1,
   "fn": [
-   0.925,
-   0.38
+   0.962,
+   0.275
+  ]
+ },
+ "101139257": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000035_dd08c51a_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000036_9f695e67_view.jpg"
+  ],
+  "opis": "Ruska 64: łososiowopomarańczowa kamienica z prostymi naczółkami nad oknami, jaśniejszy różowy parter, 5 kondygnacji, lombard w parterze",
+  "bc": "#e69472",
+  "rc": "#9a4632",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.292,
+   -0.956
+  ]
+ },
+ "101139427": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000018_2e07afaa_view.jpg"
+  ],
+  "opis": "Świdnicka 30-32: oliwkowoszary blok z lat 60. w siatce jasnych ram, pasy okien, sklepy w parterze, płaski dach, 9 kondygnacji",
+  "bc": "#a79e7a",
+  "rs": "flat",
+  "st": "blok",
+  "lv": 9,
+  "lh": 2.9,
+  "sp": 1.6,
+  "ww": 1.5,
+  "wh": 1.3,
+  "gf": "shop",
+  "fn": [
+   -0.974,
+   -0.227
+  ]
+ },
+ "101139548": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Oławska_000001_0229f201_view.jpg"
+  ],
+  "opis": "Rynek 27-28: różowolila kamienica z białymi naczółkami i obramieniami, lukarny w dachu, 5 kondygnacji",
+  "bc": "#e3c3c8",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.962,
+   0.272
+  ]
+ },
+ "101139870": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000020_eff770d9_view.jpg"
+  ],
+  "opis": "Piłsudskiego 76/78: biała secesyjna kamienica, parter i suterena z szarego granitu, łukowy portal, wykusze, falisty szczyt ze sztukaterią, długi balkon z tralkami, 5 kondygnacji",
+  "bc": "#eaeceb",
+  "rc": "#b0452d",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "plain",
+  "fn": [
+   -0.309,
+   0.951
+  ]
+ },
+ "101140529": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Podwale_000041_713cd4bf_view.jpg"
+  ],
+  "opis": "Podwale 37-38: kamienica z piaskowca w podobnym stylu, łukowe okna, 5 kondygnacji",
+  "bc": "#cdbb98",
+  "rc": "#8e5a3f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.576,
+   -0.817
+  ]
+ },
+ "101141152": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000028_6dd26d6c_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000020_f484ed20_view.jpg"
+  ],
+  "opis": "Św. Antoniego 7 / Kazimierza Wielkiego (Futureal): nowoczesny biurowiec obłożony czerwonobrązowym granitem, pasy okien i przeszklony narożnik, nadwieszenie nad przejazdem, 5 kondygnacji",
+  "bc": "#a0665a",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 5,
+  "sp": 1.6,
+  "ww": 1.4,
+  "wh": 2.4,
+  "gf": "shop",
+  "fn": [
+   0.645,
+   0.764
+  ]
+ },
+ "101141164": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000028_6dd26d6c_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000029_27126891_view.jpg"
+  ],
+  "opis": "Kazimierza Wielkiego: beżoworóżowa kamienica narożna z białymi obramieniami, trójkątny szczyt, ciemnoczerwony dach, 4 kondygnacje",
+  "bc": "#dcc7ba",
+  "rc": "#7a4434",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.3,
+  "ww": 1.1,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   0.99,
+   0.143
+  ]
+ },
+ "101141679": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000020_75224902_view.jpg"
+  ],
+  "opis": "Pl. Teatralny 2: zielona neorenesansowa kamienica z białymi obramieniami łukowych okien, 5 kondygnacji",
+  "bc": "#5f9a78",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   0.225,
+   -0.974
+  ]
+ },
+ "101141811": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000024_9148ec64_view.jpg"
+  ],
+  "opis": "Piłsudskiego: parterowy pawilon handlowy (salon sukni ślubnych), jasna okładzina, duże witryny, płaski dach",
+  "bc": "#d9d6cf",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 1,
+  "lh": 4,
+  "sp": 3.4,
+  "ww": 2.8,
+  "wh": 2.6,
+  "gf": "shop",
+  "fn": [
+   0.311,
+   -0.95
+  ]
+ },
+ "101141918": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000035_dd08c51a_view.jpg"
+  ],
+  "opis": "Ruska 66-67: żółta kamienica z białymi pilastrami i lukarnami w ceglastym dachu, jasny parter z witrynami, 5 kondygnacji",
+  "bc": "#e9b84c",
+  "rc": "#9a4632",
+  "st": "kam",
+  "lv": 5,
+  "lh": 3.2,
+  "sp": 2,
+  "ww": 0.8,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.299,
+   -0.954
+  ]
+ },
+ "101142047": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000012_1a30969f_view.jpg"
+  ],
+  "opis": "Piłsudskiego (hotel naprzeciw Dworca): kremowo-biały tynk, boniowany beżowy parter i pierwsze piętro z łukowymi oknami, balkony, czerwony dach mansardowy z lukarnami, 6 kondygnacji",
+  "bc": "#ece6d6",
+  "rc": "#b0452d",
+  "st": "kam",
+  "lv": 6,
+  "sp": 2.5,
+  "ww": 1.1,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.321,
+   0.947
+  ]
+ },
+ "101142102": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000018_2e07afaa_view.jpg",
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000020_75224902_view.jpg"
+  ],
+  "opis": "Świdnicka 34: narożny gmach z czerwonego piaskowca, zaokrąglony narożnik, duże okna w ciemnych ramach, kolumny i rzeźbione płyciny, 6 kondygnacji",
+  "bc": "#9a5a50",
+  "st": "kam",
+  "lv": 6,
+  "lh": 3.3,
+  "sp": 2.4,
+  "ww": 1.4,
+  "wh": 2,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.969,
+   -0.249
+  ]
+ },
+ "101142599": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000043_a19b1fd5_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000044_071ac374_view.jpg"
+  ],
+  "opis": "Plac Solny 15: jasnoróżowa kamienica z białymi pilastrami, trójkątne naczółki na 2. piętrze, łukowe okna ostatniej kondygnacji, płaska attyka, 5 kondygnacji",
+  "bc": "#efd3cf",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.1,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   0.316,
+   -0.949
+  ]
+ },
+ "101142890": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000028_6dd26d6c_view.jpg"
+  ],
+  "opis": "Kazimierza Wielkiego: barokowa kamienica w kolorze jasnego różu, białe obramienia okien z naczółkami, dach z czerwonej dachówki okapem do ulicy z lukarnami, 4 kondygnacje",
+  "bc": "#e8cfc6",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.1,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.957,
+   -0.29
+  ]
+ },
+ "101143226": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000008_82412674_view.jpg",
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000009_a8cceee3_view.jpg"
+  ],
+  "opis": "Świdnicka 13: szary modernistyczny gmach z lat 30. z płyt kamiennych, pasy okien w ciemnych ramach, czerwony pas nad parterem (KFC), płaski dach, 6 kondygnacji",
+  "bc": "#b9b2a4",
+  "rs": "flat",
+  "st": "biuro",
+  "lv": 6,
+  "lh": 3.3,
+  "sp": 2,
+  "ww": 1.2,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.964,
+   0.265
+  ]
+ },
+ "101143516": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000015_1ca4ded5_view.jpg"
+  ],
+  "opis": "Świdnicka / Mennicza 41: szara, zaniedbana wąska kamienica, duże okna na 1. i 2. piętrze, kremowy pas szyldu nad parterem, 6 kondygnacji",
+  "bc": "#bab3a8",
+  "st": "kam",
+  "lv": 6,
+  "lh": 3.2,
+  "sp": 2.2,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.97,
+   -0.243
+  ]
+ },
+ "101144110": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000039_412247af_view.jpg"
+  ],
+  "opis": "Plac Solny 5: kremowa kamienica z czerwonymi ornamentami nad oknami i pod gzymsami, ciemnozielony drewniany parter pubu z witrażami, wykusz na narożniku, 6 kondygnacji",
+  "bc": "#f0e6d6",
+  "st": "kam",
+  "lv": 6,
+  "lh": 3.4,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.955,
+   -0.295
+  ]
+ },
+ "101144617": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000033_551c7c6b_view.jpg"
+  ],
+  "opis": "Ruska 60: szarobeżowa, zaniedbana kamienica z podcieniami na masywnych filarach, prostokątne okna, 5 kondygnacji",
+  "bc": "#bcae8e",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "arcade",
+  "ev": 1,
+  "fn": [
+   0.3,
+   -0.954
+  ]
+ },
+ "101144730": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000056_d85198c1_view.jpg",
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Przejście_Słodowe_000057_7fe1505c_view.jpg"
+  ],
+  "opis": "Ks. Piotra Skargi (róg Oławskiej): neogotycki gmach z jasnej żółtej cegły z ceglastymi pasami, łukowe okna, trójkątne szczyty z blendami, szary blaszany dach z lukarnami, 4 wysokie kondygnacje",
+  "bc": "#e2d3ad",
+  "rc": "#9a9c9c",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.2,
+  "ww": 1.1,
+  "wh": 2.2,
+  "gf": "plain",
+  "lh": 4.3,
+  "bm": "brick",
+  "fn": [
+   -0.811,
+   0.585
   ]
  },
  "101188308": {
@@ -177,6 +1695,100 @@
   "fn": [
    0.968,
    0.25
+  ]
+ },
+ "101188949": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Pawła_Włodkowica_000006_349090cd_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Jana_Pawła_II_000005_01077638_view.jpg"
+  ],
+  "opis": "Ruska 37-38 (róg Włodkowica, pl. Jana Pawła II): secesyjny dom handlowy z szarobeżowego piaskowca, wykusze i pionowe filary, kamienne balustrady pod okapem, czerwony dach z zielonym gzymsem, 5 kondygnacji, witryny w parterze",
+  "bc": "#b9ad98",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1.4,
+  "wh": 2,
+  "gf": "shop",
+  "rc": "#b85a3c",
+  "fn": [
+   -0.893,
+   -0.45
+  ]
+ },
+ "101189267": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Jana_Pawła_II_000004_5d781645_view.jpg"
+  ],
+  "opis": "Plac Jana Pawła II 9 (mBank): nowoczesny biurowiec, czarna okładzina w poziomych pasach ze złotymi listwami, wstęgi okien, zaokrąglone narożniki, 8 kondygnacji, płaski dach",
+  "bc": "#2c2b2c",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 8,
+  "lh": 3.5,
+  "sp": 1.3,
+  "ww": 1.2,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   -0.428,
+   0.904
+  ]
+ },
+ "101189574": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000038_4fc631a5_view.jpg"
+  ],
+  "opis": "Ruska (narożnik): biała secesyjna kamienica z wielkim łukowym przeszkleniem i reliefem, 5 kondygnacji",
+  "bc": "#ecebe6",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1.6,
+  "wh": 2.4,
+  "gf": "shop",
+  "fn": [
+   -0.301,
+   0.954
+  ]
+ },
+ "101189719": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000029_27126891_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000031_e4468160_view.jpg"
+  ],
+  "opis": "Kazimierza Wielkiego 9: szarobeżowa kamienica z jasnymi obramieniami, brązowy dach okapem do ulicy z lukarnami, 4 kondygnacje, lokale w parterze",
+  "bc": "#d3c7b3",
+  "rc": "#7a4434",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.4,
+  "ww": 1.1,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.818,
+   -0.575
+  ]
+ },
+ "101190215": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Pawła_Włodkowica_000006_349090cd_view.jpg"
+  ],
+  "opis": "Pawła Włodkowica 20: surowa jasnoszara kamienica, gładki tynk, gzyms nad parterem, prosty portal, płaski dach z attyką, 4 kondygnacje",
+  "bc": "#d9d7d1",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 4,
+  "lh": 3.6,
+  "sp": 2.4,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "plain",
+  "fn": [
+   0.994,
+   0.106
   ]
  },
  "101190406": {
@@ -288,6 +1900,42 @@
    -0.273
   ]
  },
+ "101194938": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000030_a2dd4035_view.jpg"
+  ],
+  "opis": "Ruska 20-21: biała neorenesansowa kamienica ze szczytem i balkonami, łukowe okna, 5 kondygnacji",
+  "bc": "#eeebe2",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   0.96,
+   0.282
+  ]
+ },
+ "101195218": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000033_551c7c6b_view.jpg"
+  ],
+  "opis": "Ruska 8-9: ochrowa kamienica z dużymi oknami biurowymi na 1. piętrze, białe obramienia, 6 kondygnacji",
+  "bc": "#d8c08e",
+  "st": "kam",
+  "lv": 6,
+  "sp": 2,
+  "ww": 1,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.295,
+   0.956
+  ]
+ },
  "101195701": {
   "src": [
    "rynek_82001323/images/Wrocław_Więzienna_000017_528a7a02_view.jpg"
@@ -307,17 +1955,19 @@
  },
  "101198809": {
   "src": [
-   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg",
+   "rynek_82001323/images/Wrocław_Więzienna_000018_cdf97732_view.jpg"
   ],
-  "opis": "Rynek-Ratusz 7-9: kamienica z bogatą ceglastoczerwoną dekoracją sgraffitową na kremowym tle, schodkowy szczyt, 5 kondygnacji",
-  "bc": "#d9a58f",
+  "opis": "Rynek-Ratusz 7-9: wąska kamienica w czerwone i białe ornamenty (sgraffito), wysoki barokowy szczyt z okulusem, 6 kondygnacji",
+  "bc": "#c76452",
   "rc": "#a4472f",
   "st": "kam",
-  "lv": 5,
-  "sp": 1.8,
+  "lv": 6,
+  "sp": 2,
   "ww": 0.9,
-  "wh": 1.6,
+  "wh": 1.5,
   "gf": "shop",
+  "lh": 3.2,
   "fn": [
    0.375,
    -0.927
@@ -339,6 +1989,25 @@
   "fn": [
    -0.263,
    0.965
+  ]
+ },
+ "101200845": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000030_a2dd4035_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000031_e4468160_view.jpg"
+  ],
+  "opis": "Ruska 51: szary blok biurowy z lat 60., tynk z ubytkami, prostokątne okna w równych rzędach, płaski dach, 6 kondygnacji",
+  "bc": "#b4ada3",
+  "rs": "flat",
+  "st": "biuro",
+  "lv": 6,
+  "sp": 3,
+  "ww": 1.4,
+  "wh": 1.4,
+  "gf": "shop",
+  "fn": [
+   0.949,
+   0.315
   ]
  },
  "101202936": {
@@ -377,6 +2046,24 @@
    0.299
   ]
  },
+ "101203780": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000038_4fc631a5_view.jpg"
+  ],
+  "opis": "Ruska 5: kremowa kamienica z boniowaniem i naczółkami nad oknami, ciemnobrązowy drewniany parter z witryną kawiarni, 5 kondygnacji",
+  "bc": "#ece0bf",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.316,
+   0.949
+  ]
+ },
  "101205249": {
   "src": [
    "rynek_82001323/images/Wrocław_Rynek_000021_8e5ebc7a_view.jpg"
@@ -393,6 +2080,25 @@
   "fn": [
    0.959,
    0.282
+  ]
+ },
+ "101205297": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000032_279321fa_view.jpg"
+  ],
+  "opis": "Ruska 11-12: secesyjny dom handlowy, białe kamienne filary z dużymi szklonymi polami, łukowe okna ostatniego piętra, stromy dach mansardowy z lukarnami, 5 kondygnacji",
+  "bc": "#e3e4dc",
+  "rc": "#4b3f3a",
+  "st": "kam",
+  "lv": 5,
+  "lh": 4,
+  "sp": 2.6,
+  "ww": 2,
+  "wh": 2.4,
+  "gf": "shop",
+  "fn": [
+   -0.982,
+   -0.187
   ]
  },
  "101206161": {
@@ -433,16 +2139,17 @@
  },
  "101208847": {
   "src": [
-   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg"
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg",
+   "rynek_82001323/images/Wrocław_Rynek_000009_4472af07_view.jpg"
   ],
-  "opis": "Rynek-Ratusz 24: ceglastoczerwona (łososiowa) kamienica, 4 kondygnacje",
-  "bc": "#c8644f",
-  "rc": "#8e3b2a",
+  "opis": "Rynek-Ratusz 24 (Bierhalle): ceglastoczerwona kamienica z kremowymi obramieniami okien i pilastrami na narożniku, czerwony dach z lukarnami i szczytem, 5 kondygnacji",
+  "bc": "#de6a55",
+  "rc": "#a4472f",
   "st": "kam",
-  "lv": 4,
-  "sp": 2.2,
-  "ww": 1,
-  "wh": 1.6,
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
   "gf": "shop",
   "fn": [
    0.92,
@@ -484,6 +2191,25 @@
    0.332
   ]
  },
+ "101210920": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000032_279321fa_view.jpg"
+  ],
+  "opis": "Białoskórnicza 1a: biurowiec z lat 90., zaokrąglony narożnik z poziomymi pasami beżowego kamienia i ciemnego szkła, zielony dach łukowy, 6 kondygnacji",
+  "bc": "#d8c6a6",
+  "rc": "#5f7a68",
+  "rs": "flat",
+  "st": "biuro",
+  "lv": 6,
+  "sp": 2,
+  "ww": 1.8,
+  "wh": 2,
+  "gf": "shop",
+  "fn": [
+   -0.93,
+   -0.367
+  ]
+ },
  "101211142": {
   "src": [
    "rynek_82001323/images/Wrocław_Rynek_000007_2b5a7a3a_view.jpg"
@@ -502,22 +2228,117 @@
    -0.251
   ]
  },
+ "101211187": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000038_4fc631a5_view.jpg"
+  ],
+  "opis": "Ruska 2: różowa kamienica z bogatą dekoracją sztukatorską i białymi obramieniami, 5 kondygnacji",
+  "bc": "#e4b9b4",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.329,
+   0.944
+  ]
+ },
+ "101212064": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000030_a2dd4035_view.jpg"
+  ],
+  "opis": "Kazimierza Wielkiego 7: neogotycka kamienica z czerwonej cegły, łukowe okna, narożna wieżyczka z zielonym hełmem, nadbudowa z czarnej blachy, parter z piaskowca z witrynami, 5 kondygnacji",
+  "bc": "#b8533c",
+  "rc": "#2f2f33",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 5,
+  "lh": 3.9,
+  "sp": 2.6,
+  "ww": 1.3,
+  "wh": 2,
+  "gf": "shop",
+  "bm": "brick",
+  "fn": [
+   -0.338,
+   0.941
+  ]
+ },
  "101214435": {
   "src": [
-   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg"
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg",
+   "rynek_82001323/images/Wrocław_Rynek_000009_4472af07_view.jpg"
   ],
-  "opis": "Rynek-Ratusz 25: kremowa kamienica, ciemny stromy dach, 3–4 kondygnacje",
-  "bc": "#e8dcb5",
-  "rc": "#8e3b2a",
+  "opis": "Rynek-Ratusz 25: żółta kamienica z białymi obramieniami, czerwony dach z lukarnami, 4 kondygnacje",
+  "bc": "#ecd18a",
+  "rc": "#a4472f",
   "st": "kam",
   "lv": 4,
-  "sp": 2.2,
-  "ww": 1,
-  "wh": 1.6,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
   "gf": "shop",
   "fn": [
    0.914,
    0.405
+  ]
+ },
+ "101215616": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Jana_Pawła_II_000001_8e4339ae_view.jpg"
+  ],
+  "opis": "Podwale 12 (przy pl. Jana Pawła II): neorenesansowy gmach z pomarańczowej cegły z jasnymi pasami i obramieniami, zaokrąglony narożnik z wieżyczką zegarową, ciemny dach z kopułkami, 4 wysokie kondygnacje",
+  "bc": "#c98458",
+  "rc": "#4f4c4a",
+  "lv": 4,
+  "lh": 4.2,
+  "sp": 2.1,
+  "ww": 1,
+  "wh": 2,
+  "gf": "plain",
+  "bm": "brick",
+  "fn": [
+   0.978,
+   -0.207
+  ]
+ },
+ "101216593": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000038_4fc631a5_view.jpg"
+  ],
+  "opis": "Ruska 3-4: secesyjny dom handlowy z piaskowca, pionowe pasy przeszkleń w ciemnych ramach między kamiennymi filarami, ozdobny szczyt, 5 kondygnacji",
+  "bc": "#c8b494",
+  "st": "kam",
+  "lv": 5,
+  "lh": 3.9,
+  "sp": 2.4,
+  "ww": 1.8,
+  "wh": 2.4,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.316,
+   0.949
+  ]
+ },
+ "101217948": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Pawła_Włodkowica_000006_349090cd_view.jpg"
+  ],
+  "opis": "Pawła Włodkowica 37: jasnoszara kamienica z wykuszami i loggiami, ceglasty cokół, 5 kondygnacji",
+  "bc": "#d3d6da",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "plain",
+  "fn": [
+   -0.995,
+   -0.102
   ]
  },
  "101226432": {
@@ -537,20 +2358,327 @@
    -0.916
   ]
  },
- "285555268": {
+ "101648956": {
   "src": [
-   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+   "Psie_pole_e6b734ab/images/Wrocław_Księdza_Mariana_Stan_000007_e0885635_view.jpg",
+   "Psie_pole_e6b734ab/images/Wrocław_rondo_Lotników_Polsk_000005_831b4aef_view.jpg"
   ],
-  "opis": "Rynek-Ratusz 10: szeroka szarobeżowa kamienica z pilastrami, fryz pod gzymsem, dach mansardowy z półokrągłymi lukarnami okapem do ulicy, 4 kondygnacje, kawiarnia w parterze",
-  "bc": "#d8d1c6",
-  "rc": "#8e3b2a",
+  "opis": "Bolesława Krzywoustego / ks. Stanety (Psie Pole): wieżowiec z wielkiej płyty, elewacja w pionowych polach ochry, terakoty i niebieskiego, loggie, parter z usługami (apteka), płaski dach, 11 kondygnacji",
+  "bc": "#c99a6c",
+  "rs": "flat",
+  "st": "blok",
+  "lv": 11,
+  "lh": 2.8,
+  "sp": 1.8,
+  "ww": 1.2,
+  "wh": 1.4,
+  "gf": "shop",
+  "fn": [
+   0.909,
+   -0.417
+  ]
+ },
+ "101650045": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Wrocław_Bierutowska_000008_eb5986f9_view.jpg"
+  ],
+  "opis": "Bierutowska 2 (Spectrum): biały budynek biurowy z beżowymi płycinami między oknami, czerwony dach czterospadowy, wysoki szczyt z napisem, 3 kondygnacje",
+  "bc": "#eeeeea",
+  "rc": "#b8583c",
+  "rs": "hipped",
+  "st": "biuro",
+  "lv": 3,
+  "lh": 3.5,
+  "sp": 2.6,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.331,
+   0.944
+  ]
+ },
+ "101654729": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Wrocław_Bierutowska_000008_eb5986f9_view.jpg"
+  ],
+  "opis": "Bierutowska 1 / Kiełczowska 1 (Psie Pole): narożna kamienica z czerwonej cegły z jasnymi obramieniami, kremowy boniowany parter z łukowymi oknami, kute balkony, czerwony dach z lukarnami i szczytem, 4 kondygnacje",
+  "bc": "#a85440",
+  "rc": "#b04a30",
   "st": "kam",
   "lv": 4,
+  "lh": 3.7,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "bm": "brick",
+  "fn": [
+   -0.476,
+   0.88
+  ]
+ },
+ "101655583": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Wrocław_Kiełczowska_000010_b9ee2697_view.jpg"
+  ],
+  "opis": "Kiełczowska 15 (Psie Pole): jasnoszary budynek urzędowy z lat 30. z czerwonym dachem dwuspadowym, białe obramienia okien, wejście z daszkiem na filarach, 2 kondygnacje z poddaszem",
+  "bc": "#d2d4d2",
+  "rc": "#a8483a",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "lh": 3.4,
+  "gf": "plain",
+  "fn": [
+   0.383,
+   -0.924
+  ]
+ },
+ "101656801": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Wrocław_rondo_Lotników_Polsk_000001_6b76c523_view.jpg",
+   "Psie_pole_e6b734ab/images/Wrocław_rondo_Lotników_Polsk_000003_b8988259_view.jpg"
+  ],
+  "opis": "Bolesława Krzywoustego (Psie Pole): beżowy parterowy budynek z poddaszem i lukarnami, brązowe obramienia okien, sklepy w parterze, 2 kondygnacje",
+  "bc": "#d9c7a0",
+  "rc": "#6a4a3a",
+  "st": "kam",
+  "lv": 2,
+  "lh": 3.6,
   "sp": 2.4,
   "ww": 1,
   "wh": 1.6,
   "gf": "shop",
   "ev": 1,
+  "fn": [
+   0.752,
+   0.659
+  ]
+ },
+ "101658075": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Wrocław_rondo_Lotników_Polsk_000001_6b76c523_view.jpg",
+   "Psie_pole_e6b734ab/images/Wrocław_rondo_Lotników_Polsk_000003_b8988259_view.jpg"
+  ],
+  "opis": "Bolesława Krzywoustego (Psie Pole): szara, zaniedbana kamienica z czerwonym dachem czterospadowym i kominami, łuszczący się tynk, 4 kondygnacje",
+  "bc": "#c9c6be",
+  "rc": "#b04a30",
+  "rs": "hipped",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.4,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.339,
+   0.941
+  ]
+ },
+ "101827762": {
+  "src": [
+   "zakrzow_20651069/images/Wrocław_Pedagogiczna_000001_d2ee9073_view.jpg"
+  ],
+  "opis": "Pedagogiczna 17 (Zakrzów): szary dom-kostka z lat 70., płaski dach, balkon, przeszklona weranda z kolorowymi szybkami, cokół z otoczaków, garaż w suterenie, 2 kondygnacje",
+  "bc": "#a9acb0",
+  "rs": "flat",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   -0.915,
+   -0.404
+  ]
+ },
+ "101828443": {
+  "src": [
+   "zakrzow_20651069/images/Wrocław_Pedagogiczna_000001_d2ee9073_view.jpg"
+  ],
+  "opis": "Pedagogiczna 15 (Zakrzów): beżowy dom z lat 30. z brązowym dachem czterospadowym, ganek z daszkiem, 2 kondygnacje",
+  "bc": "#d9c9a6",
+  "rc": "#6a4a3a",
+  "rs": "hipped",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.406,
+   -0.914
+  ]
+ },
+ "101840353": {
+  "src": [
+   "zakrzow_20651069/images/Wrocław_Stoczniowa_000012_52e252f9_view.jpg"
+  ],
+  "opis": "Stoczniowa 8 (Kowale): pomarańczowy dom z czarnym dachem wielospadowym z panelami słonecznymi, 1 kondygnacja z poddaszem",
+  "bc": "#e8a868",
+  "rc": "#2f2f33",
+  "rs": "hipped",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   -0.998,
+   -0.055
+  ]
+ },
+ "101840968": {
+  "src": [
+   "zakrzow_20651069/images/Wrocław_Admiralska_000006_8459cb0a_view.jpg"
+  ],
+  "opis": "Stoczniowa 5 (Kowale): blok z lat 90. w beżu i pomarańczu z ceglastym cokołem, balkony z białymi balustradami, płaski dach, 4 kondygnacje",
+  "bc": "#e8c08a",
+  "rs": "flat",
+  "st": "blok",
+  "lv": 4,
+  "lh": 2.8,
+  "sp": 2.2,
+  "ww": 1.2,
+  "wh": 1.4,
+  "gf": "plain",
+  "fn": [
+   -0.146,
+   -0.989
+  ]
+ },
+ "101841955": {
+  "src": [
+   "session_42b18b2e0ab2/images/Wrocław_Unknown_000001_e5e7d4cf_view.jpg"
+  ],
+  "opis": "Stoczniowa 9 (Zakrzów): szary dom wielorodzinny z lat 70., wysokie schody do wejścia, płaski dach, 2 kondygnacje",
+  "bc": "#cfccc4",
+  "rs": "flat",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   -0.148,
+   -0.989
+  ]
+ },
+ "101844191": {
+  "src": [
+   "zakrzow_20651069/images/Wrocław_Stoczniowa_000012_52e252f9_view.jpg"
+  ],
+  "opis": "Marynarska 25 (Kowale): blok z lat 90. w pasach kremu, brzoskwini i pomarańczu, brązowy cokół, klatka z daszkiem, balkony z białymi balustradami na szczycie, niski dach dwuspadowy, 4 kondygnacje",
+  "bc": "#efd2b0",
+  "rc": "#4a3d38",
+  "rs": "gabled",
+  "st": "blok",
+  "lv": 4,
+  "lh": 2.8,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.4,
+  "gf": "plain",
+  "fn": [
+   0.076,
+   0.997
+  ]
+ },
+ "137898851": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Kwiatowa_000028_7d81aba8_view.jpg"
+  ],
+  "opis": "Kwiatowa 12 (Mirków): różowy dom z lat 80. z wysokim brązowym dachem dwuspadowym, ceglastoczerwony parter, balkon z siatką, 2 kondygnacje z poddaszem",
+  "bc": "#d9a89a",
+  "rc": "#5a3a2c",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.233,
+   -0.973
+  ]
+ },
+ "138757910": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Kwiatowa_000028_7d81aba8_view.jpg"
+  ],
+  "opis": "Kwiatowa 8 (Mirków): kremowy dom z grafitowym dachem czterospadowym i lukarnami, 1 kondygnacja z poddaszem",
+  "bc": "#ece4d4",
+  "rc": "#4c4d52",
+  "rs": "hipped",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.96,
+   0.279
+  ]
+ },
+ "160082816": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000053_123477f6_view.jpg"
+  ],
+  "opis": "Wzgórze Partyzantów: górna altana i taras widokowy z balustradą, kremowo-ochrowy tynk, łukowe arkady, 1–2 kondygnacje, płaski dach z tralkami",
+  "bc": "#ead3a0",
+  "rs": "flat",
+  "lv": 2,
+  "sp": 3.2,
+  "ww": 1.6,
+  "wh": 2.4,
+  "gf": "arcade",
+  "fn": [
+   -0.998,
+   -0.067
+  ]
+ },
+ "202428344": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000056_d85198c1_view.jpg"
+  ],
+  "opis": "Ks. Piotra Skargi (hotel B&B): biały tynk z jasnymi obramieniami okien, parter z szarego kamienia, zielona szklana klatka schodowa na całą wysokość, szary stromy dach z lukarnami, 6 kondygnacji",
+  "bc": "#ebe7dd",
+  "rc": "#9a9c9c",
+  "lv": 6,
+  "sp": 2.4,
+  "ww": 1.1,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   -0.971,
+   -0.238
+  ]
+ },
+ "285384541": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000028_6dd26d6c_view.jpg",
+   "Plac_1_maja_49782ef7/images/Wrocław_Kazimierza_Wielkiego_000029_27126891_view.jpg"
+  ],
+  "opis": "Kazimierza Wielkiego: oliwkowo-zielona kamienica barokowa, bogate obramienia okien, dach okapem z lukarnami, 4 kondygnacje",
+  "bc": "#b4bf86",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 4,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.972,
+   -0.234
+  ]
+ },
+ "285555268": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg",
+   "rynek_82001323/images/Wrocław_Więzienna_000018_cdf97732_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 10 (Bresslauer): szaroliliowa kamienica z kremowymi pilastrami wielkiego porządku, fryz z ornamentem, lukarny półokrągłe w dachu, ogródek restauracji, 5 kondygnacji",
+  "bc": "#cfc6c8",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "rs": "flat",
   "fn": [
    0.365,
    -0.931
@@ -558,17 +2686,19 @@
  },
  "285555278": {
   "src": [
-   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg",
+   "rynek_82001323/images/Wrocław_Więzienna_000018_cdf97732_view.jpg"
   ],
-  "opis": "Rynek-Ratusz: ochrowo-oliwkowa kamienica z dekoracją w płycinach, szczyt, 5 kondygnacji",
-  "bc": "#cdc28f",
+  "opis": "Rynek-Ratusz: miętowa kamienica z bogatą kremową sztukaterią i barokowym szczytem, 6 kondygnacji",
+  "bc": "#c7d6c4",
   "rc": "#a4472f",
   "st": "kam",
-  "lv": 5,
-  "sp": 1.8,
+  "lv": 6,
+  "sp": 2,
   "ww": 0.9,
-  "wh": 1.6,
+  "wh": 1.5,
   "gf": "shop",
+  "lh": 3.2,
   "fn": [
    0.364,
    -0.931
@@ -576,16 +2706,17 @@
  },
  "285555280": {
   "src": [
-   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg",
+   "rynek_82001323/images/Wrocław_Więzienna_000018_cdf97732_view.jpg"
   ],
-  "opis": "Rynek-Ratusz: wąska jasnozielona kamienica z barokowym szczytem, 4 kondygnacje",
-  "bc": "#bcd0a6",
+  "opis": "Rynek-Ratusz (Żak): wąska jasnozielona kamienica z barokowym wolutowym szczytem, białe obramienia, 5 kondygnacji",
+  "bc": "#b9d0b0",
   "rc": "#a4472f",
   "st": "kam",
-  "lv": 4,
+  "lv": 5,
   "sp": 2,
-  "ww": 1,
-  "wh": 1.7,
+  "ww": 0.9,
+  "wh": 1.6,
   "gf": "shop",
   "fn": [
    0.348,
@@ -610,16 +2741,688 @@
    -0.276
   ]
  },
- "313468101": {
+ "285555286": {
   "src": [
-   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000051_12a70e34_view.jpg"
+   "Plac_1_maja_49782ef7/images/Wrocław_Rynek_000051_f56e47c7_view.jpg"
   ],
-  "opis": "Ks. Piotra Skargi: ochrowy tynk, duże okna w parterze, za drzewami",
-  "bc": "#dcb47a",
+  "opis": "Rynek 18: szarozielona kamienica ze schodkowym szczytem i bogatą sztukaterią, 6 kondygnacji",
+  "bc": "#c4c4a6",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 6,
+  "lh": 3.2,
+  "sp": 1.9,
+  "ww": 0.8,
+  "wh": 1.6,
   "gf": "shop",
   "fn": [
-   -0.998,
-   -0.07
+   0.322,
+   -0.947
+  ]
+ },
+ "302772763": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000018_b77ea8d9_view.jpg"
+  ],
+  "opis": "Św. Antoniego 24: brzoskwiniowy, wąski i wysoki budynek ze schodkowo cofniętymi najwyższymi piętrami, parter z wysokimi łukowymi arkadami (zabite płytą), 7 kondygnacji",
+  "bc": "#eec7a8",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 7,
+  "lh": 3.2,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "arcade",
+  "ev": 1,
+  "fn": [
+   0.368,
+   -0.93
+  ]
+ },
+ "312779841": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000017_176d88bb_view.jpg"
+  ],
+  "bc": "#efd9a0",
+  "rc": "#5a3a2c",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "opis": "Brzozowa 12 (Mirków): żółty dom szeregowy, brązowy dach dwuspadowy z dachówki, lukarny z daszkami dwuspadowymi, okna dachowe, garaż w parterze, 2 kondygnacje z poddaszem",
+  "fn": [
+   0.981,
+   0.196
+  ]
+ },
+ "313468101": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000051_12a70e34_view.jpg",
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000053_123477f6_view.jpg"
+  ],
+  "opis": "Wzgórze Partyzantów: dolny pawilon (kawiarnia) w ochrowym tynku, wysokie przeszklenia między pilastrami, płaski taras z balustradą tralkową",
+  "bc": "#dcb47a",
+  "gf": "shop",
+  "rs": "flat",
+  "lv": 1,
+  "fn": [
+   -0.997,
+   -0.077
+  ]
+ },
+ "341257593": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Parkowa_000022_179aae52_view.jpg",
+   "Psie_pole_e6b734ab/images/Mirków_Parkowa_000023_9c9476b3_view.jpg"
+  ],
+  "opis": "Kościelna 1 (Mirków): dom wielorodzinny, jasnoszare piętro i zielony parter, płaski dach z kominami, drewniany balkon, 2 kondygnacje",
+  "bc": "#cfd0cc",
+  "rs": "flat",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   -0.977,
+   -0.215
+  ]
+ },
+ "355995304": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Parkowa_000021_191f37f4_view.jpg"
+  ],
+  "opis": "Parkowa 3 (Mirków): różowobeżowy parterowy dom z brązowym dachem dwuspadowym z blachodachówki, dwa kominy, ganek z daszkiem, 1 kondygnacja",
+  "bc": "#efcfb5",
+  "rc": "#5a3a2c",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 1,
+  "gf": "plain",
+  "fn": [
+   0.98,
+   0.199
+  ]
+ },
+ "355995331": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Parkowa_000021_191f37f4_view.jpg",
+   "Psie_pole_e6b734ab/images/Mirków_Parkowa_000022_179aae52_view.jpg"
+  ],
+  "opis": "Parkowa 1 (Mirków): żółtobeżowy dom-kostka z lat 70., płaski dach z attyką, brązowe obróbki gzymsów, 2 kondygnacje",
+  "bc": "#e8d59c",
+  "rs": "flat",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.225,
+   -0.974
+  ]
+ },
+ "356273985": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Kwiatowa_000028_7d81aba8_view.jpg"
+  ],
+  "opis": "Kwiatowa 10 (Mirków): kremowy dom z czerwonym dachem z dachówki (wielospadowy z lukarnami), garaż w parterze, 1 kondygnacja z poddaszem",
+  "bc": "#efe8da",
+  "rc": "#a8483a",
+  "rs": "hipped",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.219,
+   -0.976
+  ]
+ },
+ "357809934": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000018_056d7ffb_view.jpg"
+  ],
+  "opis": "Jodłowa 1 (Mirków): kremowy dom wolnostojący z ciemnym dachem z dachówki (wielospadowy), szczyt z wysokim oknem, ogrodzenie z cegły i drewna, 1 kondygnacja z poddaszem",
+  "bc": "#ece0c2",
+  "rc": "#33302e",
+  "rs": "hipped",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   -0.971,
+   -0.239
+  ]
+ },
+ "357809965": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Parkowa_000023_9c9476b3_view.jpg"
+  ],
+  "opis": "Wiśniowa 41 (Mirków): dom z ciemnej cegły z szarym dachem dwuspadowym, 2 kondygnacje",
+  "bc": "#8a5a48",
+  "rc": "#6c6e72",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "bm": "brick",
+  "fn": [
+   -0.969,
+   -0.247
+  ]
+ },
+ "357809966": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Parkowa_000023_9c9476b3_view.jpg"
+  ],
+  "opis": "Wiśniowa 43 (Mirków): żółty dom z czerwonym dachem i szczytem z lukarną, 1 kondygnacja z poddaszem",
+  "bc": "#e2c46c",
+  "rc": "#a8483a",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   -0.973,
+   -0.231
+  ]
+ },
+ "357809968": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Parkowa_000023_9c9476b3_view.jpg"
+  ],
+  "opis": "Wiśniowa 45 (Mirków): oliwkowozielony dom z czerwonym dachem dwuspadowym z dachówki, ganek z łukiem, 1 kondygnacja z poddaszem",
+  "bc": "#b9c08a",
+  "rc": "#a8483a",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   -0.253,
+   0.968
+  ]
+ },
+ "357813389": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000020_8a6c7aa4_view.jpg"
+  ],
+  "opis": "Brzozowa 4a (Mirków): jasnoszary dom wolnostojący z ciemnym dachem dwuspadowym, wysokie przeszklenie klatki schodowej w drewnianej ramie, okładzina z kamienia, garaż, 1 kondygnacja z poddaszem",
+  "bc": "#dcd8cf",
+  "rc": "#2f2f33",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.983,
+   0.184
+  ]
+ },
+ "368932800": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Świdnicka_000040_53a198ff_view.jpg"
+  ],
+  "opis": "Świdnicka 40 (dom handlowy Renoma): modernizm z lat 30., okładzina z szarobrązowej ceramiki, poziome pasy okien, zaokrąglony narożnik, napis Renoma i maszty z flagami na dachu, 6 kondygnacji, płaski dach",
+  "bc": "#8a7f6e",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 6,
+  "sp": 1.6,
+  "ww": 1.3,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   -0.286,
+   0.958
+  ]
+ },
+ "371181008": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000020_eff770d9_view.jpg"
+  ],
+  "opis": "Piłsudskiego: neobarokowy gmach z ciemnego piaskowca, boniowany parter, łukowe okna z bogatymi obramieniami, attyka z wazonami, 4 wysokie kondygnacje",
+  "bc": "#9d8466",
+  "rc": "#8e3b2a",
+  "st": "kam",
+  "lv": 4,
+  "lh": 4.6,
+  "sp": 3,
+  "ww": 1.2,
+  "wh": 2.6,
+  "gf": "plain",
+  "fn": [
+   -0.306,
+   0.952
+  ]
+ },
+ "371189718": {
+  "src": [
+   "Rynek_2_a8ec091f/images/Wrocław_Świdnicka_000004_c467d21c_view.jpg"
+  ],
+  "opis": "Świdnicka 3: łososiowoczerwona kamienica z białymi pilastrami i obramieniami okien, kamienny parter z witrynami, 5 kondygnacji",
+  "bc": "#e4806a",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.967,
+   0.253
+  ]
+ },
+ "421606439": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000012_1a30969f_view.jpg"
+  ],
+  "opis": "Piłsudskiego (róg przy Dworcu): nowoczesny biurowiec, okładzina z jasnego kamienia w kratownicy, pasy ciemnych okien, przeszklony narożnik z ukośnymi podziałami, 6 kondygnacji, lokale w parterze",
+  "bc": "#d9d0c2",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 6,
+  "sp": 2,
+  "ww": 1.6,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.948,
+   0.319
+  ]
+ },
+ "574993772": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000016_95fac482_view.jpg"
+  ],
+  "opis": "Brzozowa 6 (Mirków): żółty dom bliźniaczy (lustrzana połowa nr 8), brązowy dach czterospadowy z oknami dachowymi, garaż w parterze, 2 kondygnacje z poddaszem",
+  "bc": "#efd9a0",
+  "rc": "#5a3a2c",
+  "rs": "hipped",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.983,
+   0.181
+  ]
+ },
+ "574993773": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000014_6faa8164_view.jpg",
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000016_95fac482_view.jpg",
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000017_176d88bb_view.jpg"
+  ],
+  "opis": "Brzozowa 8 (Mirków): żółty dom bliźniaczy, brązowy dach z dachówki (czterospadowy nad garażem, dwuspadowa lukarna), okna dachowe, garaż w parterze, 2 kondygnacje z poddaszem",
+  "bc": "#efd9a0",
+  "rc": "#5a3a2c",
+  "rs": "hipped",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.985,
+   0.175
+  ]
+ },
+ "578186493": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000024_9148ec64_view.jpg"
+  ],
+  "opis": "Piłsudskiego (biurowiec Infor): nowoczesny biurowiec z jasnoszarych pionowych lameli, zaokrąglony przeszklony narożnik, 7 kondygnacji, wycofany parter",
+  "bc": "#c7cbcc",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 7,
+  "sp": 1.5,
+  "ww": 0.8,
+  "wh": 2.2,
+  "gf": "arcade",
+  "fn": [
+   0.946,
+   0.325
+  ]
+ },
+ "740509863": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Wrocław_rondo_Lotników_Polsk_000001_6b76c523_view.jpg",
+   "Psie_pole_e6b734ab/images/Wrocław_rondo_Lotników_Polsk_000003_b8988259_view.jpg"
+  ],
+  "opis": "Bolesława Krzywoustego (Psie Pole): biały nowy budynek mieszkalno-usługowy z czarnymi balustradami, płaski dach z cofniętym piętrem, 4 kondygnacje",
+  "bc": "#f2f2f0",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 4,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.89,
+   0.456
+  ]
+ },
+ "891846778": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Plac_Solny_000047_188ad2d2_view.jpg"
+  ],
+  "opis": "Plac Solny 1 (Gazeta Wyborcza): szary modernistyczny gmach z płyt kamiennych, gęsty rytm okien w brązowych ramach, płaski dach, 6 kondygnacji",
+  "bc": "#a9a49b",
+  "rs": "flat",
+  "st": "biuro",
+  "lv": 6,
+  "sp": 2.6,
+  "ww": 1.4,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   -0.298,
+   0.955
+  ]
+ },
+ "903323348": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000032_279321fa_view.jpg"
+  ],
+  "opis": "Białoskórnicza 3: kremowa kamienica ze szczytem i ceglastym dachem, 4 kondygnacje",
+  "bc": "#efe8d2",
+  "rc": "#b04a30",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "plain",
+  "fn": [
+   -0.22,
+   0.976
+  ]
+ },
+ "903323355": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Ruska_000033_551c7c6b_view.jpg"
+  ],
+  "opis": "Ruska 10: jasnokremowa kamienica z białymi gzymsami nad oknami, brązowe ramy okien, parter z drewnianymi witrynami restauracji, 5 kondygnacji",
+  "bc": "#ece6d6",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.29,
+   0.957
+  ]
+ },
+ "923196545": {
+  "src": [
+   "session_42b18b2e0ab2/images/Wrocław_Unknown_000001_e5e7d4cf_view.jpg",
+   "zakrzow_20651069/images/Wrocław_Admiralska_000006_8459cb0a_view.jpg"
+  ],
+  "opis": "Stoczniowa 7 (Zakrzów): nowy budynek wielorodzinny, biały tynk z szarymi i żółtymi akcentami, grafitowe balkony z balustradami, dach dwuspadowy z cofniętym poddaszem, 3 kondygnacje",
+  "bc": "#eeeeea",
+  "rc": "#4a4b4f",
+  "rs": "gabled",
+  "st": "wsp",
+  "lv": 3,
+  "lh": 3,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.4,
+  "gf": "plain",
+  "fn": [
+   -0.412,
+   -0.911
+  ]
+ },
+ "965577424": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Przejście_Słodowe_000057_7fe1505c_view.jpg"
+  ],
+  "opis": "Oławska 35: nowoczesny biurowiec, miedziane pionowe żebra i pełne przeszklenia, wysoki podcień na kolumnach, 7 kondygnacji",
+  "bc": "#a8663f",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 7,
+  "sp": 1.6,
+  "ww": 1.4,
+  "wh": 2.6,
+  "gf": "arcade",
+  "fn": [
+   -0.983,
+   -0.183
+  ]
+ },
+ "997672768": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000028_528bf624_view.jpg"
+  ],
+  "opis": "Plac Kościuszki / Piłsudskiego (narożnik): socrealistyczny gmach, ochrowo-oliwkowy tynk, kamienny parter z łukowymi wejściami, balkony z kutymi balustradami, czerwony dach z tralkową balustradą, 5 kondygnacji, kawiarnia w parterze",
+  "bc": "#c9b682",
+  "rc": "#a8452e",
+  "st": "pow",
+  "lv": 5,
+  "sp": 2.6,
+  "ww": 1.1,
+  "wh": 1.7,
+  "gf": "arcade",
+  "ev": 1,
+  "fn": [
+   -0.307,
+   0.952
+  ]
+ },
+ "998743271": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000028_528bf624_view.jpg"
+  ],
+  "opis": "Plac Kościuszki: socrealistyczny gmach w ochrowo-oliwkowym tynku, boniowany kamienny parter z podcieniami łukowymi, stromy czerwony dach z kominami i balustradą narożną, 5 kondygnacji",
+  "bc": "#c4b07e",
+  "rc": "#a8452e",
+  "st": "pow",
+  "lv": 5,
+  "sp": 2.5,
+  "ww": 1.1,
+  "wh": 1.7,
+  "gf": "arcade",
+  "ev": 1,
+  "fn": [
+   0.94,
+   0.342
+  ]
+ },
+ "998743290": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Świdnicka_000039_3dd5f77a_view.jpg"
+  ],
+  "opis": "Kościuszki 17: monumentalny gmach z jasnego piaskowca, boniowany parter, czerwony dach czterospadowy z lukarnami, 4 wysokie kondygnacje",
+  "bc": "#d8cdb0",
+  "rc": "#b0502f",
+  "st": "kam",
+  "lv": 4,
+  "lh": 4.3,
+  "sp": 2.6,
+  "ww": 1.1,
+  "wh": 2.1,
+  "gf": "plain",
+  "ev": 1,
+  "fn": [
+   0.954,
+   0.3
+  ]
+ },
+ "998785132": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Świdnicka_000040_53a198ff_view.jpg"
+  ],
+  "opis": "Plac Kościuszki 20: socrealistyczny gmach w ochrowym tynku, okrągłe okienka w czerwonym dachu, kominy, 5 kondygnacji",
+  "bc": "#d4c08a",
+  "rc": "#b0502f",
+  "st": "pow",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "plain",
+  "ev": 1,
+  "fn": [
+   -0.956,
+   -0.293
+  ]
+ },
+ "999040058": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Świdnicka_000039_3dd5f77a_view.jpg"
+  ],
+  "opis": "Plac Kościuszki 18: socrealistyczny gmach w szarobeżowym tynku, kamienny parter z łukowymi wejściami, stromy czerwony dach z rzędem okienek i kominami, neon PZU na dachu, 5 kondygnacji",
+  "bc": "#bfb194",
+  "rc": "#b0502f",
+  "st": "pow",
+  "lv": 5,
+  "sp": 2.3,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.956,
+   0.292
+  ]
+ },
+ "999040077": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Podwale_000041_713cd4bf_view.jpg"
+  ],
+  "opis": "Świdnicka 39: kamienica z czerwonobrązowego piaskowca, loggie z łukami, szczyt z oculusem, czerwona dachówka, 5 kondygnacji",
+  "bc": "#a9705c",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.8,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.958,
+   0.288
+  ]
+ },
+ "999040079": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Podwale_000041_713cd4bf_view.jpg"
+  ],
+  "opis": "Świdnicka 37 (róg Podwala): okazała neorenesansowa kamienica z jasnego piaskowca, narożna wieżyczka ze smukłym hełmem, szczyty z lukarnami, wielkie łukowe okna pierwszego piętra, czerwona dachówka, 5 kondygnacji, sklepy w parterze",
+  "bc": "#d2bf9c",
+  "rc": "#b0502f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.958,
+   0.287
+  ]
+ },
+ "1002615876": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Kiełczowska_000024_20766b34_view.jpg"
+  ],
+  "opis": "Kiełczowska 2A (Mirków): nowoczesny biurowiec, grafitowy tynk z pionowymi pasami drewnianej okładziny, duże okna, płaski dach, 2 kondygnacje",
+  "bc": "#4a4b4f",
+  "rs": "flat",
+  "st": "biuro",
+  "lv": 2,
+  "lh": 3.6,
+  "sp": 1.8,
+  "ww": 1,
+  "wh": 2,
+  "gf": "plain",
+  "fn": [
+   0.795,
+   -0.606
+  ]
+ },
+ "1002618431": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000014_6faa8164_view.jpg",
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000017_176d88bb_view.jpg"
+  ],
+  "opis": "Brzozowa 10 (Mirków): żółty dom szeregowy, brązowy dach dwuspadowy z dachówki, lukarny z daszkami dwuspadowymi, okna dachowe, garaż w parterze, 2 kondygnacje z poddaszem",
+  "bc": "#efd9a0",
+  "rc": "#5a3a2c",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.982,
+   0.189
+  ]
+ },
+ "1002618432": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000017_176d88bb_view.jpg"
+  ],
+  "bc": "#efd9a0",
+  "rc": "#5a3a2c",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "opis": "Brzozowa 14 (Mirków): żółty dom szeregowy, brązowy dach dwuspadowy z dachówki, lukarny z daszkami dwuspadowymi, okna dachowe, garaż w parterze, 2 kondygnacje z poddaszem",
+  "fn": [
+   0.984,
+   0.179
+  ]
+ },
+ "1002618433": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000017_176d88bb_view.jpg"
+  ],
+  "bc": "#efd9a0",
+  "rc": "#5a3a2c",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "opis": "Brzozowa 16 (Mirków): żółty dom szeregowy, brązowy dach dwuspadowy z dachówki, lukarny z daszkami dwuspadowymi, okna dachowe, garaż w parterze, 2 kondygnacje z poddaszem",
+  "fn": [
+   0.981,
+   0.193
+  ]
+ },
+ "1002618434": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000017_176d88bb_view.jpg"
+  ],
+  "bc": "#efd9a0",
+  "rc": "#5a3a2c",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "opis": "Brzozowa 18 (Mirków): żółty dom szeregowy, brązowy dach dwuspadowy z dachówki, lukarny z daszkami dwuspadowymi, okna dachowe, garaż w parterze, 2 kondygnacje z poddaszem",
+  "fn": [
+   0.979,
+   0.203
+  ]
+ },
+ "1002618435": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Brzozowa_000017_176d88bb_view.jpg"
+  ],
+  "bc": "#efd9a0",
+  "rc": "#5a3a2c",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "opis": "Brzozowa 20 (Mirków): żółty dom szeregowy, brązowy dach dwuspadowy z dachówki, lukarny z daszkami dwuspadowymi, okna dachowe, garaż w parterze, 2 kondygnacje z poddaszem",
+  "fn": [
+   0.981,
+   0.193
   ]
  },
  "1003631315": {
@@ -638,6 +3441,24 @@
   "fn": [
    0.237,
    -0.972
+  ]
+ },
+ "1003993196": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Podwale_000043_405531c1_view.jpg"
+  ],
+  "opis": "Podwale 46: powojenny blok w kremowym tynku, loggie i balkony w środkowych osiach, płaski dach, 5 kondygnacji",
+  "bc": "#e3d6b4",
+  "rs": "flat",
+  "st": "pow",
+  "lv": 5,
+  "sp": 2.5,
+  "ww": 1,
+  "wh": 1.4,
+  "gf": "plain",
+  "fn": [
+   -0.969,
+   -0.249
   ]
  },
  "1004681905": {
@@ -673,6 +3494,147 @@
   "fn": [
    -0.248,
    0.969
+  ]
+ },
+ "1004681907": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000055_22451244_view.jpg"
+  ],
+  "opis": "Ks. Piotra Skargi: powojenny blok w jasnoszarym tynku, rzędy wysuniętych balkonów z pełnymi balustradami, 5 kondygnacji, płaski dach",
+  "bc": "#cfd0cf",
+  "rs": "flat",
+  "st": "pow",
+  "lv": 5,
+  "sp": 2.8,
+  "ww": 1.5,
+  "wh": 1.4,
+  "gf": "plain",
+  "fn": [
+   0.967,
+   0.256
+  ]
+ },
+ "1023293284": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000030_72545d36_view.jpg"
+  ],
+  "opis": "Świdnicka 53 (róg Piłsudskiego): dawny dom towarowy, jasny tynk z gęstymi pionowymi filarami między oknami, ciemny parter z daszkami, 6 kondygnacji, płaski dach",
+  "bc": "#dcdad3",
+  "rs": "flat",
+  "st": "kam",
+  "lv": 6,
+  "sp": 1.7,
+  "ww": 0.9,
+  "wh": 2.2,
+  "gf": "shop",
+  "fn": [
+   0.86,
+   0.51
+  ]
+ },
+ "1023293285": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Marszałka_Józefa_Pił_000030_72545d36_view.jpg"
+  ],
+  "opis": "Piłsudskiego (hotel Scandic): szaroniebieska elewacja, dwie przeszklone okrągłe wieże klatek schodowych, rzędy małych okien, 6 kondygnacji, płaski dach",
+  "bc": "#9aa3ad",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 6,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.5,
+  "gf": "shop",
+  "fn": [
+   0.9,
+   0.435
+  ]
+ },
+ "1047406097": {
+  "src": [
+   "Plac_1_maja_49782ef7/images/Wrocław_Świętego_Antoniego_000023_4ea58a67_view.jpg"
+  ],
+  "opis": "Psie Budy 16-17: biały powojenny budynek mieszkalny z ceglastym dachem dwuspadowym i lukarnami, 3 kondygnacje",
+  "bc": "#eeeae2",
+  "rc": "#c8583c",
+  "st": "kam",
+  "lv": 3,
+  "sp": 2.6,
+  "ww": 0.9,
+  "wh": 1.4,
+  "gf": "plain",
+  "ev": 1,
+  "fn": [
+   -0.852,
+   0.523
+  ]
+ },
+ "1100641724": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Oławska_000061_8fed075b_view.jpg"
+  ],
+  "opis": "plac Dominikański 3 (Galeria Dominikańska, część biurowa): ceglastoczerwona okładzina dolnych kondygnacji i wydłużona przeszklona bryła na górze, 5 kondygnacji",
+  "bc": "#b66f57",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 5,
+  "lh": 4,
+  "sp": 1.8,
+  "ww": 1.4,
+  "wh": 2.4,
+  "gf": "shop",
+  "fn": [
+   -0.951,
+   0.308
+  ]
+ },
+ "1268164714": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Podwale_000043_405531c1_view.jpg"
+  ],
+  "opis": "Czysta 4: nowy apartamentowiec w szarej cegle klinkierowej, balkony z ciemnymi płytami, 5 kondygnacji, płaski dach",
+  "bc": "#8f8c88",
+  "rs": "flat",
+  "st": "wsp",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1.2,
+  "wh": 1.6,
+  "gf": "plain",
+  "fn": [
+   0.189,
+   -0.982
+  ]
+ },
+ "1456524285": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Kiełczowska_000024_20766b34_view.jpg"
+  ],
+  "opis": "Kiełczowska 2B (Mirków): biały budynek biurowy z grafitowym dachem dwuspadowym z blachy, ciemne ramy okien, szary cokół, 2 kondygnacje",
+  "bc": "#f0f0ee",
+  "rc": "#3a3b3e",
+  "rs": "gabled",
+  "st": "dom",
+  "lv": 2,
+  "gf": "plain",
+  "fn": [
+   0.598,
+   0.802
+  ]
+ },
+ "1456525266": {
+  "src": [
+   "Psie_pole_e6b734ab/images/Mirków_Kiełczowska_000026_84f915be_view.jpg"
+  ],
+  "opis": "Kiełczowska (Mirków): hala magazynowa obłożona ciemnoszarą blachą, płaski dach, bez okien od ulicy",
+  "bc": "#6b6e72",
+  "rs": "flat",
+  "st": "przem",
+  "lv": 1,
+  "gf": "plain",
+  "fn": [
+   0.683,
+   0.73
   ]
  }
 }

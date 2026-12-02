@@ -16,6 +16,8 @@ export interface PhotoFacade {
   bc?: string; rc?: string; rs?: string; rh?: number; lv?: number; h?: number; st?: BStyle;
   /** okna: wysokość kondygnacji, rozstaw, szerokość, wysokość okna [m] */
   lh?: number; sp?: number; ww?: number; wh?: number;
+  /** materiał ścian (np. 'brick' – cegła licowa) */
+  bm?: string;
   /** tył budynku (podwórko): kolor ściany; brak – wyliczony z frontu (backColor) */
   bk?: string;
   /** parter: witryny (shop), podcienia (arcade), zwykły (plain) */
