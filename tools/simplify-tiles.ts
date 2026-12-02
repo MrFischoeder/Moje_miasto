@@ -20,6 +20,7 @@ import { buildSidewalkPolys } from './lib/sidewalkPolys';
 import { runBridgeProfiles } from './lib/bridgeProfiles';
 import { bakeWaterBanks } from './lib/waterBanks';
 import { clipBuildings, mergeCarriageways, selectRoads } from './lib/gameMap';
+import { simplifyStreets } from './lib/streetSimplify';
 import { CITIES, type CityKey } from '../shared/src/data/cities';
 import { makeProj } from '../shared/src/data/projection';
 import { obb } from '../shared/src/interiors/geom';
@@ -200,6 +201,7 @@ for (const f of readdirSync(src)) {
 // mapa gry (punkt 31): najpierw wybór dróg i scalenie jezdni dwujezdniowych, potem wszystko inne dopasowuje się do nich
 const sr = selectRoads(tiles); console.log(`mapa gry – dojazdy ${sr.service[0]} → ${sr.service[1]}, ścieżki ${sr.paths[0]} → ${sr.paths[1]}, km dróg ${sr.km[0]} → ${sr.km[1]}`);
 const mc = mergeCarriageways(tiles); console.log(`jezdnie dwujezdniowe scalone: ${mc.pairs} par (${mc.km} km), węzły przeniesione ${mc.nodes}, usunięte łączniki ${mc.links}`);
+const ss = simplifyStreets(tiles); console.log(`ulice pod grę: scalone bliskie skrzyżowania ${ss.merged} (węzły ${ss.nodesMoved}, łączniki ${ss.links}), rozchylone ostre wloty ${ss.inlets} (pominięte ${JSON.stringify(ss.inletSkip)}), ścięte załamania ${ss.kinks}; przesunięte odcinki ${ss.moved} (najwięcej ${ss.maxShift} m), ulice tramwajowe bez zmian ${ss.tram}`);
 const rn = normalizeRoads(tiles); console.log(`ulice: ${rn.roads} odcinków, wyrównane krótkie: ${rn.absorbed}, płynne zwężenia: ${rn.tapers}`);
 const ov = fixOverlaps(tiles); console.log(`bryły nachodzące: usunięte części bez wysokości ${ov.parts}, dublujące się budynki ${ov.dupes}`);
 const ps = inferPassages(tiles); console.log(`bramy przejazdowe: przez budynek ${ps.through}, ślepe końce przy ścianie ${ps.deadEnd}`);
