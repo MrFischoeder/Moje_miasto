@@ -298,3 +298,24 @@ Zgłoszone 01.12.2026: na telefonie przyciski zasłaniają za dużo ekranu.
 - przycisk telefonu jako ikona telefonu komórkowego (bez napisu „Telefon”), z licznikiem nieprzeczytanych wiadomości;
 - na ekranie zostają tylko: joystick, przyciski akcji zależne od trybu (skok, góra/dół, wejdź, wyważ), ikona telefonu i przycisk menu;
 - na komputerze bez zmian albo podobnie (do ustalenia).
+
+## 36. Kabina windy jeździ naprawdę
+
+Zgłoszone 02.12.2026. Dziś wybór piętra przenosi gracza (teleport) przed windę na wybranym piętrze. Ma być:
+
+- kabina jako bryła w szybie (ściany, podłoga i strop o widocznej grubości), drzwi kabiny i drzwi szybu na każdym piętrze otwierane, gdy kabina stoi na tym piętrze;
+- gracz wchodzi do kabiny, wybiera piętro, kabina jedzie w górę lub w dół ok. 1–1,5 m/s, a gracz jedzie razem z nią (serwer przesuwa kabinę i postać);
+- wezwanie windy z piętra, na którym jej nie ma (przycisk przy drzwiach) – kabina przyjeżdża;
+- kolejne piętra wczytywane w trakcie jazdy (dziś wczytywane jest tylko docelowe).
+
+Ocena (02.12.2026): średnio trudne – większość to „ruchoma podłoga” po stronie serwera i stan kabiny synchronizowany jak drzwi; trudniejsze jest wczytywanie pięter w trakcie jazdy i rysowanie kabiny w szybie.
+
+## 37. Wsiadanie do komunikacji miejskiej z przycisku (także na telefonie)
+
+Zgłoszone 02.12.2026. Serwer już umie wsadzić gracza do tramwaju lub autobusu stojącego na przystanku (E obok pojazdu, opłata za bilet, wysiadanie na kolejnym przystanku), ale gra tego nie pokazuje: przy pojeździe na przystanku nie ma przycisku „Wsiądź”, więc na telefonie nie da się wsiąść wcale, a na komputerze trzeba wiedzieć o klawiszu E. Do zrobienia:
+
+- przycisk „🚋 Wsiądź do tramwaju 33” / „🚌 Wsiądź do autobusu 145” przy stojącym na przystanku pojeździe (linia i kierunek), podpowiedź z ceną biletu;
+- w trakcie jazdy: następny przystanek, przycisk „Wysiądź na następnym” (kierowca zatrzyma się i otworzy drzwi), widok z wnętrza lub zza pojazdu;
+- sprawdzić w grze na telefonie i komputerze o 13:00.
+
+Ocena (02.12.2026): łatwe – głównie interfejs, logika jest w `sim.board` / `sim.alight` i `TransitSystem.boardable`.
