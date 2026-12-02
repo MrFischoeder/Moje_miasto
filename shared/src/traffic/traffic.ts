@@ -6,7 +6,7 @@ import { rng } from '../util/rng';
 import { TILE_SIZE, tileKey } from '../tiles/types';
 import type { Entity } from '../sim/types';
 import type { World } from '../world/world';
-import { LANE_W, RoadGraph, type Edge } from './graph';
+import { LANE_W, laneOff, RoadGraph, type Edge } from './graph';
 import { carBody, impact, massOf, overlap, type Body } from '../sim/collide';
 
 export interface TrafficHost {
@@ -221,7 +221,7 @@ export class Traffic {
       if (c.next && !c.next2 && c.edge.len - c.s + c.next.len < 60) c.next2 = this.pickNext(c.next) ?? this.uTurn(c.next);
       const e = c.e;
       if (players.some(p => Math.abs(p.x - e.x) < SMOOTH_R && Math.abs(p.z - e.z) < SMOOTH_R)) this.smoothPose(c, q); // w zasięgu wzroku: łuki
-      else this.graph.pose(c.edge, c.s, this.side * (c.lane + .5) * LANE_W + c.dodge, q); // daleko: po łamanej
+      else this.graph.pose(c.edge, c.s, this.side * laneOff(c.edge, c.lane) + c.dodge, q); // daleko: po łamanej
       e.x = q.x; e.z = q.z; e.yaw = q.yaw; e.y = W.surfaceAt(q.x, q.z, e.y + 1); e.speed = c.v;
     }
     this.collide(players);
@@ -237,8 +237,8 @@ export class Traffic {
     if (c.dodgeTo === 0 && o && c.blockT > JAM.dodgeAfter) {
       const ox = o.x - c.e.x, oz = o.z - c.e.z, uo = -(ox * fz - oz * fx); // przesunięcie przeszkody w układzie `off` (oś: (-dz, dx))
       const rel = Math.abs(angDiff(o.yaw, c.e.yaw)), need = o.half * Math.abs(Math.sin(rel)) + .95 * Math.abs(Math.cos(rel)) + .95 + JAM.margin;
-      const home = this.side * (c.lane + .5) * LANE_W, inner = home + c.dodge; // obecne położenie auta (od osi drogi)
-      const maxIn = Math.abs(home) + LANE_W * 1.5, maxOut = Math.max(0, c.edge.w / 2 - Math.abs(home) - 1.1);
+      const home = this.side * laneOff(c.edge, c.lane), inner = home + c.dodge; // obecne położenie auta (od osi drogi)
+      const maxIn = c.edge.md > 0 ? Math.max(0, Math.abs(home) - c.edge.md / 2 - 1.1) : Math.abs(home) + LANE_W * 1.5, /* pas środkowy: bez wjazdu na trawę / torowisko */ maxOut = Math.max(0, c.edge.w / 2 - Math.abs(home) - 1.1);
       const cand = [c.dodge + uo - need, c.dodge + uo + need].filter(d => { const pos = home + d; const toward = Math.sign(d) === -Math.sign(home); return toward ? Math.abs(d) <= maxIn : Math.abs(pos) <= Math.abs(home) + maxOut; })
         .sort((a, b) => Math.abs(a) - Math.abs(b));
       void inner;
@@ -352,7 +352,7 @@ export class Traffic {
   /** Punkt trasy auta w odległości s od początku bieżącej krawędzi (ujemne: poprzednia, ponad długość: następna). */
   private routePose(c: Car, s: number, q: { x: number; z: number; yaw: number }): void {
     // poza znaną trasą (krótkie odcinki): przedłużenie prosto w kierunku końca / początku znanej części
-    const ext = (e: Edge, ss: number, lane: number) => { const L = e.len; this.graph.pose(e, Math.max(0, Math.min(L, ss)), this.side * (lane + .5) * LANE_W + c.dodge, q); const o = ss < 0 ? ss : ss > L ? ss - L : 0; if (o) { q.x += -Math.sin(q.yaw) * o; q.z += -Math.cos(q.yaw) * o; } };
+    const ext = (e: Edge, ss: number, lane: number) => { const L = e.len; this.graph.pose(e, Math.max(0, Math.min(L, ss)), this.side * laneOff(e, lane) + c.dodge, q); const o = ss < 0 ? ss : ss > L ? ss - L : 0; if (o) { q.x += -Math.sin(q.yaw) * o; q.z += -Math.cos(q.yaw) * o; } };
     if (s < 0 && c.prev) { if (s < -c.prev.len && c.prev2) ext(c.prev2, c.prev2.len + s + c.prev.len, c.prevLane2 ?? c.lane); else ext(c.prev, c.prev.len + s, c.prevLane ?? c.lane); }
     else if (s > c.edge.len && c.next) { const s2 = s - c.edge.len; if (s2 > c.next.len && c.next2) ext(c.next2, s2 - c.next.len, Math.min(c.lane, c.next.lanes - 1, c.next2.lanes - 1)); else ext(c.next, s2, Math.min(c.lane, c.next.lanes - 1)); }
     else ext(c.edge, s, c.lane);
@@ -410,7 +410,7 @@ export class Traffic {
       if (d < SPAWN_R[0] || d > SPAWN_R[1]) continue;
       const lane = Math.floor(this.R() * e.lanes);
       if ((this.byEdge.get(e.id) || []).some(o => o.lane === lane && Math.abs(o.s - s) < 20)) continue;
-      this.graph.pose(e, s, this.side * (lane + .5) * LANE_W, q);
+      this.graph.pose(e, s, this.side * laneOff(e, lane), q);
       const ent = this.host.spawn('car', q.x, this.host.world.surfaceAt(q.x, q.z, 1e6), q.z, q.yaw);
       ent.npc = true; ent.driver = null; ent.v = npcVariant(this.R());
       const c: Car = { e: ent, edge: e, lane, s, v: Math.min(vspec(ent).max, e.speed * .6), v0: Math.min(vspec(ent).max, e.speed * (0.9 + (ent.id % 7) * .03)), next: null, ...driver(this.R()) };
@@ -423,7 +423,7 @@ export class Traffic {
   private remove(c: Car): void { this.cars.delete(c.e.id); this.host.despawn(c.e.id); }
 
   /** Odsunięcie zaparkowanego auta od osi drogi: przy krawężniku, poza pasem ruchu (wąskie ulice: częściowo na chodniku). */
-  private parkOff(e: Edge): number { return this.side * Math.max(e.w / 2 + .1, LANE_W * e.lanes + 1); }
+  private parkOff(e: Edge): number { return this.side * Math.max(e.w / 2 + .1, e.md / 2 + LANE_W * e.lanes + 1); }
 
   private trySpawnParked(p: { x: number; z: number }, dMin: number): boolean {
     const W = this.host.world, E = this.graph.edges, q = { x: 0, z: 0, yaw: 0 };

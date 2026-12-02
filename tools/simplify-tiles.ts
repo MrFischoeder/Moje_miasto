@@ -19,6 +19,7 @@ import { buildJunctionShapes } from './lib/junctionShapes';
 import { buildSidewalkPolys } from './lib/sidewalkPolys';
 import { runBridgeProfiles } from './lib/bridgeProfiles';
 import { bakeWaterBanks } from './lib/waterBanks';
+import { clipBuildings, mergeCarriageways, selectRoads } from './lib/gameMap';
 import { CITIES, type CityKey } from '../shared/src/data/cities';
 import { makeProj } from '../shared/src/data/projection';
 import { obb } from '../shared/src/interiors/geom';
@@ -196,6 +197,9 @@ for (const f of readdirSync(src)) {
   tiles.set(t.x + '_' + t.y, simplifyTile(t));
   if (++n % 100 === 0) console.log(`${n}/${idx.tiles.length}`);
 }
+// mapa gry (punkt 31): najpierw wybór dróg i scalenie jezdni dwujezdniowych, potem wszystko inne dopasowuje się do nich
+const sr = selectRoads(tiles); console.log(`mapa gry – dojazdy ${sr.service[0]} → ${sr.service[1]}, ścieżki ${sr.paths[0]} → ${sr.paths[1]}, km dróg ${sr.km[0]} → ${sr.km[1]}`);
+const mc = mergeCarriageways(tiles); console.log(`jezdnie dwujezdniowe scalone: ${mc.pairs} par (${mc.km} km), węzły przeniesione ${mc.nodes}, usunięte łączniki ${mc.links}`);
 const rn = normalizeRoads(tiles); console.log(`ulice: ${rn.roads} odcinków, wyrównane krótkie: ${rn.absorbed}, płynne zwężenia: ${rn.tapers}`);
 const ov = fixOverlaps(tiles); console.log(`bryły nachodzące: usunięte części bez wysokości ${ov.parts}, dublujące się budynki ${ov.dupes}`);
 const ps = inferPassages(tiles); console.log(`bramy przejazdowe: przez budynek ${ps.through}, ślepe końce przy ścianie ${ps.deadEnd}`);
@@ -207,6 +211,7 @@ const pf = pruneSideFootways(tiles); console.log(`jeden chodnik wzdłuż ulic: u
 const tm = thinPathMesh(tiles); console.log(`labirynty alejek: usunięte zbędne krótkie odcinki ${tm.removed}`);
 const sp = straightenPaths(tiles); console.log(`ścieżki na skróty: ${sp.paths} ścieżek, wierzchołki ${sp.before} → ${sp.after}`);
 const de = closeDeadEnds(tiles); console.log(`ślepe końce – ścieżki: do drzwi ${de.pathDoor}, do ściany ${de.pathWall} (w tym budynki bez drzwi ${de.pathNoDoor}), połączone ${de.pathJoin}, usunięte ${de.pathRemoved}, bez zmian ${de.pathLeft}; drogi: dojazd do budynku/parkingu ${de.vehOk}, połączone ${de.vehJoin}, usunięte ${de.vehRemoved}, bez zmian ${de.vehLeft}`);
+const cb = clipBuildings(tiles); console.log(`budynki przycięte do korytarza ulicy: ${cb.clipped} (${cb.m2} m²), za głęboko (chodnik węższy) ${cb.deep}`);
 const sf = fitSidewalks(tiles); console.log(`chodniki przy fasadach: stała węższa szerokość ${sf.narrowed}, zmienna ${sf.variable} (dodane wierzchołki ${sf.addedVerts}), usunięte ${sf.removed} (z ${sf.sides} stron ulic z chodnikiem)`);
 const js = buildJunctionShapes(tiles); console.log(`skrzyżowania – nawierzchnia: ${js.shaped}, narożniki ${js.corners}, pominięte ${JSON.stringify(js.skipped)}`);
 const swp = buildSidewalkPolys(tiles); console.log(`chodniki jako płyta: ${swp.tiles} kafli, wielokąty ${swp.polys}, powierzchnia ${swp.area} m²; torowiska tramwajowe jako płyta: wielokąty ${swp.tram}`);

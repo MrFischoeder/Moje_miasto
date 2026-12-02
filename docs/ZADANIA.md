@@ -276,7 +276,10 @@ Kroki:
 5. Gra rysuje budynek wg tych parametrów (kolory, okna, dach, parter). Same zdjęcia nie trafiają do gry ani do repozytorium (zrzuty z cudzych stron mogą być chronione prawem autorskim), tylko odczytane z nich parametry.
 6. Nowe zdjęcia w folderze: ponowny odczyt dodaje lub aktualizuje budynki.
 
-## 31. Hierarchia warstw: woda → ulice → budynki (przebudowa potoku kafli)
+## 31. Hierarchia warstw: woda → ulice → budynki (przebudowa potoku kafli) (ZROBIONE – 02.12.2026: „mapa gry” zamiast wiernej kopii OSM, tools/lib/gameMap.ts na początku potoku tools/simplify-tiles.ts: dojazdy (service) tylko do parkingów i stacji paliw (26,8 tys. → 7,8 tys. odcinków), ścieżki tylko w parkach, lasach, na cmentarzach, placach, deptakach i kładkach (79,7 tys. → 14,5 tys.), długość dróg 8509 → 4123 km; jezdnie dwujezdniowe jednej ulicy scalone w jedną drogę w osi z pasem środkowym (pole md, 1031 par, 96 km, np. Legnicka; ruch: liczba pasów w każdą stronę lf, odsunięcie pasów o md/2 – shared/src/traffic/graph.ts laneOff; trawnik z krawężnikiem w osi, pod torowiskiem bez trawnika – tileView.ts); ulica miejska zawsze z chodnikiem 3 m po obu stronach (SW_W w shared/src/tiles/types.ts); budynek wchodzący w chodnik przycięty do korytarza ulicy (2434 budynki, 31 tys. m²), wchodzący aż na jezdnię zostaje, a chodnik tam się zwęża (533); losowe przedmioty na ulicach wyłączone (LOOT_SPAWN = 0). Kafle Wrocławia 24,8 → 20,6 MB. Test: shared/test/gameMap.test.ts; korki na Legnickiej (17:00, 6 min) – 0 aut stojących ponad 45 s)
+
+Zostaje: przejścia dla pieszych z obu dawnych jezdni stoją teraz obok siebie (podwójne pasy); budynki bez dojazdu (usunięte dojazdy pod bloki – auto gracza zostaje na ulicy); scalenie tylko dla par z tą samą nazwą (bez nazwy i ronda – jak w OSM); 32 punkty sklepów i lokali więcej niż przedtem poza obrysem przyciętego budynku (witryna i tak na najbliższej ścianie); płoty posesji bez zmian.
+
 
 Pomysł właściciela projektu (01.12.2026): każda warstwa dopasowuje się do poprzedniej, zamiast łatać konflikty po fakcie.
 

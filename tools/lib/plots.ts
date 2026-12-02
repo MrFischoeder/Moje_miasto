@@ -4,7 +4,7 @@
 // Wynik: TileFence w kaflu domu (shared/src/tiles/types.ts); rysowanie client/src/world/tiles/fences.ts,
 // kolizje shared/src/world/world.ts.
 import { LANE_W } from '../../shared/src/tiles/build';
-import type { TileBuilding, TileData, TileFence, TileRoad } from '../../shared/src/tiles/types';
+import { SW_W, type TileBuilding, type TileData, type TileFence, type TileRoad } from '../../shared/src/tiles/types';
 
 type XZ = [number, number];
 const ring = (f: number[]): XZ[] => { const o: XZ[] = []; for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]); return o; };
@@ -41,7 +41,7 @@ export function makePlots(tiles: Map<string, TileData>): { plots: number; skippe
     }
     for (const r of t.r) {
       if (r.tu || r.bp || ['motorway', 'steps'].includes(r.k)) continue;
-      const p = ring(r.p), hw = r.w / 2 + (r.sw ? 2.5 : LANE_W[r.k] ? .3 : 0) + .5;
+      const p = ring(r.p), hw = r.w / 2 + (r.sw ? SW_W : LANE_W[r.k] ? .3 : 0) + .5;
       for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1]; put(rg, Math.min(a[0], b[0]) - hw, Math.min(a[1], b[1]) - hw, Math.max(a[0], b[0]) + hw, Math.max(a[1], b[1]) + hw, { a, b, hw, r }); }
     }
   }

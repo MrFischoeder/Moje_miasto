@@ -1,13 +1,13 @@
 // Chodniki przy fasadach (docs/ZADANIA.md, punkt 31, krok 3: budynki do ulic): chodnik dodany przez grę (sw) nie może
 // wchodzić pod budynek. Wolne miejsce od krawędzi jezdni do fasady mierzone co 1 m wzdłuż ulicy, po każdej stronie:
-//  - ≥ 2,4 m: chodnik normalny (2,5 m); 1–2,4 m: węższy; < 1 m: zerowa szerokość (fasada przy samej jezdni),
+//  - ≥ 2,9 m: chodnik normalny (SW_W = 3 m); 1–2,9 m: węższy; < 1 m: zerowa szerokość (fasada przy samej jezdni),
 //  - przejścia płynne (najwyżej 0,5 m zmiany szerokości na 1 m drogi),
 //  - szerokość stała na całej ulicy → swW; zmienna → swV (szerokość w wierzchołkach, dodane wierzchołki w miejscach zmian),
 //  - strona bez miejsca na całej długości → bez chodnika (bit sw usunięty).
-import type { TileData } from '../../shared/src/tiles/types';
+import { SW_W, type TileData } from '../../shared/src/tiles/types';
 import { BldGrid, ringOf, type XZ } from './roads';
 
-const FULL = 2.5;
+const FULL = SW_W;
 export function fitSidewalks(tiles: Map<string, TileData>): { narrowed: number; variable: number; removed: number; sides: number; addedVerts: number } {
   const G = new BldGrid(tiles); let narrowed = 0, variable = 0, removed = 0, sides = 0, addedVerts = 0;
   for (const t of tiles.values()) for (const r of t.r) {
@@ -21,7 +21,7 @@ export function fitSidewalks(tiles: Map<string, TileData>): { narrowed: number; 
     for (const k of [0, 1] as const) {
       if (!((r.sw ?? 0) & (k + 1))) continue; sides++;
       const sd = k ? 1 : -1;
-      let w = S.map(s => { const q = posAt(s); let d = 0; for (; d < 2.6; d += .2) if (G.at(q.p[0] + q.nrm[0] * sd * (hw + d), q.p[1] + q.nrm[1] * sd * (hw + d))) break; return d >= 2.4 ? FULL : d < 1 ? 0 : Math.round((d - .1) * 10) / 10; });
+      let w = S.map(s => { const q = posAt(s); let d = 0; for (; d < FULL + .1; d += .2) if (G.at(q.p[0] + q.nrm[0] * sd * (hw + d), q.p[1] + q.nrm[1] * sd * (hw + d))) break; return d >= FULL - .1 ? FULL : d < 1 ? 0 : Math.round((d - .1) * 10) / 10; });
       // minimum w oknie ±2 m (narożnik fasady zwęża też chodnik tuż obok), potem płynne przejścia
       const win = Math.max(1, Math.round(2 / ds)); w = w.map((_, i) => { let m = FULL; for (let d = -win; d <= win; d++) { const q = w[i + d]; if (q != null && q < m) m = q; } return m; });
       for (let i = 1; i < N; i++) w[i] = Math.min(w[i], w[i - 1] + .5 * ds); for (let i = N - 2; i >= 0; i--) w[i] = Math.min(w[i], w[i + 1] + .5 * ds);

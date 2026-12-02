@@ -5,12 +5,12 @@
 // Wynik przycięty do kafla, bez okruchów; klient rysuje go jako jedną bryłę z krawężnikiem (tileView.ts).
 // Mosty i tunele bez zmian (chodnik na pomoście rysowany wzdłuż jezdni).
 import pc from 'polygon-clipping';
-import type { Flat, TileData, TileRoad } from '../../shared/src/tiles/types';
+import { SW_W, type Flat, type TileData, type TileRoad } from '../../shared/src/tiles/types';
 import { isVehicleRoad } from '../../shared/src/tiles/build';
 
 type P = [number, number];
 type Ring = P[];
-const DEF = 2.5;
+const DEF = SW_W;
 /** półszerokość torowiska tramwajowego jako płyty [m]: tory w parze (rozstaw ok. 3–3,2 m) bez szpary między podsypkami */
 export const TRAM_HW = 1.6;
 const isTram = (k: string) => k === 'tram' || k === 'light_rail';

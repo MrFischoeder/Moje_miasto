@@ -47,7 +47,7 @@ export class MarketService {
     if (G) { let best: { e: (typeof G.edges)[number]; s: number; d: number } | null = null;
       for (const e of G.edges) { const P = e.pts; if (Math.abs(P[0][0] - L.x) > 300 || Math.abs(P[0][1] - L.z) > 300 || e.br) continue;
         for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((L.x - a[0]) * dx + (L.z - a[1]) * dz) / L2)), d = Math.hypot(a[0] + dx * u - L.x, a[1] + dz * u - L.z); if (d < 40 && (!best || d < best.d)) best = { e, s: e.cum[i] + (e.cum[i + 1] - e.cum[i]) * u, d }; } }
-      if (best) G.pose(best.e, best.s, this.h.side * Math.max(best.e.w / 2 + .1, LANE_W * best.e.lanes + 1), q);
+      if (best) G.pose(best.e, best.s, this.h.side * Math.max(best.e.w / 2 + .1, best.e.md / 2 + LANE_W * best.e.lanes + 1), q);
     }
     const car = this.h.spawn('car', q.x, W.surfaceAt(q.x, q.z, 1e6), q.z, q.yaw); car.v = L.v; car.npc = true; car.parked = true; // npc: nie da się go „przejąć” przed kupnem
     const rx = Math.cos(q.yaw), rz = -Math.sin(q.yaw), sx = q.x + rx * 2.2 * this.h.side, sz = q.z + rz * 2.2 * this.h.side;

@@ -11,6 +11,8 @@ export interface Edge {
   lanes: number; speed: number; cls: RoadClass;
   /** szerokość jezdni [m]; most */
   w: number; br: boolean;
+  /** pas środkowy [m] (scalone jezdnie dwujezdniowe): pasy zaczynają się md/2 od osi */
+  md: number;
   /** sygnalizacja na końcu krawędzi (wlot do skrzyżowania ze światłami; nie łączniki wewnątrz skrzyżowania) */
   sig: boolean;
   /** skrzyżowanie na końcu krawędzi (gdy krawędź do niego wjeżdża z zewnątrz) */
@@ -24,6 +26,8 @@ export interface Edge {
 /** Prędkość [m/s] wg klasy drogi (typowe limity w mieście). */
 const SPEED: Partial<Record<RoadClass, number>> = { motorway: 27.8, trunk: 22.2, primary: 16.7, secondary: 13.9, tertiary: 13.9, residential: 8.3, service: 5.5, living: 4.2 };
 export const LANE_W = 3.1;
+/** Odsunięcie środka pasu lane od osi drogi (bez znaku strony ruchu): pas środkowy + pasy. */
+export const laneOff = (e: { md: number }, lane: number) => e.md / 2 + (lane + .5) * LANE_W;
 
 export class RoadGraph {
   edges: Edge[] = [];
@@ -44,22 +48,22 @@ export class RoadGraph {
       for (const g of t.g) if (g.sig) this.sigNodes.add(g.id);
       for (const J of t.jx ?? []) for (const n of J.n) this.junctions.set(n, J);
       const list: Edge[] = [];
-      const add = (from: number, to: number, pts: XZ[], lanes: number, cls: RoadClass, w: number, br: boolean) => {
+      const add = (from: number, to: number, pts: XZ[], lanes: number, cls: RoadClass, w: number, br: boolean, md = 0) => {
         if (pts.length < 2 || from === to) return;
         const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
         const len = cum[cum.length - 1]; if (len < 1) return;
         const a = pts[pts.length - 2], b = pts[pts.length - 1];
-        const e: Edge = { id: this.nextId++, from, to, pts, cum, len, lanes: Math.max(1, lanes), speed: SPEED[cls] ?? 8.3, cls, w, br, sig: false, jn: null, endHeading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+        const e: Edge = { id: this.nextId++, from, to, pts, cum, len, lanes: Math.max(1, lanes), speed: SPEED[cls] ?? 8.3, cls, w, br, md, sig: false, jn: null, endHeading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
         list.push(e); let l = this.out.get(from); if (!l) this.out.set(from, l = []); l.push(e);
         if (!this.axis.has(to)) this.axis.set(to, e.endHeading);
       };
       for (const r of t.r) {
         if (!isVehicleRoad(r.k) || r.tu || r.j.length < 4) continue;
-        const P = toXZ(r.p), fwd = r.ow ? r.ln : Math.max(1, Math.ceil(r.ln / 2)), back = r.ow ? r.ln : Math.max(1, r.ln - fwd);
+        const P = toXZ(r.p), fwd = r.ow ? r.ln : Math.max(1, r.lf ?? Math.ceil(r.ln / 2)), back = r.ow ? r.ln : Math.max(1, r.ln - fwd);
         for (let i = 0; i + 3 < r.j.length; i += 2) {
           const ia = r.j[i], na = r.j[i + 1], ib = r.j[i + 2], nb = r.j[i + 3], seg = P.slice(ia, ib + 1);
-          if (r.ow !== -1) add(na, nb, seg, fwd, r.k, r.w, !!r.br);
-          if (r.ow !== 1) add(nb, na, seg.slice().reverse(), back, r.k, r.w, !!r.br);
+          if (r.ow !== -1) add(na, nb, seg, fwd, r.k, r.w, !!r.br, r.md ?? 0);
+          if (r.ow !== 1) add(nb, na, seg.slice().reverse(), back, r.k, r.w, !!r.br, r.md ?? 0);
         }
       }
       this.byTile.set(k, list); added += list.length;
@@ -93,7 +97,7 @@ export class RoadGraph {
     const mk = (from: number, to: number, pts: XZ[], src: Edge) => {
       const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
       const a = pts[pts.length - 2], b = pts[pts.length - 1];
-      const e: Edge = { id: this.nextId++, from, to, pts, cum, len: Math.max(.5, cum[cum.length - 1]), lanes: src.lanes, speed: Math.min(src.speed, 8.3), cls: src.cls, w: src.w, br: src.br, sig: false, jn: null, endHeading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+      const e: Edge = { id: this.nextId++, from, to, pts, cum, len: Math.max(.5, cum[cum.length - 1]), lanes: src.lanes, speed: Math.min(src.speed, 8.3), cls: src.cls, w: src.w, br: src.br, md: 0, sig: false, jn: null, endHeading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
       this.extra.push(e); let l = this.out.get(from); if (!l) this.out.set(from, l = []); l.push(e);
     };
     const done = new Set<number>();

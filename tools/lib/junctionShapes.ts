@@ -7,7 +7,7 @@
 //  - narożniki między sąsiednimi wlotami: zaokrąglony krawężnik (łuk), asfalt dociągnięty do łuku i chodnik wzdłuż łuku.
 // Wynik w TileJunction.sh (shared/src/tiles/types.ts), rysuje client/src/world/tiles/tileView.ts.
 import { LANE_W } from '../../shared/src/tiles/build';
-import type { TileData, TileJunction, TileRoad } from '../../shared/src/tiles/types';
+import { SW_W, type TileData, type TileJunction, type TileRoad } from '../../shared/src/tiles/types';
 
 type XZ = [number, number];
 /** promień łuku krawężnika w narożniku [m], największa odległość wylotu od środka [m] */
@@ -50,7 +50,7 @@ export function buildJunctionShapes(tiles: Map<string, TileData>): { shaped: num
         // sąsiedni węzeł grafu w tym kierunku: w skrzyżowaniu i blisko = łącznik wewnętrzny
         const nj = ji + dir * 2;
         const hwAt = (vi === 0 && r.wa != null ? r.wa : vi === nv - 1 && r.wb != null ? r.wb : r.w) / 2;
-        const sw0 = r.sw ?? 0, wd = (s: 0 | 1) => !(sw0 & (s ? 2 : 1)) ? 0 : r.swV?.[s]?.[vi] ?? r.swW?.[s] ?? 2.5;
+        const sw0 = r.sw ?? 0, wd = (s: 0 | 1) => !(sw0 & (s ? 2 : 1)) ? 0 : r.swV?.[s]?.[vi] ?? r.swW?.[s] ?? SW_W;
         if (nj >= 0 && nj + 1 < r.j.length && set.has(r.j[nj + 1])) { // łącznik między węzłami tego samego skrzyżowania (do narożników)
           const bv = r.j[nj], bx = P[2 * bv] - P[2 * vi], bz = P[2 * bv + 1] - P[2 * vi + 1], L = Math.hypot(bx, bz);
           if (dir === 1 && L > .5) links.push({ a: [P[2 * vi], P[2 * vi + 1]], u: [bx / L, bz / L], L, hw: hwAt, swL: wd(1), swR: wd(0) });
@@ -65,7 +65,7 @@ export function buildJunctionShapes(tiles: Map<string, TileData>): { shaped: num
         const dc = Math.hypot(J.c[0] - ax, J.c[1] - az); if (dc > 6 && ((J.c[0] - ax) * u[0] + (J.c[1] - az) * u[1]) / dc > .5) continue;
         const hw = (vi === 0 && r.wa != null ? r.wa : vi === nv - 1 && r.wb != null ? r.wb : r.w) / 2;
         // chodniki: bit 1 po stronie -n kierunku drogi (n = (-dz, dx)); wzdłuż wlotu: lewa = (-u.z, u.x)
-        const sw = r.sw ?? 0, width = (s: 0 | 1) => !(sw & (s ? 2 : 1)) ? 0 : r.swV?.[s]?.[vi] ?? r.swW?.[s] ?? 2.5;
+        const sw = r.sw ?? 0, width = (s: 0 | 1) => !(sw & (s ? 2 : 1)) ? 0 : r.swV?.[s]?.[vi] ?? r.swW?.[s] ?? SW_W;
         const s1 = width(0), s2 = width(1);
         legs.push({ m: [ax, az], a: [ax, az], u, hw, swL: dir === 1 ? s2 : s1, swR: dir === 1 ? s1 : s2, road: r.id });
       }

@@ -2,7 +2,7 @@
 // i zatrzymuje się obok (klient wsiada), wiezie go do celu i dostaje zapłatę (stawka za km + napiwek za szybki kurs).
 // Kolejne zlecenie po kilku sekundach; praca kończy się po wyjściu z auta albo wyłączeniu w telefonie.
 import type { Entity, PlayerState } from '../sim/types';
-import { LANE_W, type Edge, type RoadGraph } from '../traffic/graph';
+import { LANE_W, laneOff, type Edge, type RoadGraph } from '../traffic/graph';
 import type { World } from '../world/world';
 
 type XZ = [number, number];
@@ -85,7 +85,7 @@ export class CabJobs {
     const q = { x: 0, z: 0, yaw: 0 }, E = G.edges;
     for (let k = 0; k < 120; k++) {
       const e: Edge = E[Math.floor(Math.random() * E.length)]; if (!['primary', 'secondary', 'tertiary', 'residential', 'living'].includes(e.cls) || e.len < 20 || e.br) continue;
-      G.pose(e, e.len * (.2 + Math.random() * .6), curb ? Math.max(e.w / 2 + 1.5, LANE_W * e.lanes + 1.5) : .5 * LANE_W, q);
+      G.pose(e, e.len * (.2 + Math.random() * .6), curb ? Math.max(e.w / 2 + 1.5, e.md / 2 + LANE_W * e.lanes + 1.5) : laneOff(e, 0), q);
       const d = Math.hypot(q.x - p[0], q.z - p[1]); if (d < lo || d > hi) continue;
       if (this.h.world.blocked(q.x, q.z)) continue;
       return { ...q };

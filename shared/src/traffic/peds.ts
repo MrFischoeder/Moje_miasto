@@ -3,7 +3,7 @@
 // Pojawiają się i znikają poza zasięgiem wzroku; liczba zależy od pory dnia. Wyrzucony z auta kierowca ucieka.
 import { rng } from '../util/rng';
 import { isVehicleRoad } from '../tiles/build';
-import type { RoadClass } from '../tiles/types';
+import { SW_W, type RoadClass } from '../tiles/types';
 import type { XZ } from '../world/collision';
 import type { Entity } from '../sim/types';
 import { toXZ, type World } from '../world/world';
@@ -49,7 +49,7 @@ export class WalkGraph {
         const P = toXZ(r.p);
         for (let i = 0; i + 3 < r.j.length; i += 2) {
           const seg = P.slice(r.j[i], r.j[i + 2] + 1);
-          for (const sd of sides) { const sv = r.swV?.[sd < 0 ? 0 : 1], wMin = sv ? Math.min(...sv.slice(r.j[i], r.j[i + 2] + 1)) : (r.swW?.[sd < 0 ? 0 : 1] ?? 2.5); add(r.j[i + 1], r.j[i + 3], seg, sd * (walk ? 0 : r.w / 2 + Math.min(1.3, wMin / 2 + .05))); }
+          for (const sd of sides) { const sv = r.swV?.[sd < 0 ? 0 : 1], wMin = sv ? Math.min(...sv.slice(r.j[i], r.j[i + 2] + 1)) : (r.swW?.[sd < 0 ? 0 : 1] ?? SW_W); add(r.j[i + 1], r.j[i + 3], seg, sd * (walk ? 0 : r.w / 2 + Math.min(1.3, wMin / 2 + .05))); }
         }
       }
       this.byTile.set(k, list);

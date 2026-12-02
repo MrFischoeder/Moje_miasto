@@ -10,7 +10,7 @@ import { QUAY_W, quaySegments, reach } from './quays';
 
 /** Przeskok przez płot: zasięg [m], minimalny cos kąta patrzenia na płot, odległość lądowania za płotem [m], najwyższa przeszkoda [m]. */
 export const VAULT = { reach: 1.2, facing: .57, land: .9, maxH: 2 };
-import { FENCE_H, TILE_SIZE, tileKey, type Flat, type TileData } from '../tiles/types';
+import { FENCE_H, SW_W, TILE_SIZE, tileKey, type Flat, type TileData } from '../tiles/types';
 import { CAR_PTS, PolyIndex, type XZ } from './collision';
 import { RegionIndex, type Region, type Support, type Surface } from './regions';
 import { buildMetroLayout, type MetroLayout, type Station } from './metro/layout';
@@ -129,7 +129,7 @@ export class World implements Surface {
         arc += L;
       }
     };
-    for (const r of t.r) if (r.br) deck(toXZ(r.p), r.w / 2 + (r.sw ? 2.5 : .6), r.bw);
+    for (const r of t.r) if (r.br) deck(toXZ(r.p), r.w / 2 + (r.sw ? SW_W : .6), r.bw);
     // nabrzeża: pas bruku na wysokości korony (teren pod nim przy murze obniżony: tools/lib/waterBanks.ts)
     for (const q of quaySegments(t)) {
       if (!q.wall) continue;

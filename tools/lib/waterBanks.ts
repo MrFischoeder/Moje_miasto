@@ -11,7 +11,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { DemTile, Terrain } from '../../shared/src/world/terrain';
 import { LANE_W } from '../../shared/src/tiles/build';
 import { slopeW, slopeY } from '../../shared/src/world/quays';
-import { TILE_SIZE, type TileData } from '../../shared/src/tiles/types';
+import { SW_W, TILE_SIZE, type TileData } from '../../shared/src/tiles/types';
 
 type XZ = [number, number];
 const ring = (f: number[]): XZ[] => { const o: XZ[] = []; for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]); return o; };
@@ -305,7 +305,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   // --- nasypy przy końcach mostów: koniec mostu na wysokości drogi dojazdowej (15 m dalej), łagodny wjazd ---
   interface Emb { E: XZ; u: XZ; hw: number; hEnd: number; hApp: number }
   const embs: Emb[] = [], embSeen = new Set<string>();
-  for (const t of tiles.values()) for (const q of [...t.r.map(r => ({ bw: r.bw, hw: r.w / 2 + (r.sw ? 2.5 : 0) + 1.5 })), ...t.l.map(l => ({ bw: l.bw, hw: 3.5 }))]) {
+  for (const t of tiles.values()) for (const q of [...t.r.map(r => ({ bw: r.bw, hw: r.w / 2 + (r.sw ? SW_W : 0) + 1.5 })), ...t.l.map(l => ({ bw: l.bw, hw: 3.5 }))]) {
     const bw = q.bw; if (!bw) continue;
     for (const [ex, ez, ox, oz] of [[bw[0], bw[1], bw[2], bw[3]], [bw[2], bw[3], bw[0], bw[1]]]) {
       const key = Math.round(ex) + ',' + Math.round(ez) + ',' + Math.round(q.hw); if (embSeen.has(key)) continue; embSeen.add(key);
@@ -356,7 +356,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   // się wznosi (nasyp, wyspa, brzeg), obniżony do 1,5 m pod pomost – bez spadku z mostu na teren nad pomostem.
   // 6 m przy końcach bez zmian (wysokość końców i wjazd liczone z terenu).
   let carved = 0; const changed = new Set<string>();
-  for (const t of tiles.values()) for (const q of [...t.r.map(r => ({ p: r.p, bw: r.bw, hw: r.w / 2 + (r.sw ? 2.5 : .6) })), ...t.l.map(l => ({ p: l.p, bw: l.bw, hw: 3 }))]) {
+  for (const t of tiles.values()) for (const q of [...t.r.map(r => ({ p: r.p, bw: r.bw, hw: r.w / 2 + (r.sw ? SW_W : .6) })), ...t.l.map(l => ({ p: l.p, bw: l.bw, hw: 3 }))]) {
     const bw = q.bw; if (!bw || bw.length < 9) continue;
     const A: XZ = [bw[0], bw[1]], B: XZ = [bw[2], bw[3]], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 14) continue;
     const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, P = ring(q.p);

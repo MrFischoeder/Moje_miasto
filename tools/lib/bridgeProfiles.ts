@@ -9,7 +9,7 @@
 // Profil zapisany po bw[8] jako pary [s, h] (shared/src/world/bridges.ts deckY), wspólny dla klienta i serwera; teren
 // w kaflach NMT. Ponowne uruchomienie niczego nie zmienia (prześwit już jest).
 import type { TileData } from '../../shared/src/tiles/types';
-import { TILE_SIZE } from '../../shared/src/tiles/types';
+import { SW_W, TILE_SIZE } from '../../shared/src/tiles/types';
 import { isVehicleRoad } from '../../shared/src/tiles/build';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -92,7 +92,7 @@ export function buildBridgeProfiles(tiles: Map<string, TileData>, T: DemAccess):
   for (const t of tiles.values()) {
     for (const r of t.r) {
       const key = 'r' + r.id + ':' + r.p.slice(0, 4).join(','); if (seen.has(key)) continue; seen.add(key);
-      if (r.br && r.bw && r.bw.length >= 9) addChain(r.bw, r.p, isVehicleRoad(r.k) ? 'veh' : 'foot', r.w / 2 + (r.sw ? 2.5 : .6));
+      if (r.br && r.bw && r.bw.length >= 9) addChain(r.bw, r.p, isVehicleRoad(r.k) ? 'veh' : 'foot', r.w / 2 + (r.sw ? SW_W : .6));
       else if (!r.br && !r.tu && isVehicleRoad(r.k)) { const p = pts(r.p); for (let i = 0; i + 1 < p.length; i++) obst.push({ a: p[i], b: p[i + 1], hw: r.w / 2 + 1, rail: false, key: 'r:' + (r.n || r.id) }); }
     }
     for (const l of t.l) {

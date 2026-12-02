@@ -57,6 +57,10 @@ export interface TileRoad {
   bp?: 1;
   /** szerokość na początku / końcu (płynne zwężenie do w na ok. 30 m; tools/lib/roads.ts) */
   wa?: number; wb?: number;
+  /** pas środkowy [m] (jezdnie dwujezdniowe scalone w jedną ulicę, tools/lib/gameMap.ts): trawa / torowisko w osi; w = cała szerokość między krawężnikami */
+  md?: number;
+  /** pasy w kierunku rysowania (dwukierunkowa o nierównym podziale; brak = połowa ln w górę) */
+  lf?: number;
   /** chodniki: 1 lewy, 2 prawy, 3 oba */
   sw?: number;
   /** szerokość chodnika [m] po stronach [1, 2] (bit 1, bit 2 w sw); brak = 2,5 m. Węższy przy fasadach stojących blisko jezdni (tools/lib/sidewalks.ts) */
@@ -94,6 +98,8 @@ export interface TileWaterway { id: number; k: WaterwayKind; p: Flat; wd: number
  */
 export interface TileFence { s: Flat; g: Flat; k: number }
 /** Wysokość płotu nad gruntem [m] wg rodzaju k (z podmurówką; rysowanie: client/src/world/tiles/props.ts, przeskok: World.fenceAhead). */
+/** stała szerokość chodnika wzdłuż ulicy [m] (mapa gry, punkt 31); węższy tylko tam, gdzie budynek wchodzi głębiej (swW / swV) */
+export const SW_W = 3;
 export const FENCE_H = [1.25, 1.5, 1.52, 1.55];
 
 export type NodeKind = 'signals' | 'crossing' | 'stop' | 'give_way' | 'lamp' | 'tram_stop' | 'entrance' | 'station';

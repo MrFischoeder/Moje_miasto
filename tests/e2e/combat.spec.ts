@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 type Ent = { id: number; kind: string; x: number; y: number; z: number; gun?: number; crouch?: boolean; npc?: boolean; police?: boolean };
 type G = { __game: {
   session?: { player(): { walker: number } | null; me: { money: number; inv: Record<string, number>; gun: string | null; mag: number }; sendCommand(c: unknown): void; entities(): Iterable<Ent>; entity(id: number): Ent | undefined; setTime(sec: number, scale: number): void;
-    world: { tiles: Map<string, { poi: { id: number; t: string; x: number; z: number }[] }> } };
+    world: { tiles: Map<string, { poi: { id: number; t: string; x: number; z: number }[] }>; fronts: Map<string, { p: { id: number }; c: [number, number]; n: [number, number] }[]> } };
   controlled(): Ent | null; action(a: string): void; mouse(b: number, d: boolean): boolean; viewYaw: number; viewPitch: number; aiming: boolean; crouch: boolean; combat: { group: { children: unknown[] } };
 } };
 const SHOTS = process.env.SHOTS_DIR;
@@ -22,7 +22,10 @@ test('walka: rusznikarz, broń w ręku, strzał, gangsterzy', async ({ page }) =
     return null;
   });
   expect(shop).not.toBeNull();
-  await page.evaluate(q => { const s = (window as unknown as G).__game.session!; s.sendCommand({ type: 'teleport', x: q!.x, z: q!.z }); }, shop);
+  // do wnętrza za witryną (1,8 m za licem ściany), jak po wejściu drzwiami
+  await expect.poll(() => page.evaluate(id => [...(window as unknown as G).__game.session!.world.fronts.values()].flat().some(f => f.p.id === id), shop!.id), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(id => { const s = (window as unknown as G).__game.session!, f = [...s.world.fronts.values()].flat().find(q => q.p.id === id)!;
+    s.sendCommand({ type: 'teleport', x: f.c[0] - f.n[0] * 1.8, z: f.c[1] - f.n[1] * 1.8 }); }, shop!.id);
   await page.waitForTimeout(1500);
   await page.evaluate(q => { const s = (window as unknown as G).__game.session!; s.sendCommand({ type: 'shopBuy', poi: q!.id, item: 0 }); s.sendCommand({ type: 'shopBuy', poi: q!.id, item: 2 }); }, shop);
   await expect.poll(() => page.evaluate(() => (window as unknown as G).__game.session!.me.inv['Pistolet'] ?? 0), { timeout: 8000 }).toBe(1);

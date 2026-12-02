@@ -28,7 +28,8 @@ describe('korki (punkt 39)', () => {
     expect(noExit).toBe(0); expect(trapped).toBe(0);
     const rz = g.edges.filter(e => Math.hypot(e.pts[e.pts.length - 1][0] + 292, e.pts[e.pts.length - 1][1] + 12) < 1);
     expect(rz.length).toBeGreaterThan(0); expect(rz.every(e => e.trap)).toBe(true);
-    expect(g.edges.filter(e => e.trap).length / g.edges.length).toBeLessThan(.02);
+    // pułapki to prawie wyłącznie ulice ucięte krawędzią wczytanego wycinka 2×2 kafle; od punktu 31 (mapa gry bez zbędnych dojazdów) krawędzi jest o połowę mniej
+    expect(g.edges.filter(e => e.trap).length / g.edges.length).toBeLessThan(.045);
   });
 
   it.each(['wrak', 'auto gracza'] as const)('auto NPC omija przeszkodę w poprzek pasa (%s) i jedzie dalej', (kind) => {

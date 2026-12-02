@@ -18,19 +18,24 @@ export const stdWidth = (r: TileRoad) => { if (!LANE_W[r.k]) return r.w; const l
 export function normalizeRoads(tiles: Map<string, TileData>): { roads: number; absorbed: number; tapers: number } {
   const roads: TileRoad[] = []; for (const t of tiles.values()) for (const r of t.r) if (LANE_W[r.k]) {
     // więcej niż 4 pasy w jednej jezdni: 4 (najszersza standardowa jezdnia)
+    if (r.md != null) { // scalona dwujezdniowa (tools/lib/gameMap.ts): standardowa szerokość każdej jezdni, osie jezdni bez zmian
+      const lf = Math.min(4, Math.max(1, r.lf ?? Math.ceil(r.ln / 2))), lb = Math.min(4, Math.max(1, r.ln - (r.lf ?? Math.ceil(r.ln / 2)))), sa = STD_W[lf - 1], sb = STD_W[lb - 1];
+      const gap = (r.w + r.md) / 2; r.md = Math.round(Math.max(1, gap - (sa + sb) / 2) * 10) / 10; r.lf = lf; r.ln = lf + lb; r.w = Math.round((sa + sb + r.md) * 10) / 10;
+      delete r.wa; delete r.wb; if (!r.br) roads.push(r); continue;
+    }
     if (r.ln > 4) r.ln = 4; r.w = stdWidth(r); delete r.wa; delete r.wb; if (!r.br) roads.push(r);
   }
   // końce odcinków (zaokrąglone do 0,5 m) -> odcinki
   const key = (x: number, z: number) => Math.round(x * 2) + ',' + Math.round(z * 2);
   const ends = new Map<string, { r: TileRoad; e: 0 | 1 }[]>();
   for (const r of roads) for (const e of [0, 1] as const) { const i = e ? r.p.length - 2 : 0, k = key(r.p[i], r.p[i + 1]); let l = ends.get(k); if (!l) ends.set(k, l = []); l.push({ r, e }); }
-  const same = (a: TileRoad, b: TileRoad) => a !== b && a.k === b.k && (a.n ?? '') === (b.n ?? '') && !!a.ow === !!b.ow;
+  const same = (a: TileRoad, b: TileRoad) => a !== b && a.k === b.k && (a.n ?? '') === (b.n ?? '') && !!a.ow === !!b.ow && !!a.md === !!b.md;
   /** kontynuacja ulicy na końcu e odcinka r (dokładnie jeden pasujący odcinek) */
   const next = (r: TileRoad, e: 0 | 1) => { const i = e ? r.p.length - 2 : 0, l = (ends.get(key(r.p[i], r.p[i + 1])) ?? []).filter(q => same(r, q.r)); return l.length === 1 ? l[0] : null; };
   // krótkie odcinki przejmują liczbę pasów od sąsiadów
   let absorbed = 0;
   for (let pass = 0; pass < 3; pass++) for (const r of roads) {
-    const L = len(r.p); if (L >= 80) continue;
+    const L = len(r.p); if (L >= 80 || r.md != null) continue;
     const a = next(r, 0), b = next(r, 1);
     const pick = a && b ? (a.r.ln === b.r.ln ? a.r.ln : len(a.r.p) >= len(b.r.p) ? a.r.ln : b.r.ln) : a && len(a.r.p) > L ? a.r.ln : b && len(b.r.p) > L ? b.r.ln : null;
     if (pick != null && pick !== r.ln) { r.ln = pick; r.w = stdWidth(r); absorbed++; }
@@ -153,49 +158,30 @@ export function inferPassages(tiles: Map<string, TileData>): { through: number; 
 }
 
 /**
- * Chodniki: w mieście (zabudowa w pobliżu) każda ulica ma chodniki po obu stronach, chyba że wzdłuż tej strony biegnie
- * już osobny chodnik / ścieżka z OSM. Drogi podmiejskie (bez zabudowy obok) zostają jak w OSM (chodnik albo brak).
+ * Chodniki: w mieście (zabudowa w pobliżu) każda ulica ma chodniki po obu stronach (stała szerokość SW_W). Drogi podmiejskie (bez zabudowy obok) zostają jak w OSM (chodnik albo brak).
  * Bez chodników: autostrady, drogi ekspresowe, dojazdy (service), strefy zamieszkania (wspólna nawierzchnia).
  */
 const SW_ROAD = new Set(['primary', 'secondary', 'tertiary', 'residential']);
 export function cityPavements(tiles: Map<string, TileData>): { urban: number; suburban: number; added: number } {
-  const G = new BldGrid(tiles), C = 25, foot = new Map<string, number[][]>();
-  for (const t of tiles.values()) for (const r of t.r) if (['footway', 'path', 'cycleway', 'pedestrian'].includes(r.k) && !r.tu) {
-    const p = r.p; for (let i = 0; i + 3 < p.length; i += 2) { const s = [p[i], p[i + 1], p[i + 2], p[i + 3]], k = Math.floor((s[0] + s[2]) / 2 / C) + ',' + Math.floor((s[1] + s[3]) / 2 / C); let l = foot.get(k); if (!l) foot.set(k, l = []); l.push(s); }
-  }
-  /** osobny chodnik równoległy do jezdni w punkcie (x, z) po stronie normalnej (nx, nz), w pasie [d0, d1] od osi */
-  const footAt = (x: number, z: number, ux: number, uz: number, nx: number, nz: number, d0: number, d1: number) => {
-    const cx = Math.floor(x / C), cz = Math.floor(z / C);
-    for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const s of foot.get(a + ',' + b) ?? []) {
-      const sx = s[2] - s[0], sz = s[3] - s[1], L = Math.hypot(sx, sz); if (L < 1) continue;
-      if (Math.abs((sx * ux + sz * uz) / L) < .85) continue; // nie równoległy
-      const t = Math.max(0, Math.min(1, ((x - s[0]) * sx + (z - s[1]) * sz) / (L * L))), px = s[0] + sx * t - x, pz = s[1] + sz * t - z;
-      const along = Math.abs(px * ux + pz * uz); if (along > 2) continue;
-      const d = px * nx + pz * nz; if (d >= d0 && d <= d1) return true;
-    }
-    return false;
-  };
+  const G = new BldGrid(tiles);
   let urban = 0, suburban = 0, added = 0;
   for (const t of tiles.values()) for (const r of t.r) {
     if (!SW_ROAD.has(r.k) || r.tu || r.bp) continue;
-    const p = ringOf(r.p); let n = 0, built = 0; const side = [0, 0], sep = [0, 0];
+    const p = ringOf(r.p); let n = 0, built = 0;
     for (let i = 0; i + 1 < p.length; i++) {
       const a = p[i], b = p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .5) continue;
-      const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz, nz = ux; // normalna: lewa strona = -1 w rysowaniu (offsets)
+      const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
       for (let s = L / 2 % 10; s < L; s += 10) {
         const x = a[0] + ux * s, z = a[1] + uz * s; n++;
         if (G.near(x, z, 45)) built++;
-        for (const [k, sd] of [[0, -1], [1, 1]] as const) if (footAt(x, z, ux, uz, nx * sd, nz * sd, r.w / 2 - .5, r.w / 2 + 9)) sep[k]++;
-        side[0]++; side[1]++;
       }
     }
     if (!n) continue;
     if (built / n < .5) { suburban++; continue; } // podmiejska: jak w OSM
     urban++;
-    const old = r.sw ?? 0; let sw = 0;
-    if (sep[0] / side[0] < .4) sw |= 1; if (sep[1] / side[1] < .4) sw |= 2;
-    sw |= old; if (sw !== old) added++;
-    if (sw) r.sw = sw; else delete r.sw;
+    // mapa gry (punkt 31): ulica miejska zawsze z chodnikiem po obu stronach (stała szerokość SW_W);
+    //   równoległe ścieżki z OSM usuwa potem pruneSideFootways
+    const old = r.sw ?? 0; if (old !== 3) added++; r.sw = 3;
   }
   return { urban, suburban, added };
 }

@@ -3,7 +3,7 @@
 // do węzła najbliżej celu, przeliczana co kilka sekund – graf rośnie razem z kaflami wczytywanymi wokół jadącego gracza.
 // Opłata: trzaskowe + stawka za km (wg odległości), pobierana po kursie albo przy wcześniejszym wysiadaniu.
 import type { Entity, PlayerState } from '../sim/types';
-import { LANE_W, type Edge, type RoadGraph } from '../traffic/graph';
+import { laneOff, type Edge, type RoadGraph } from '../traffic/graph';
 import type { World } from '../world/world';
 
 type XZ = [number, number];
@@ -88,8 +88,8 @@ export class TaxiService {
     pick ??= this.nearest(G, me);
     if (!pick) return 'Brak taksówek w tej okolicy.';
     const pk = this.nearest(G, me); if (!pk) return 'Brak taksówek w tej okolicy – podejdź bliżej ulicy.';
-    const pq = { x: 0, z: 0, yaw: 0 }; G.pose(pk.e, pk.s, this.h.side * .5 * LANE_W, pq);
-    G.pose(pick.e, pick.s, this.h.side * .5 * LANE_W, q);
+    const pq = { x: 0, z: 0, yaw: 0 }; G.pose(pk.e, pk.s, this.h.side * laneOff(pk.e, 0), pq);
+    G.pose(pick.e, pick.s, this.h.side * laneOff(pick.e, 0), q);
     const e = this.h.spawnCar(q.x, this.h.world.surfaceAt(q.x, q.z, 1e6), q.z, q.yaw); e.npc = true; e.v = TAXI.taxiVariant;
     this.taxis.set(p.id, { p, e, st: 'coming', edge: pick.e, s: pick.s, v: 0, t: 0, dest, from: me, scale: this.scale, route: [], plan: 0, best: 1e9, bestT: 0, pick: [pq.x, pq.z], pickE: pk.e, pickS: pk.s });
     return `Taksówka zamówiona: przyjedzie za ok. ${Math.max(10, Math.round(d2(me, [q.x, q.z]) / 9))} s. Szacunkowo ${est.toFixed(0)} ${this.h.cur}.`;
@@ -188,7 +188,7 @@ export class TaxiService {
   }
 
   private place(G: RoadGraph, t: Taxi): void {
-    if (!t.edge) return; const q = { x: 0, z: 0, yaw: 0 }; G.pose(t.edge, t.s, this.h.side * .5 * LANE_W, q);
+    if (!t.edge) return; const q = { x: 0, z: 0, yaw: 0 }; G.pose(t.edge, t.s, this.h.side * laneOff(t.edge, 0), q);
     t.e.x = q.x; t.e.z = q.z; t.e.yaw = q.yaw; t.e.y = this.h.world.surfaceAt(q.x, q.z, t.e.y + 1);
   }
 
