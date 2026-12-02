@@ -4,7 +4,8 @@
 import { BACKPACK, invCount, lootColor } from '@miasto/shared/game/loot';
 import './phone.css';
 import { NPCS } from '@miasto/shared/game/jobs';
-import { rankOf, RANKS } from '@miasto/shared/game/underworld';
+import { ILLEGAL, rankOf, RANKS } from '@miasto/shared/game/underworld';
+import { BLACK_MARKET, COMBAT, WEAPON_LIST } from '@miasto/shared/game/combat';
 import { CAB_OK, CAR_PRICE, DZIUPLA, REREG_SHARE } from '@miasto/shared/game/cars';
 import { VEH } from '@miasto/shared/sim/vehicles';
 import { isOpen, shopKind } from '@miasto/shared/game/shops';
@@ -148,6 +149,7 @@ export class Phone {
       ['💼', 'Zlecenia', '#ff453a', () => this.jobs()],
       ['🚕', 'Taxi', '#ffcc00', () => this.taxiApp()],
       ['🎒', 'Plecak', '#8e5b2e', () => this.backpackApp()],
+      ['🔫', 'Broń', '#3a3a3c', () => this.gunsApp()],
       ['🚗', 'Auta', '#5e5ce6', () => this.carsApp()],
       ['🏷️', 'Giełda', '#ff375f', () => this.marketApp()],
       [GEAR, 'Ustawienia', 'linear-gradient(#a1a1a6,#6e6e73)', () => this.settingsApp()],
@@ -198,6 +200,7 @@ export class Phone {
       list.append(wr);
       row('🔒', '#5e5ce6', 'Zablokuj poziom poszukiwania', dv.lockWanted ? 'gwiazdki nie wygasają (zatrzymanie nadal zeruje)' : 'gwiazdki wygasają, gdy policja cię nie widzi', !!dv.lockWanted, () => cmd({ lockWanted: !dv.lockWanted }));
       row('❤️', '#30d158', 'Pełne zdrowie', `teraz: ${Math.round(me.hp)}`, false, () => cmd({ hp: 100 }));
+      row('🔫', '#ff453a', 'Gangsterzy z bronią', '3 uzbrojonych NPC atakuje cię (test walki)', false, () => { s.sendCommand({ type: 'gang', n: 3 }); this.toggle(false); });
       row('💰', '#ffd60a', 'Dodaj 1000 ' + me.cur, `teraz: ${me.money.toFixed(2)}`, false, () => cmd({ money: me.money + 1000 }));
     }
     sec('Gra');
@@ -309,6 +312,30 @@ export class Phone {
       page.append(list);
     };
     render(); this.current = render;
+  }
+
+  /** Broń (punkt 28): broń z plecaka do ręki, amunicja, czarny rynek u kontaktów z półświatka (wg rangi). */
+  gunsApp(): void {
+    const render = () => {
+      const { page } = this.page('Broń', () => this.home()), list = h('div', 'list'), s = this.game.session, me = s?.me, inv = me?.inv ?? {}, cur = me?.cur ?? 'zł';
+      list.append(h('div', 'empty', 'Klawisze: <b>Q</b> broń do ręki / następna, <b>R</b> przeładuj, <b>Z</b> kucnij, prawy przycisk myszy – celuj (luneta), lewy – strzał.<br>Strzały słychać daleko: przechodnie uciekają, świadkowie dzwonią na policję.'));
+      const mine = WEAPON_LIST.filter(w => inv[w.name]);
+      if (!mine.length) list.append(h('div', 'empty', 'Nie masz broni. Pistolet i karabin snajperski kupisz u rusznikarza (sklep z bronią), karabin – tylko na czarnym rynku.'));
+      for (const w of mine) {
+        const on = me?.gun === w.key, r = h('div', 'row', `<div class="av" style="background:${on ? '#30d158' : '#3a3a3c'}">🔫</div><div class="tx"><b>${esc(w.name)}</b><span>${on ? `w ręku · magazynek ${me?.mag ?? 0}/${w.mag}` : `magazynek ${w.mag}`} · ${esc(w.ammo)}: ${inv[w.ammo] ?? 0}${ILLEGAL.has(w.name) ? ' · nielegalna' : ''}</span></div>`);
+        const b = h('button', 'btn ' + (on ? 'no' : 'ok'), on ? 'Schowaj' : 'Do ręki'); b.style.marginLeft = 'auto';
+        b.onclick = () => { s?.sendCommand({ type: 'gun', n: on ? null : w.name }); setTimeout(render, 400); }; r.append(b); list.append(r);
+      }
+      const rk = rankOf(me?.rep ?? 0); list.append(h('div', 'empty', `<b>Czarny rynek</b> · twoja ranga: ${esc(rk.name)} · ${(me?.money ?? 0).toFixed(0)} ${esc(cur)}`));
+      BLACK_MARKET.forEach((it, i) => {
+        const who = NPCS.find(n => n.id === it.from), ok = rk.i >= it.rank, price = Math.round(it.price * (this.game.world?.key === 'londyn' ? .35 : 1)), pack = COMBAT.ammoPack[it.n];
+        const r = h('div', 'row', `<div class="av" style="background:${who?.color ?? '#555'}">🕶️</div><div class="tx"><b>${esc(it.n)}${pack ? ` (${pack} szt.)` : ''}</b><span>${esc(who?.name ?? '')} · ${price} ${esc(cur)}${ok ? '' : ` · od rangi: ${esc(RANKS[it.rank][1])}`}</span></div>`);
+        if (ok) { const b = h('button', 'btn ok', 'Kup'); b.style.marginLeft = 'auto'; b.onclick = () => { s?.sendCommand({ type: 'black', item: i }); setTimeout(render, 500); }; r.append(b); }
+        list.append(r);
+      });
+      page.append(list); this.live = true;
+    };
+    this.current = render; render();
   }
 
   taxiApp(): void {

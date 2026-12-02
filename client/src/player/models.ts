@@ -113,6 +113,25 @@ export function makeAvatar(color: string, name: string, seed = 0): AvatarModel {
 }
 
 /** Policjant: granatowy mundur, czapka. */
+/** Broń w prawej ręce (kod GUN_CODE: 1 pistolet, 2 karabin, 3 karabin snajperski z lunetą); 0 = bez broni. */
+export function setGun(a: AvatarModel, code: number): void {
+  if ((a.root.userData.gun ?? 0) === code) return; a.root.userData.gun = code;
+  const arm = a.arms[1]; const old = arm.getObjectByName('broń'); if (old) arm.remove(old);
+  if (!code) return;
+  const g = new THREE.Group(); g.name = 'broń';
+  const L = code === 1 ? .26 : code === 2 ? .82 : 1.1, c = code === 3 ? 0x3a3f2a : 0x1c1c1e;
+  // ręka zwisa wzdłuż -y (ramię obrócone do przodu przy celowaniu): lufa dalej wzdłuż -y, chwyt i magazynek w +z (w dół), luneta w -z (w górę)
+  g.add(part(box(.07, L, .1), 0, -.62 - L / 2 + .14, 0, c));
+  g.add(part(box(.06, .08, .16), 0, -.66, .1, 0x2a2a2a));
+  if (code === 3) g.add(part(box(.07, .3, .07), 0, -.8, -.09, 0x111111));
+  if (code === 2) g.add(part(box(.06, .07, .18), 0, -.86, .11, 0x1c1c1e));
+  arm.add(g);
+}
+/** Postawa: kucanie (niżej, nogi zgięte), broń w ręku (prawa ręka do przodu). Po animacji chodu. */
+export function pose(a: AvatarModel, crouch: boolean, gun: boolean, pitch = 0): void {
+  if (crouch) { a.legs[0].rotation.x = a.legs[1].rotation.x = -1.25; a.root.position.y -= .5; }
+  if (gun) { a.arms[1].rotation.x = Math.PI / 2 + pitch; a.arms[0].rotation.x = 1.2 + pitch; }
+}
 export function makeOfficer(seed = 0): AvatarModel {
   const a = makeAvatar('#1e2c58', '', seed);
   a.root.add(part(box(.32, .1, .36), 0, 1.97, -.03, 0x141c3a));

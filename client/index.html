@@ -14,7 +14,8 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="hud"><b id="cityName">MIASTO</b><span id="loc">—</span><span id="coords"></span><span id="info"></span><div id="stats"><span id="hpBar" title="Zdrowie"><i id="hpFill"></i></span><span id="foodBar" title="Sytość (głód)"><i id="foodFill"></i></span><span id="money">—</span><span id="stars"></span></div></div>
+<div class="hud"><b id="cityName">MIASTO</b><span id="loc">—</span><span id="coords"></span><span id="info"></span><div id="stats"><span id="hpBar" title="Zdrowie"><i id="hpFill"></i></span><span id="foodBar" title="Sytość (głód)"><i id="foodFill"></i></span><span id="money">—</span><span id="stars"></span><span id="ammo" hidden></span></div></div>
+<div id="xhair" hidden></div><div id="scope" hidden></div>
 <div id="evt" aria-live="polite"></div>
 <pre id="perf" hidden></pre>
 <div id="deadOv">NIE ŻYJESZ<small>odrodzenie przy szpitalu…</small></div>
@@ -45,6 +46,7 @@
   <button class="ghost" id="dnB" aria-label="W dół">▼</button>
 </div>
 <button class="ghost" id="jumpB" aria-label="Skok">⤒</button>
+<div id="gunCtl" hidden><button id="fireB" aria-label="Strzał">🔫</button><button class="ghost" id="aimB" aria-label="Celuj">◎</button><button class="ghost" id="reloadB" aria-label="Przeładuj">⟳</button><button class="ghost" id="crouchB" aria-label="Kucnij">⤓</button><button class="ghost" id="gunB" aria-label="Broń">Broń</button></div>
 <div id="busy">Buduję miasto…</div>
 <div id="chat" aria-live="polite"><div id="chatLog"></div><input id="chatIn" maxlength="200" placeholder="Wiadomość (Enter wysyła, Esc zamyka)" autocomplete="off"></div>
 

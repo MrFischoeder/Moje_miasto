@@ -24,7 +24,9 @@ import { EMBEDDED_TILES } from '../world/embedded';
 import { decodeTile, HttpTileSource, MemoryTileSource, NoTiles, type TileSource } from '../world/tiles/source';
 import { StationLabels } from '../world/labels';
 import { CameraRig } from '../player/camera';
-import { disposeModel, makeAvatar, makeOfficer, makeHeli, type AvatarModel, type VehicleModel } from '../player/models';
+import { disposeModel, makeAvatar, makeOfficer, makeHeli, pose as avatarPose, setGun, type AvatarModel, type VehicleModel } from '../player/models';
+import { CombatView } from './combatView';
+import { carsNear, COMBAT, targetOf, traceShot, WEAPON_LIST, WEAPONS, type Target, type WeaponKey } from '@miasto/shared/game/combat';
 import { makePoliceVehicle, makeAmbulance, makeVehicle, registerHQ, setOccupants, VEHICLE_Q, type Vehicle3D } from '../player/vehicles';
 import { buildHQ } from '../player/vehiclesHQ';
 registerHQ(buildHQ);
@@ -63,6 +65,8 @@ export interface GameUI {
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** pole widzenia kamery: zwykle, przy celowaniu, z lunetą [°]; kamera niżej przy kucaniu [m] (punkt 28) */
+const FOV = 70, FOV_AIM = 48, FOV_SCOPE = 9, CROUCH_CAM = .55;
 const lerpAngle = (a: number, b: number, t: number) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * t; };
 const tilesBase = (key: string) => `${new URL(import.meta.env.BASE_URL, location.href).href}tiles/${key}/`;
 /** dokładny teren (NMT) w kaflach: public/terrain/<miasto>/ */
@@ -120,17 +124,22 @@ export class Game {
   private lastMode: Mode = 'walk';
   private last = performance.now(); private lastSlow = 0;
   private loadGen = 0;
+  /** walka (punkt 28): smugi i huk strzałów, kucanie (przełącznik), celowanie, wciśnięty spust */
+  readonly combat = new CombatView();
+  crouch = false; aiming = false;
+  private trigger = false; private nextShot = 0; private shotOnce = false;
   /** pozycja do renderowania bytu, za którym podąża kamera */
   readonly pose = { x: 0, y: 0, z: 0, yaw: 0 };
 
   constructor(canvas: HTMLCanvasElement, private ui: GameUI) {
     this.ctx = createScene(canvas);
-    this.ctx.scene.add(this.world3d, this.labels.group);
+    this.ctx.scene.add(this.world3d, this.labels.group, this.combat.group);
     this.drape = new GridDrape(this.ctx.grid);
     this.rig = new CameraRig(this.ctx.camera);
     this.input = new Input(canvas);
     this.input.onLook = (dx, dy) => this.look(dx, dy);
     this.input.onAction = a => this.action(a);
+    this.input.onMouse = (b, down) => this.mouse(b, down);
     requestAnimationFrame(t => this.frame(t));
   }
 
@@ -207,6 +216,7 @@ export class Game {
     s.onPm = m => this.ui.onPm?.(m);
     s.onInteriors = on => { this.interiorsOn = on; this.ui.onInteriors?.(on); };
     s.onEvent = (t, k) => this.ui.onEvent(t, k);
+    s.onShots = sh => { const c = this.ctx.camera.position; this.combat.add(sh, { x: c.x, y: c.y, z: c.z }); };
     s.onPlayers = () => this.ui.onPlayers(this);
     s.onError = t => this.ui.setStatus(t);
     s.onClose = () => { if (this.session === s) this.ui.onChat({ from: '', color: '#ff6b6b', text: 'Rozłączono z serwerem.', sys: true, at: performance.now() }); };
@@ -298,6 +308,7 @@ export class Game {
   // ---------- sterowanie ----------
   private look(dx: number, dy: number): void {
     if (this.lastMode !== 'walk' && this.lastMode !== 'fly') { this.rig.look(dx, dy, performance.now()); return; } // lot: patrzenie jak pieszo
+    const k = this.ctx.camera.fov / FOV; dx *= k; dy *= k; // przy celowaniu (zbliżenie) wolniejszy obrót
     this.viewYaw -= dx * .0025; this.viewPitch = Math.max(-1.45, Math.min(1.45, this.viewPitch - dy * .0025));
   }
 
@@ -314,7 +325,41 @@ export class Game {
       case 'camera': this.rig.toggleFP(); this.ui.onModeChanged(this.lastMode, this.rig.fp); break;
       case 'xray': this.toggleXray(); break;
       case 'menu': this.ui.onMenu(); break;
+      case 'gun': this.combat.unlock(); if (this.lastMode === 'walk' && !this.riding) this.nextGun(); break;
+      case 'reload': if (s?.me.gun) s.sendCommand({ type: 'reload' }); break;
+      case 'crouch': if (this.lastMode === 'walk' && !this.riding) this.crouch = !this.crouch; break;
     }
+  }
+
+  // ---------- walka (punkt 28) ----------
+  /** Broń z plecaka: następna (po ostatniej – schowana). */
+  nextGun(): void {
+    const s = this.session; if (!s) return;
+    const mine = WEAPON_LIST.filter(w => s.me.inv[w.name]); if (!mine.length) { this.ui.onEvent('Nie masz broni (rusznikarz, czarny rynek w telefonie).', 'info'); return; }
+    const i = mine.findIndex(w => w.key === s.me.gun), next = mine[i + 1] ?? null;
+    s.sendCommand({ type: 'gun', n: i < 0 ? mine[0].name : next ? next.name : null }); if (!next && i >= 0) this.aiming = false;
+  }
+  /** Mysz: lewy – spust, prawy – celowanie (luneta). Zwraca true, gdy przejęte (broń w ręku, pieszo). */
+  mouse(b: number, down: boolean): boolean {
+    this.combat.unlock();
+    const armed = !!this.session?.me.gun && this.lastMode === 'walk' && !this.riding;
+    if (b === 0) { if (down && !armed) return false; this.trigger = down && armed; if (down) this.shotOnce = false; return armed; }
+    if (b === 2) { this.aiming = down && armed; return armed; }
+    return false;
+  }
+  setAim(on: boolean): void { this.aiming = on && !!this.session?.me.gun; }
+  /** Strzał: punkt na osi kamery (pierwsza przeszkoda albo człowiek), kierunek liczony od oka postaci; wynik liczy serwer. */
+  private fire(now: number): void {
+    const s = this.session, p = s?.player(), wk = s?.me.gun as WeaponKey | null | undefined; if (!s || !p || !wk || s.me.dead || s.me.rl) return;
+    const wp = WEAPONS[wk], me = s.entity(p.walker), W = s.world; if (!wp || !me) return;
+    if (now < this.nextShot || (this.shotOnce && wk !== 'rifle')) return; // pistolet i snajperka: strzał na kliknięcie, karabin – seria
+    this.nextShot = now + wp.every * 1000; this.shotOnce = true;
+    const cam = this.ctx.camera, d = new THREE.Vector3(); cam.getWorldDirection(d); const c = cam.position;
+    const tg: Target[] = []; for (const e of s.entities()) if (e.kind === 'walker' && e.id !== p.walker && !e.hide) tg.push(targetOf(e, 0));
+    const R = wp.range, hit = traceShot(W, { x: c.x, y: c.y, z: c.z, dx: d.x, dy: d.y, dz: d.z, range: R }, tg, carsNear(s.entities(), c.x, c.z, c.x + d.x * R, c.z + d.z * R), p.walker);
+    const eye = me.y + (me.crouch ? COMBAT.eye - .5 : COMBAT.eye) - COMBAT.muzzle, hd = Math.hypot(hit.x - me.x, hit.z - me.z);
+    const yaw = hd > 1.5 ? Math.atan2(-(hit.x - me.x), -(hit.z - me.z)) : this.viewYaw, pitch = hd > 1.5 ? Math.atan2(hit.y - eye, hd) : this.viewPitch;
+    s.sendCommand({ type: 'shoot', yaw, pitch, aim: this.aiming });
   }
 
   goStation(i: number, street: boolean): void { this.session?.sendCommand({ type: 'goStation', station: i, street }); }
@@ -366,7 +411,13 @@ export class Game {
     const raw = (now - this.last) / 1000, dt = Math.min(.05, raw); this.last = now; const T = this.perf; T.begin(now);
     const I = this.input;
     const f = I.axis('throttle'), st = I.axis('steer');
-    s.sendInput({ f, s: st, run: I.button('run'), brake: I.button('handbrake'), lift: I.axis('lift'), yaw: this.viewYaw, pitch: this.viewPitch });
+    const onFoot = this.lastMode === 'walk' && !this.riding; if (!onFoot) { this.crouch = false; this.aiming = false; this.trigger = false; }
+    if (!s.me.gun) { this.aiming = false; this.trigger = false; }
+    s.sendInput({ f, s: st, run: I.button('run') && !this.aiming, brake: I.button('handbrake'), lift: I.axis('lift'), yaw: this.viewYaw, pitch: this.viewPitch, crouch: this.crouch });
+    if (this.trigger) this.fire(now);
+    { const scope = this.aiming && s.me.gun === 'sniper', fov = scope ? FOV_SCOPE : this.aiming ? FOV_AIM : FOV, cam = this.ctx.camera; // celowanie: zbliżenie, luneta
+      if (Math.abs(cam.fov - fov) > .05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 14); if (Math.abs(cam.fov - fov) < .1) cam.fov = fov; cam.updateProjectionMatrix(); } }
+    this.combat.update(dt);
     const alpha = s.advance(Math.min(.25, raw)); // stały krok nadrabia wolne klatki
     this.syncView(); T.lap('symulacja (przewidywanie)');
     const m = this.sessionMode();
@@ -380,7 +431,7 @@ export class Game {
     if (mode === 'fly') cam.walk(P.x, P.y, P.z, this.viewYaw, this.viewPitch, 0); // lot: pierwsza osoba, bez modelu
     else if (mode === 'walk') {
       const bob = (f || st) ? Math.sin(now / 140) * .04 : 0;
-      cam.walk(P.x, P.y, P.z, this.viewYaw, this.viewPitch, bob);
+      cam.walk(P.x, P.y - (me.crouch ? CROUCH_CAM : 0), P.z, this.viewYaw, this.viewPitch, bob);
     } else {
       const V = { x: P.x, y: P.y, z: P.z, yaw: P.yaw, roll: me.roll, kind: mode };
       const top = (x: number, z: number) => w.roofTop(x, z);
@@ -453,6 +504,7 @@ export class Game {
         const vt = e.vault ?? 0, vp = vt > 0 ? Math.sin(Math.PI * Math.min(1, vt / VAULT_T[2])) : 0; // przeskok przez płot: nogi podkulone, ręce do przodu, pochylenie
         if (vp) { a.legs[0].rotation.x = 1.3 * vp; a.legs[1].rotation.x = .8 * vp; a.arms[0].rotation.x = a.arms[1].rotation.x = 2.2 * vp; }
         a.root.position.set(x, y + (e.tilt ? .15 : 0), z); a.root.rotation.set(0, yaw, 0); a.root.rotateX(e.tilt - .45 * vp);
+        setGun(a, e.tilt ? 0 : e.gun ?? 0); avatarPose(a, !!e.crouch && !e.tilt, !!e.gun && !e.tilt, e.pitch); // punkt 28: broń w ręku, kucanie
         continue;
       }
       m.root.visible = !(e.id === p.vehicle && this.rig.fp) && !(e.kind === 'heli' && e.v === 1); // lot deweloperski: bez helikoptera

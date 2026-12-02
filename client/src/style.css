@@ -148,3 +148,19 @@ body.phoneOpen #jumpB{display:none !important}
 #liftUi b{text-align:center;color:var(--ph)}
 #liftFloors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto}
 #liftFloors button{min-width:54px}
+
+/* walka (punkt 28): celownik, luneta, amunicja, przyciski dotykowe */
+#ammo{color:#fff;font-weight:600;margin-left:6px}#ammo.rl{color:#ffd23f}#ammo.empty{color:#ff6b6b}
+#xhair{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:4;
+  background:linear-gradient(#fff,#fff) center/2px 8px no-repeat,linear-gradient(#fff,#fff) center/8px 2px no-repeat;opacity:.85;filter:drop-shadow(0 0 2px #000)}
+#xhair::after{content:'';position:absolute;inset:0;border:2px solid rgba(255,255,255,.75);border-radius:50%}
+#xhair.aim::after{inset:5px}
+#scope{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at center,transparent 0 min(36vw,36vh),#000 calc(min(36vw,36vh) + 1px));}
+#scope::before,#scope::after{content:'';position:absolute;background:#000}
+#scope::before{left:50%;top:calc(50% - min(36vw,36vh));height:calc(2 * min(36vw,36vh));width:1.5px;margin-left:-.75px}
+#scope::after{top:50%;left:calc(50% - min(36vw,36vh));width:calc(2 * min(36vw,36vh));height:1.5px;margin-top:-.75px}
+#gunCtl{position:fixed;right:14px;bottom:calc(22vh + 74px);display:flex;flex-direction:column;gap:8px;z-index:6}
+#gunCtl button{min-width:56px;min-height:56px;border-radius:28px;font-size:20px}
+#gunCtl #fireB{background:#ff453a;color:#fff;min-width:72px;min-height:72px;border-radius:36px;font-size:28px}
+#gunCtl button.on{background:#30d158;color:#04210d}
+#gunCtl[hidden],#gunCtl button[hidden]{display:none}

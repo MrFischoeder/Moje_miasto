@@ -12,6 +12,8 @@ export class Input {
   /** obrót kamery (piksele) */
   onLook: (dx: number, dy: number) => void = () => {};
   onAction: (a: Action) => void = () => {};
+  /** przyciski myszy (0 lewy, 2 prawy); zwraca true, gdy gra je przejęła (strzał, celowanie) */
+  onMouse: (button: number, down: boolean) => boolean = () => false;
 
   constructor(private canvas: HTMLCanvasElement, private bindings: Bindings = DEFAULT_BINDINGS) {
     for (const [a, codes] of Object.entries(bindings.actions) as [Action, string[]][]) for (const c of codes) {
@@ -51,11 +53,13 @@ export class Input {
   private mouse(): void {
     const c = this.canvas;
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === c; });
-    c.addEventListener('mousedown', () => {
+    c.addEventListener('contextmenu', e => e.preventDefault());
+    c.addEventListener('mousedown', e => {
+      if (this.locked && this.onMouse(e.button, true)) return;
       this.drag = true;
       if (!this.locked) { try { const r = c.requestPointerLock() as unknown as Promise<void> | undefined; if (r && r.catch) r.catch(() => {}); } catch { /* brak pointer lock */ } }
     });
-    addEventListener('mouseup', () => { this.drag = false; });
+    addEventListener('mouseup', e => { this.drag = false; this.onMouse(e.button, false); });
     addEventListener('mousemove', e => { if (this.locked || this.drag) this.onLook(e.movementX, e.movementY); });
   }
 

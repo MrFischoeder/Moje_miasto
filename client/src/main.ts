@@ -19,6 +19,7 @@ import { VEH } from '@miasto/shared/sim/vehicles';
 import { cellName, fmtLatLon, gridOf, unprojPoint } from '@miasto/shared/data/grid';
 import { parseOsmText } from './osm/parse';
 import { locText } from './ui/hud';
+import { WEAPON_LIST, WEAPONS } from '@miasto/shared/game/combat';
 import { renderMinimap } from './ui/minimap';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -170,6 +171,13 @@ const ui: GameUI = {
       $('money').textContent = `${st.money.toFixed(2).replace(/\.00$/, '')} ${st.cur}`;
       $('stars').textContent = '★'.repeat(st.wanted) + '☆'.repeat(5 - st.wanted); $('stars').classList.toggle('flash', st.wanted > 0);
       document.body.classList.toggle('dead', st.dead);
+      // walka (punkt 28): amunicja, celownik / luneta, przyciski dotykowe
+      const wp = st.gun ? WEAPONS[st.gun as keyof typeof WEAPONS] : null, onFoot = g.mode === 'walk' && !g.riding && !st.dead, am = $('ammo');
+      am.hidden = !wp; if (wp) { am.textContent = `🔫 ${st.rl ? 'przeładowanie…' : `${st.mag}/${wp.mag}`} · ${st.inv[wp.ammo] ?? 0}`; am.className = st.rl ? 'rl' : st.mag ? '' : 'empty'; }
+      const scoped = !!wp && onFoot && g.aiming && wp.scope; $('scope').hidden = !scoped || g.ctx.camera.fov > 20;
+      const xh = $('xhair'); xh.hidden = !wp || !onFoot || !$('scope').hidden; xh.classList.toggle('aim', g.aiming);
+      const owns = WEAPON_LIST.some(w => st.inv[w.name]), gc = $('gunCtl'); gc.hidden = !document.body.classList.contains('touch') || !onFoot || !owns;
+      if (!gc.hidden) { for (const id of ['fireB', 'aimB', 'reloadB']) $(id).hidden = !wp; $('aimB').classList.toggle('on', g.aiming); $('crouchB').classList.toggle('on', g.crouch); $('gunB').textContent = wp ? wp.name.split(' ')[0] : 'Broń'; }
     }
     const w = g.world, P = g.pose, gr = w ? w.ground(P.x, P.z) : 0;
     const s = g.session, me = s?.player(), others = [];
@@ -246,6 +254,11 @@ game.action = a => { if (a === 'interact' && !$('actBtn').hidden && (openLift() 
 game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB')); game.input.attachJump($('jumpB'));
 
 $('xrayBtn').onclick = () => game.toggleXray();
+// walka na dotyk (punkt 28): spust trzymany, celowanie i kucanie przełącznikami
+{ const fb = $('fireB'); fb.addEventListener('pointerdown', e => { e.preventDefault(); game.mouse(0, true); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) fb.addEventListener(ev, () => game.mouse(0, false));
+  $('aimB').onclick = () => game.setAim(!game.aiming); $('reloadB').onclick = () => game.action('reload');
+  $('crouchB').onclick = () => game.action('crouch'); $('gunB').onclick = () => game.action('gun'); }
 $('actBtn').onclick = () => { if (openLift() || openIntercom()) return; if (($('actBtn') as HTMLElement & { vault?: boolean }).vault) { game.input.pulseJump(); return; } const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
 $('kickBtn').onclick = () => { game.action('kick'); setTimeout(() => ui.slowFrame(game), 150); };
 $('pickBtn').onclick = () => { game.action('pick'); setTimeout(() => ui.slowFrame(game), 150); };
