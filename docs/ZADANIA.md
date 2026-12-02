@@ -99,7 +99,9 @@ Tryb głodu, na razie tylko jako pomysł.
 
 Zrobione (shared/src/game/hunger.ts, rules.ts, sim.ts, shops.ts; HUD i telefon): sytość 0–100 % (pomarańczowy pasek 🍽 obok zdrowia) spada od pełnej do zera w ok. 45 min gry, w biegu 1,6× szybciej. Ostrzeżenia przy 30 %, 10 % i 0 %. Poniżej 20 % zdrowie się nie odnawia, przy 0 % powoli spada (0,25 pkt/s), ale głód nie zabija (zatrzymuje się na 10 zdrowia). Po szpitalu sytość co najmniej 60 %. Jedzenie: w lokalach (restauracja, bar, kawiarnia, fast food, lodziarnia) zamówienie zjada się na miejscu (przycisk „Zamów”, bez miejsca w plecaku); w sklepach (spożywczy, piekarnia, mięsny, monopolowy, apteka) towar trafia do plecaka i zjada się go / używa w telefonie (Plecak: „Zjedz” / „Użyj”, w każdej chwili – także w aucie, tramwaju, windzie). Woda i napoje znalezione w mieście też gaszą głód; przeszukanie lodówki pozwala podjeść. Każdy towar ma wartość sytości (np. bułka 10, kebab 60, schabowy 80). Test: shared/test/rules.test.ts.
 
-Zostaje (do rozważenia): wyłączanie głodu w ustawieniach serwera; jedzenie we własnym mieszkaniu.
+Tryb deweloperski (02.12.2026): telefon → Ustawienia → „Deweloper” (tylko gra lokalna i serwer deweloperski, MIASTO_DEV; zwykły serwer odrzuca polecenie): wyłączanie głodu, ustawianie / reset sytości (0, 15, 50, 100 %), wyłączanie policji (przestępstwa bez gwiazdek), ustawianie poziomu poszukiwania 0–5, blokada wygasania gwiazdek, pełne zdrowie, +1000 zł. Dotyczy tylko własnego gracza (polecenie 'dev', sim.ts devSet; test: shared/test/net.test.ts).
+
+Zostaje (do rozważenia): jedzenie we własnym mieszkaniu.
 
 ## 12. Czat tylko w telefonie (ZROBIONE)
 

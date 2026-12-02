@@ -7,6 +7,7 @@ import { NPCS } from '@miasto/shared/game/jobs';
 import { CAB_OK, CAR_PRICE, DZIUPLA, REREG_SHARE } from '@miasto/shared/game/cars';
 import { VEH } from '@miasto/shared/sim/vehicles';
 import { isOpen, shopKind } from '@miasto/shared/game/shops';
+import type { Command } from '@miasto/shared/sim/types';
 import { consumable, EAT_HERE, hungerText } from '@miasto/shared/game/hunger';
 import type { TilePoi } from '@miasto/shared/tiles/types';
 import type { ServerMsg } from '@miasto/shared/net/protocol';
@@ -182,6 +183,22 @@ export class Phone {
     sec('Widok');
     if (m === 'car' || m === 'heli') row('🎥', '#636366', 'Kamera', 'zza pojazdu / z pierwszej osoby', false, () => { this.toggle(false); g.action('camera'); });
     row('🩻', '#5e5ce6', 'Prześwietlanie', 'budynki półprzezroczyste', g.xray, () => { g.toggleXray(); this.settingsApp(); });
+    if (g.session?.dev) {
+      // tryb deweloperski (gra lokalna / serwer deweloperski): tylko własny gracz; serwer sprawdza uprawnienie
+      const s = g.session, me = s.me, dv = me.dv ?? {}, cmd = (c: Omit<Extract<Command, { type: 'dev' }>, 'type'>) => { s.sendCommand({ type: 'dev', ...c }); setTimeout(() => this.settingsApp(), 400); };
+      sec('Deweloper');
+      row('🍽', '#ff9f0a', 'Głód', dv.noHunger ? 'wyłączony – sytość zawsze 100%' : `włączony · sytość ${Math.round(me.food)}%`, !dv.noHunger, () => cmd({ noHunger: !dv.noHunger }));
+      const fr = h('div', 'row dev', `<div class="av" style="background:#ff9f0a">🥖</div><div class="tx"><b>Sytość</b><span>ustaw (test głodu)</span></div>`);
+      for (const [t, v] of [['0%', 0], ['15%', 15], ['50%', 50], ['Reset 100%', 100]] as [string, number][]) { const b = h('button', 'btn ' + (v === 100 ? 'ok' : 'no'), t); b.onclick = e => { e.stopPropagation(); cmd({ food: v }); }; fr.append(b); }
+      list.append(fr);
+      row('🚓', '#0a84ff', 'Policja', dv.noPolice ? 'wyłączona – przestępstwa bez gwiazdek' : 'włączona', !dv.noPolice, () => cmd({ noPolice: !dv.noPolice }));
+      const wr = h('div', 'row dev', `<div class="av" style="background:#ff375f">★</div><div class="tx"><b>Poszukiwany</b><span>teraz: ${me.wanted ? '★'.repeat(me.wanted) : 'nie'}</span></div>`);
+      for (let k = 0; k <= 5; k++) { const b = h('button', 'btn ' + (k === me.wanted ? 'ok' : 'no'), String(k)); b.onclick = e => { e.stopPropagation(); cmd({ wanted: k }); }; wr.append(b); }
+      list.append(wr);
+      row('🔒', '#5e5ce6', 'Zablokuj poziom poszukiwania', dv.lockWanted ? 'gwiazdki nie wygasają (zatrzymanie nadal zeruje)' : 'gwiazdki wygasają, gdy policja cię nie widzi', !!dv.lockWanted, () => cmd({ lockWanted: !dv.lockWanted }));
+      row('❤️', '#30d158', 'Pełne zdrowie', `teraz: ${Math.round(me.hp)}`, false, () => cmd({ hp: 100 }));
+      row('💰', '#ffd60a', 'Dodaj 1000 ' + me.cur, `teraz: ${me.money.toFixed(2)}`, false, () => cmd({ money: me.money + 1000 }));
+    }
     sec('Gra');
     row('⚙️', '#8e8e93', 'Wszystkie ustawienia', 'miasto, grafika, wydajność, zapis, pomoc', false, () => { this.toggle(false); this.onFullMenu?.(); });
     page.append(list);

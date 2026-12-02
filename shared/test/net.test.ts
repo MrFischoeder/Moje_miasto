@@ -106,4 +106,25 @@ describe('współrzędne i siatka mapy', () => {
       world.interiors.setEnabled(true);
     }
   });
+  it('tryb deweloperski: głód, policja, poziom poszukiwania tylko na serwerze deweloperskim i tylko dla siebie', () => {
+    for (const dev of [true, false]) {
+      const room = new Room('t', world, null, { dev }), a = new Fake(), b = new Fake();
+      room.enableTraffic(); const pa = room.join(a, 'A')!, pb = room.join(b, 'B')!, A = room.sim.players.get(pa)!, B = room.sim.players.get(pb)!;
+      expect(a.json[0]).toMatchObject({ t: 'welcome', dev });
+      const cmd = (c: object) => room.message(pa, JSON.stringify({ t: 'cmd', c: { type: 'dev', ...c } }));
+      cmd({ wanted: 3, food: 5, noHunger: false });
+      if (!dev) { expect(A.wanted).toBe(0); expect(A.food).toBe(100); expect(a.json.some(m => m.t === 'chat' && /wyłączony na tym serwerze/.test(m.text))).toBe(true); continue; }
+      expect(A.wanted).toBe(3); expect(A.food).toBe(5); expect(B.wanted).toBe(0); // tylko własny gracz
+      cmd({ noHunger: true }); expect(A.food).toBe(100); expect(A.dev?.noHunger).toBe(true);
+      room.sim.rules!.step(600, 1000); expect(A.food).toBe(100); // głód wyłączony
+      cmd({ noHunger: false, food: 100 }); room.sim.rules!.step(60, 1100); expect(A.food).toBeLessThan(100); // głód z powrotem
+      cmd({ lockWanted: true, wanted: 3 }); room.sim.rules!.step(1, 5000); expect(A.wanted).toBe(3); // blokada: gwiazdki nie wygasają
+      cmd({ lockWanted: false }); room.sim.rules!.step(1, 9000); expect(A.wanted).toBe(2);
+      cmd({ noPolice: true }); expect(A.wanted).toBe(0); room.sim.rules!.crime(A, 2, 'Test'); expect(A.wanted).toBe(0);
+      cmd({ wanted: 4 }); expect(A.wanted).toBe(0); // przy wyłączonej policji nie da się ustawić gwiazdek
+      cmd({ noPolice: false, wanted: 9, hp: 40 }); expect(A.wanted).toBe(5); expect(A.hp).toBe(40); expect(A.dev).toBeUndefined();
+      expect(a.json.some(m => m.t === 'me' && m.hp === 40)).toBe(false); room.tick(); expect(a.json.some(m => m.t === 'me' && m.hp === 40)).toBe(true); // stan wysłany graczowi
+    }
+  });
 });
+

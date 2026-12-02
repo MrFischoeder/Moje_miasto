@@ -98,3 +98,8 @@
 #phone .sec { padding: 14px 14px 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8e8e93; }
 #phone .row.on { background: #0f1a12; }
 #phone .row .tick { color: #30d158; font-weight: 700; font-size: 18px; }
+/* Ustawienia → Deweloper: wiersze z wieloma przyciskami (zawijane) */
+#phone .row.dev { flex-wrap: wrap; gap: 6px 6px; cursor: default; }
+#phone .row.dev .tx { flex-basis: calc(100% - 60px); }
+#phone .row.dev .btn { padding: 6px 8px; font-size: 13px; min-width: 32px; }
+#phone .row.dev .av + .tx + .btn { margin-left: 56px; }

@@ -230,6 +230,7 @@ export class Simulation {
   command(pid: number, c: Command): string | undefined {
     const p = this.players.get(pid); if (!p || p.dead) return;
     if (c.type === 'eat') return this.eat(p, String(c.n));
+    if (c.type === 'dev') return this.devSet(p, c);
     if (p.ride) {
       if (c.type === 'goStation') { this.leaveRide(p, null); }
       else if (c.type === 'enter' || c.type === 'alight' || c.type === 'mode') return this.alight(p);
@@ -599,6 +600,23 @@ export class Simulation {
     if (full && (!v.heal || p.hp >= 100)) return v.food ? 'Nie jesteś głodny.' : 'Nie potrzebujesz tego teraz (pełne zdrowie).';
     inv[n]--; if (inv[n] <= 0) delete inv[n];
     const got = consume(p, v); return `${v.food ? 'Zjedzono' : 'Użyto'}: ${n}${got ? ` (${got})` : ''}.`;
+  }
+
+  /** Tryb deweloperski: przełączniki (głód, policja, blokada gwiazdek) i ustawienie sytości, poszukiwania, zdrowia, pieniędzy. */
+  devSet(p: PlayerState, c: Extract<Command, { type: 'dev' }>): string {
+    const d = p.dev ??= {}, out: string[] = [], num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null;
+    if (typeof c.noHunger === 'boolean') { d.noHunger = c.noHunger; if (c.noHunger) p.food = HUNGER.max; out.push(`głód ${c.noHunger ? 'wyłączony' : 'włączony'}`); }
+    if (typeof c.noPolice === 'boolean') { d.noPolice = c.noPolice; if (c.noPolice) p.wanted = 0; out.push(`policja ${c.noPolice ? 'wyłączona' : 'włączona'}`); }
+    if (typeof c.lockWanted === 'boolean') { d.lockWanted = c.lockWanted; out.push(`poziom poszukiwania ${c.lockWanted ? 'zablokowany' : 'odblokowany'}`); }
+    const f = num(c.food, 0, HUNGER.max); if (f != null) { p.food = f; out.push(`sytość ${Math.round(f)}%`); }
+    const wv = num(c.wanted, 0, 5); if (wv != null) {
+      if (wv > 0 && d.noPolice) out.push('najpierw włącz policję');
+      else { p.wanted = Math.round(wv); p.seenAt = this.rules?.t ?? 0; out.push(p.wanted ? `poszukiwany ${'★'.repeat(p.wanted)}` : 'bez poszukiwania'); }
+    }
+    const hv = num(c.hp, 1, 100); if (hv != null) { p.hp = hv; out.push(`zdrowie ${Math.round(hv)}`); }
+    const mv = num(c.money, 0, 1e7); if (mv != null) { p.money = Math.round(mv * 100) / 100; out.push(`pieniądze ${p.money}`); }
+    if (!d.noHunger && !d.noPolice && !d.lockWanted) delete p.dev;
+    return out.length ? `🛠 Deweloper: ${out.join(', ')}.` : 'Deweloper: brak zmian.';
   }
 
   // ---------- sklepy i lokale (ekspedient) ----------

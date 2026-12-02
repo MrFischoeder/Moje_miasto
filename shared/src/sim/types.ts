@@ -42,6 +42,9 @@ export interface Entity {
   v?: number;
 }
 
+/** Przełączniki deweloperskie gracza (Ustawienia → Deweloper w telefonie). */
+export interface DevFlags { noHunger?: boolean; noPolice?: boolean; lockWanted?: boolean }
+
 export interface PlayerState {
   id: number;
   name: string;
@@ -63,6 +66,8 @@ export interface PlayerState {
   hp: number;
   /** sytość 0..100 (głód, punkt 11; brak = pełna) */
   food?: number;
+  /** tryb deweloperski (tylko gra lokalna / serwer deweloperski): głód wyłączony, policja wyłączona, poziom poszukiwania zablokowany */
+  dev?: DevFlags;
   /** pieniądze (w walucie miasta) */
   money: number;
   /** poziom poszukiwania 0..5 */
@@ -133,7 +138,9 @@ export type Command =
   | { type: 'pickup' }
   | { type: 'drop'; n: string }
   /** głód (punkt 11): zjedzenie / użycie rzeczy z plecaka */
-  | { type: 'eat'; n: string };
+  | { type: 'eat'; n: string }
+  /** tryb deweloperski (Room przepuszcza tylko w grze lokalnej / na serwerze deweloperskim): przełączniki i ustawienie stanu gracza */
+  | { type: 'dev'; noHunger?: boolean; noPolice?: boolean; lockWanted?: boolean; food?: number; wanted?: number; hp?: number; money?: number };
 
 export const PLAYER_COLORS = ['#7dffb0', '#ffcc33', '#66e0ff', '#ff6b9a', '#b18cff', '#ff8a3d', '#3dffea', '#e8ff5a'];
 /** Miejsca dla pasażerów w pojeździe. */
