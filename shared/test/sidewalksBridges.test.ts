@@ -1,6 +1,6 @@
 // Chodniki i torowiska jako jedna płyta (tools/lib/sidewalkPolys.ts) oraz prześwit pod mostami (tools/lib/bridgeProfiles.ts, deckY) – punkt 43.
 import { describe, expect, it } from 'vitest';
-import { sidewalkPolys, tramBedPolys, TRAM_HW } from '../../tools/lib/sidewalkPolys';
+import { SLOT_W, SPIKE_W, sidewalkPolys, smooth, tramBedPolys, TRAM_HW } from '../../tools/lib/sidewalkPolys';
 import { buildBridgeProfiles, CLEAR, deckProfile, profileAt } from '../../tools/lib/bridgeProfiles';
 import { DemTile } from '../src/world/terrain';
 import { deckY } from '../src/world/bridges';
@@ -27,6 +27,25 @@ describe('chodniki jako jedna płyta', () => {
     const B = tramBedPolys(t, [t]); expect(B.length).toBe(1); // jedna płyta torowiska
     expect(inside(B, 150, 208.6)).toBe(true); // między torami (rozstaw 3,2 m) bez szpary
     expect(inside(B, 150, 210.2 + TRAM_HW + .1)).toBe(false);
+  });
+});
+
+describe('wygładzanie płyty chodnika (igły i szczeliny)', () => {
+  const area = (mp: number[][][][]) => mp.reduce((s, poly) => s + poly.reduce((t, r, k) => { let a = 0; for (let i = 0; i + 1 < r.length; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return t + (k ? -1 : 1) * Math.abs(a / 2); }, 0), 0);
+  const box: [number, number][] = [[0, 0], [500, 0], [500, 500], [0, 500], [0, 0]];
+  it('igła węższa niż SPIKE_W znika, szczelina węższa niż SLOT_W zalepiona, reszta bez zmian', () => {
+    // kwadrat 20 × 20 m z igłą (klin 15 m, u nasady 0,6 m) i szczeliną 0,5 m wciętą na 6 m
+    const ring: [number, number][] = [[100, 100], [120, 100], [120, 109.7], [135, 110], [120, 110.3], [120, 120], [110.25, 120], [110.25, 114], [109.75, 114], [109.75, 120], [100, 120], [100, 100]];
+    const out = smooth([[ring]], box), xs = out.flatMap(p => p[0].map(q => q[0])), a = area(out as unknown as number[][][][]);
+    expect(Math.max(...xs)).toBeLessThan(120.3); // bez igły (do 135 m), przy nasadzie najwyżej kilkucentymetrowy garbek
+    expect(a).toBeGreaterThan(400 - 2 - 1); // szczelina (3 m²) zalepiona, narożniki zaokrąglone tylko lekko
+    expect(a).toBeLessThan(400 + .1);
+    expect(SPIKE_W).toBeGreaterThan(.6); expect(SLOT_W).toBeGreaterThan(.5);
+  });
+  it('krawędź na granicy kafla zostaje (płyta ciągnie się w sąsiednim kaflu)', () => {
+    const ring: [number, number][] = [[490, 100], [500, 100], [500, 103], [490, 103], [490, 100]];
+    const out = smooth([[ring]], box), xs = out.flatMap(p => p[0].map(q => q[0]));
+    expect(Math.max(...xs)).toBe(500);
   });
 });
 

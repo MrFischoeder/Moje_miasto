@@ -120,11 +120,71 @@ function clipTile(t: TileData, add: Ring[], sub: Ring[]): Flat[][] {
     } catch (e) { if (process.env.SWP_DEBUG) console.error(String(e).slice(0, 200)); }
   }
   if (!mp) return [];
+  mp = smooth(mp, box);
   const out: Flat[][] = [];
   for (const poly of mp) {
     const a = Math.abs(ringArea(poly[0])) - poly.slice(1).reduce((s, h) => s + Math.abs(ringArea(h)), 0);
     if (a < MIN_AREA || 2 * a / ringLen(poly[0]) < MIN_WIDTH) continue;
     out.push(poly.filter((h, k) => !k || Math.abs(ringArea(h)) > .3).map(flat));
+  }
+  return out;
+}
+
+/** Usuwanie igieł i wąskich szczelin z płyty chodnika. Pasy chodnika przecinające inną ulicę pod małym kątem zostawiają kliny
+ *  wchodzące w jezdnię (i odwrotnie: kliny asfaltu w chodniku), a krótkie odcinki ulic – wąskie paski i szczeliny. Na samym
+ *  obrysie (bez dużych operacji na wielokątach, które w polygon-clipping bywają zawodne):
+ *  - wierzchołek o kącie między krawędziami < SPIKE_A ścinany tam, gdzie klin ma SPIKE_W szerokości (krótszy klin – cały);
+ *  - krawędź krótsza niż SLOT_W z zawróceniem po obu stronach (wąski pasek albo szczelina) – usuwana;
+ *  - krawędzie krótsze niż 5 cm scalane. Wierzchołki na granicy kafla zostają (płyta ciągnie się w sąsiednim kaflu).
+ *  Na końcu porządek (polygon-clipping, bez samoprzecięć); przy błędzie – kształt pierwotny. */
+export const SPIKE_A = 35 * Math.PI / 180, SPIKE_W = 1.2, SLOT_W = .8;
+export const smoothStat = { cut: 0, slots: 0, fail: 0 };
+function deneedle(r: Ring, box: Ring): Ring {
+  const [x0, z0] = box[0], [x1, z1] = box[2], onB = (q: P) => Math.abs(q[0] - x0) < .02 || Math.abs(q[0] - x1) < .02 || Math.abs(q[1] - z0) < .02 || Math.abs(q[1] - z1) < .02;
+  let p = r.slice(0, -1);
+  for (let pass = 0; pass < 6 && p.length >= 3; pass++) {
+    let changed = false;
+    // krótkie krawędzie
+    const m: P[] = []; for (const q of p) { const l = m[m.length - 1]; if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) > .05) m.push(q); }
+    if (m.length > 1 && Math.hypot(m[0][0] - m[m.length - 1][0], m[0][1] - m[m.length - 1][1]) <= .05) m.pop();
+    p = m; if (p.length < 3) break;
+    // szczeliny i paski: krótka krawędź B→C, przed nią i za nią krawędzie w przeciwnych kierunkach (zawrócenie)
+    for (let i = 0; i < p.length && p.length > 4; i++) {
+      const A = p[(i - 1 + p.length) % p.length], B = p[i], C = p[(i + 1) % p.length], D = p[(i + 2) % p.length];
+      const L = Math.hypot(C[0] - B[0], C[1] - B[1]); if (L >= SLOT_W || onB(B) || onB(C)) continue;
+      const u = [B[0] - A[0], B[1] - A[1]], v = [D[0] - C[0], D[1] - C[1]], lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]);
+      if (lu < L || lv < L || (u[0] * v[0] + u[1] * v[1]) / lu / lv > -.9) continue;
+      // zostaje krótsza ściana: koniec dłuższej przesunięty na poziom krótszej
+      if (lu <= lv) { const k = lu / lv; p[(i + 2) % p.length] = [C[0] + v[0] * k, C[1] + v[1] * k]; } else { const k = lv / lu; p[(i - 1 + p.length) % p.length] = [B[0] - u[0] * k, B[1] - u[1] * k]; }
+      p.splice(i, 1); if (i < p.length) p.splice(i, 1); else p.splice(0, 1);
+      smoothStat.slots++; changed = true; break;
+    }
+    // kliny
+    const o: P[] = [];
+    for (let i = 0; i < p.length; i++) {
+      const A = p[(i - 1 + p.length) % p.length], B = p[i], C = p[(i + 1) % p.length];
+      const u: P = [A[0] - B[0], A[1] - B[1]], v: P = [C[0] - B[0], C[1] - B[1]], lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]);
+      const ang = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (lu * lv || 1))));
+      if (ang >= SPIKE_A || onB(B) || lu < 1e-3 || lv < 1e-3) { o.push(B); continue; }
+      const d = SPIKE_W / (2 * Math.sin(Math.max(ang, 1e-4) / 2)); smoothStat.cut++; changed = true;
+      if (d >= lu * .95 && d >= lv * .95) continue; // cały klin węższy niż SPIKE_W: wierzchołek usunięty
+      const du = Math.min(d, lu * .95), dv = Math.min(d, lv * .95);
+      o.push([B[0] + u[0] / lu * du, B[1] + u[1] / lu * du], [B[0] + v[0] / lv * dv, B[1] + v[1] / lv * dv]);
+    }
+    p = o;
+    if (!changed) break;
+  }
+  return p.length >= 3 ? close(p) : [];
+}
+export function smooth(mp: pc.MultiPolygon, box: Ring): pc.MultiPolygon {
+  const out: pc.MultiPolygon = [];
+  for (const poly of mp) {
+    const rings = (poly as Ring[]).map(r => deneedle(r, box)), outer = rings[0];
+    if (!outer || outer.length < 4) continue;
+    const cand: pc.Polygon = [outer, ...rings.slice(1).filter(h => h.length >= 4)];
+    let done: pc.MultiPolygon | null = null;
+    for (const q of [128, 32, 8]) { try { const sp = cand.map(snap(q)).filter(r => r.length >= 4); if (sp.length && sp[0].length >= 4) { done = pc.union(sp); break; } } catch { /* grubsza siatka */ } }
+    if (done) out.push(...done); else { smoothStat.fail++; out.push(poly); }
   }
   return out;
 }

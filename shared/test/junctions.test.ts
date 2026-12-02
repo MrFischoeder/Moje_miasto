@@ -1,6 +1,6 @@
 // Kształt nawierzchni skrzyżowań (tools/lib/junctionShapes.ts, punkt 19): wielokąt asfaltu i narożniki z łukiem.
 import { describe, expect, it } from 'vitest';
-import { buildJunctionShapes, CORNER_R } from '../../tools/lib/junctionShapes';
+import { buildJunctionShapes, CORNER_R, K_MAX, MIN_TH } from '../../tools/lib/junctionShapes';
 import type { TileData, TileJunction, TileRoad } from '../src/tiles/types';
 
 const road = (id: number, p: number[], j: number[], w = 7, sw = 3): TileRoad => ({ id, p, k: 'residential', w, ln: 2, sw, j });
@@ -35,5 +35,31 @@ describe('skrzyżowania: nawierzchnia i narożniki', () => {
     const b = road(2, [150, 50, 150, 100], [0, 1, 1, 14]); b.br = 1;
     const t2 = tile([road(1, [100, 50, 150, 50, 200, 50], [0, 11, 1, 1, 2, 12]), b], J0([1], [150, 50]));
     buildJunctionShapes(t2); expect(t2.get('0_0')!.jx![0].sh).toBeUndefined();
+  });
+  it('ulica odchodząca pod ostrym kątem (25°): bez narożnika-igły po ostrej stronie, asfalt nie wychodzi poza ulice', () => {
+    // główna x 0..300 na z = 100, boczna z węzła (150, 100) pod kątem 20° w prawo-górę
+    const a = 25 * Math.PI / 180, bx = 150 + Math.cos(a) * 150, bz = 100 + Math.sin(a) * 150;
+    const t = tile([road(1, [0, 100, 150, 100, 300, 100], [0, 11, 1, 1, 2, 12]), road(2, [150, 100, bx, bz], [0, 1, 1, 14])], J0([1], [150, 100]));
+    buildJunctionShapes(t); const sh = t.get('0_0')!.jx![0].sh!, C = sh.c;
+    expect(MIN_TH).toBeGreaterThan(a);
+    // narożniki zostają tylko przy rozwartych kątach (160° po drugiej stronie bocznej ulicy) – żaden nie leży w klinie 25°
+    for (let i = 0; i < C.length; i += 8) { const ang = Math.atan2(C[i + 1] - 100, C[i] - 150); expect(ang > .02 && ang < a - .02).toBe(false); }
+    // wielokąt asfaltu: każdy wierzchołek w pasie którejś z ulic (z chodnikiem i zapasem)
+    const P = sh.p;
+    for (let i = 0; i < P.length; i += 2) {
+      const x = P[i], z = P[i + 1], d1 = Math.abs(z - 100), d2 = Math.abs(-(x - 150) * Math.sin(a) + (z - 100) * Math.cos(a));
+      expect(Math.min(d1, d2)).toBeLessThan(3.5 + 3 + .4);
+    }
+  });
+  it('narożnik pod kątem 45°: mniejszy łuk, zaczyna się najwyżej K_MAX od przecięcia krawężników', () => {
+    const a = 45 * Math.PI / 180, bx = 150 + Math.cos(a) * 150, bz = 100 + Math.sin(a) * 150;
+    const t = tile([road(1, [0, 100, 150, 100, 300, 100], [0, 11, 1, 1, 2, 12]), road(2, [150, 100, bx, bz], [0, 1, 1, 14])], J0([1], [150, 100]));
+    buildJunctionShapes(t); const C = t.get('0_0')!.jx![0].sh!.c;
+    let sharp = 0;
+    for (let i = 0; i < C.length; i += 8) {
+      const R = C[i + 4], th = Math.PI - Math.abs(C[i + 6]), k = R / Math.tan(th / 2);
+      expect(k).toBeLessThan(K_MAX + .05); if (th < 1) { sharp++; expect(R).toBeLessThan(CORNER_R); }
+    }
+    expect(sharp).toBe(1);
   });
 });

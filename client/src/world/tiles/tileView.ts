@@ -863,8 +863,8 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       if (seenJ.has(J.id)) continue; seenJ.add(J.id);
       if (Math.floor(J.c[0] / t.size) !== t.x || Math.floor(J.c[1] / t.size) !== t.y) continue;
       if (J.sh) { // kształt z potoku (wszystkie rodzaje skrzyżowań): wielokąt asfaltu po terenie, narożniki z łukiem
-        const poly = toXZ(J.sh.p), m: XZ = [poly.reduce((s, q) => s + q[0], 0) / (poly.length || 1), poly.reduce((s, q) => s + q[1], 0) / (poly.length || 1)], ym = poly.length ? yG(m) : 0;
-        if (poly.length && !J.sh.b) for (let i = 0; i < poly.length; i++) { const A = poly[i], B = poly[(i + 1) % poly.length]; F[3].tri([m[0], ym, m[1]], [A[0], yG(A), A[1]], [B[0], yG(B), B[1]], C.road, [0, 1, 0]); }
+        const poly = toXZ(J.sh.p);
+        if (poly.length >= 3 && !J.sh.b) fillPoly(F[3], poly, [], LIFT + .012, C.road, g); // wielokąt przycięty do korytarza ulic (bywa wklęsły)
         for (let i = 0; i + 7 < J.sh.c.length; i += 8) {
           const c = J.sh.c, P: XZ = [c[i], c[i + 1]], O: XZ = [c[i + 2], c[i + 3]], R = c[i + 4], a0 = c[i + 5], da = c[i + 6], sw = c[i + 7], N = 7, arc: XZ[] = [], nrm: XZ[] = [];
           for (let k = 0; k <= N; k++) { const an = a0 + da * k / N, ex = Math.cos(an), ez = Math.sin(an); arc.push([O[0] + ex * R, O[1] + ez * R]); nrm.push([-ex, -ez]); }
