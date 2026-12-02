@@ -162,7 +162,7 @@ export class Room {
 
   /** Zegar gry: godzina lokalna (sekundy od północy, dziś) i skala czasu. */
   setTime(sec: number | null, scale: number): void {
-    const sc = Math.max(0, Math.min(3600, scale || 1)); let now = this.clock.now();
+    const sc = Math.max(0, Math.min(3600, Number.isFinite(scale) ? scale : 1)); /* 0 = zegar zatrzymany (testy o 13:00) */ let now = this.clock.now();
     if (sec != null && this.transit) { const lt = this.transit.local(now); now += (sec - lt.sec) * 1000; }
     this.clock.set(now, sc); this.broadcast({ t: 'time', time: this.clock.now(), scale: sc });
   }

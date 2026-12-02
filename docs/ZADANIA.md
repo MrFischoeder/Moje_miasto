@@ -310,7 +310,7 @@ Zgłoszone 02.12.2026. Dziś wybór piętra przenosi gracza (teleport) przed win
 
 Ocena (02.12.2026): średnio trudne – większość to „ruchoma podłoga” po stronie serwera i stan kabiny synchronizowany jak drzwi; trudniejsze jest wczytywanie pięter w trakcie jazdy i rysowanie kabiny w szybie.
 
-## 37. Wsiadanie do komunikacji miejskiej z przycisku (także na telefonie)
+## 37. Wsiadanie do komunikacji miejskiej z przycisku (także na telefonie) (ZROBIONE – 02.12.2026: przy tramwaju lub autobusie stojącym na przystanku przycisk „🚋 Wsiądź: Tramwaj 3 → Księże Małe” (🚌 autobus), podpowiedź z ceną biletu; w trakcie jazdy przycisk „🔔 Wysiądź na następnym: <przystanek>” – zatrzymanie na żądanie, serwer wysadza gracza obok pojazdu na tym przystanku (`p.rideOff`); na przystanku „Wysiądź” od razu; w pasku u góry linia, kierunek i następny przystanek; widok z okna pojazdu. Przy okazji: `setTime(…, 0)` naprawdę zatrzymuje zegar gry (wcześniej skala 0 zamieniała się na 1). Sprawdzone w grze o 13:00 – tramwaj 3 z pl. Zgody do Na Niskich Łąkach)
 
 Zgłoszone 02.12.2026. Serwer już umie wsadzić gracza do tramwaju lub autobusu stojącego na przystanku (E obok pojazdu, opłata za bilet, wysiadanie na kolejnym przystanku), ale gra tego nie pokazuje: przy pojeździe na przystanku nie ma przycisku „Wsiądź”, więc na telefonie nie da się wsiąść wcale, a na komputerze trzeba wiedzieć o klawiszu E. Do zrobienia:
 

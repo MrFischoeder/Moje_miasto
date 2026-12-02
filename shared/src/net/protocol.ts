@@ -106,7 +106,7 @@ export function decodeSnapshot(b: ArrayBuffer, prev: Map<number, QState>): Snaps
 }
 
 // ---------- komunikaty JSON ----------
-export interface PlayerInfo extends Pick<PlayerState, 'id' | 'name' | 'color' | 'walker' | 'vehicle' | 'passenger' | 'ride' | 'viewSeq' | 'viewYaw' | 'viewPitch' | 'wanted'> {}
+export interface PlayerInfo extends Pick<PlayerState, 'id' | 'name' | 'color' | 'walker' | 'vehicle' | 'passenger' | 'ride' | 'rideOff' | 'viewSeq' | 'viewYaw' | 'viewPitch' | 'wanted'> {}
 
 export type ServerMsg =
   | { t: 'welcome'; v: number; you: number; city: string; session: string; tick: number; hz: number; time: number; scale: number }
@@ -144,4 +144,4 @@ export type ClientMsg =
   | { t: 'setInteriors'; on: boolean }
   | { t: 'setTraffic'; cars: number; peds: number };
 
-export const playerInfo = (p: PlayerState): PlayerInfo => ({ id: p.id, name: p.name, color: p.color, walker: p.walker, vehicle: p.vehicle, passenger: p.passenger, ride: p.ride, wanted: p.wanted, viewSeq: p.viewSeq, viewYaw: p.viewYaw, viewPitch: p.viewPitch });
+export const playerInfo = (p: PlayerState): PlayerInfo => ({ id: p.id, name: p.name, color: p.color, walker: p.walker, vehicle: p.vehicle, passenger: p.passenger, ride: p.ride, rideOff: p.rideOff ?? null, wanted: p.wanted, viewSeq: p.viewSeq, viewYaw: p.viewYaw, viewPitch: p.viewPitch });

@@ -361,6 +361,7 @@ export class Simulation {
       const a = this.transit.trip(p.ride), w = this.entity(p.walker);
       if (!a) { this.leaveRide(p, null); continue; } // kurs się skończył: wysiada na pętli
       if (a.st.terminal && a.st.stop === a.p.stops.length - 1) { this.leaveRide(p, this.transit.alightPose(a)); continue; }
+      if (p.rideOff != null && a.st.stop >= p.rideOff) { this.rules?.notify(p, 'Wysiadasz.'); this.leaveRide(p, this.transit.alightPose(a)); continue; } // zatrzymanie na żądanie
       const q = this.transit.pose(a.p, a.st.s); w.x = q.x; w.y = q.y; w.z = q.z; w.yaw = q.yaw;
     }
     for (const p of this.players.values()) if (p.vehicle != null) {
@@ -495,11 +496,15 @@ export class Simulation {
   alight(p: PlayerState): string | undefined {
     if (!p.ride || !this.transit) return;
     const a = this.transit.trip(p.ride);
-    if (a && a.st.stop < 0) return 'Drzwi zamknięte: wysiądziesz na najbliższym przystanku.';
+    if (a && a.st.stop < 0) { // w trakcie jazdy: zatrzymanie na żądanie – wysiada na najbliższym przystanku
+      const n = this.transit.nextStop(a); if (!n) return 'Drzwi zamknięte: wysiądziesz na pętli.';
+      if (p.rideOff === n.i) return `Już zgłoszone: wysiadasz na przystanku ${n.name}.`;
+      p.rideOff = n.i; return `🔔 Zatrzymanie na żądanie: wysiądziesz na przystanku ${n.name}.`;
+    }
     this.leaveRide(p, a ? this.transit.alightPose(a) : null);
   }
   private leaveRide(p: PlayerState, at: { x: number; y: number; z: number; yaw: number } | null): void {
-    const w = this.entity(p.walker); p.ride = null; w.hide = false;
+    const w = this.entity(p.walker); p.ride = null; p.rideOff = null; w.hide = false;
     if (at) { w.x = at.x; w.y = at.y; w.z = at.z; w.yaw = at.yaw; }
     const g = this.world.support(w.x, w.z, w.y); if (g) { w.y = g.h; w.reg = g.r ? g.r.id : -1; } else w.reg = -1;
     w.pitch = 0; p.viewSeq++; p.viewYaw = w.yaw; p.viewPitch = 0;

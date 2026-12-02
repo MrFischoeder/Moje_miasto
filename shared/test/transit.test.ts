@@ -61,9 +61,14 @@ describe('rozkłady jazdy (GTFS ZTM)', () => {
     const lt = sim.transit.local(), mid = (prof[2 * a.st.stop + 1] + prof[2 * a.st.stop + 2]) / 2;
     clock.set(clock.now(0) + (mid - (lt.sec + (a.key.endsWith(':1') ? 86400 : 0) - start)) * 1000, 0, 0);
     sim.endStep();
-    expect(sim.command(p.id, { type: 'alight' })).toMatch(/Drzwi zamknięte/);
     a = sim.transit.trip(p.ride!)!; const q = sim.transit.pose(a.p, a.st.s); expect(w.x).toBeCloseTo(q.x, 3);
-    clock.set(clock.now(0) + (prof[2 * a.p.stopS.findIndex(s => s > a.st.s)] - mid + 1) * 1000, 0, 0);
-    expect(sim.command(p.id, { type: 'alight' })).toBeUndefined(); expect(p.ride).toBeNull(); expect(w.hide).toBe(false);
+    const next = a.p.stopS.findIndex(s => s > a.st.s);
+    // w biegu: zatrzymanie na żądanie (punkt 37) – gracz zostaje w pojeździe, wysiądzie na najbliższym przystanku
+    expect(sim.command(p.id, { type: 'alight' })).toMatch(/Zatrzymanie na żądanie/); expect(p.rideOff).toBe(next); expect(p.ride).toBe(a.key);
+    expect(sim.command(p.id, { type: 'enter' })).toMatch(/Już zgłoszone/);
+    clock.set(clock.now(0) + (prof[2 * next] - mid + 1) * 1000, 0, 0);
+    sim.endStep(); expect(p.ride).toBeNull(); expect(p.rideOff).toBeNull(); expect(w.hide).toBe(false);
+    const st = sim.transit.alightPose(sim.transit.trip(a.key)!); expect(Math.hypot(w.x - st.x, w.z - st.z)).toBeLessThan(1); // obok pojazdu na przystanku
+    expect(sim.command(p.id, { type: 'alight' })).toBeUndefined();
   });
 });

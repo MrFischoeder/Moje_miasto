@@ -53,6 +53,8 @@ export interface PlayerState {
   passenger: boolean;
   /** jedzie komunikacją miejską: klucz kursu (wzorzec:kurs:dzień) */
   ride: string | null;
+  /** jazda komunikacją: przystanek (indeks we wzorcu), na którym gracz wysiądzie (zatrzymanie na żądanie, punkt 37) */
+  rideOff?: number | null;
   /** kolor gracza (#rrggbb) */
   color: string;
   /** zdrowie 0..100 */

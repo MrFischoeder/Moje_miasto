@@ -80,7 +80,7 @@ export class Rules {
 
   /** Bilet na komunikację (prawdziwa cena); bez pieniędzy: jazda na gapę. */
   fare(p: PlayerState): void {
-    if (p.money >= this.money.fare) { p.money = Math.round((p.money - this.money.fare) * 100) / 100; this.ev(p, `Bilet: ${this.money.fare.toFixed(2)} ${this.money.cur}`, 'info'); }
+    if (p.money >= this.money.fare) { p.money = Math.round((p.money - this.money.fare) * 100) / 100; this.ev(p, `Bilet: ${this.money.fare.toFixed(2).replace('.', ',')} ${this.money.cur}`, 'info'); }
     else this.ev(p, 'Jedziesz na gapę (brak pieniędzy na bilet)', 'info');
   }
 

@@ -2,6 +2,7 @@
 import { isOpen as isShopOpen, shopKind as shopKindOf } from '@miasto/shared/game/shops';
 import { PICK_R } from '@miasto/shared/game/loot';
 import { INTERCOM_LINES } from '@miasto/shared/game/intercom';
+import { MONEY } from '@miasto/shared/game/rules';
 import { intercomUnits } from '@miasto/shared/interiors/plan';
 import { spawnsOf } from '@miasto/shared/game/spawns';
 import '@fontsource/chakra-petch/400.css';
@@ -101,14 +102,19 @@ const ui: GameUI = {
     const sd = g.mode === 'walk' && !ride ? g.world.nearShopDoor(e.x, e.z, e.y) : null, useShop = !!sd && (!dr || sd.dist < dr.dist);
     const sCode = useShop ? I.doorCode(sd!.id) : 0, sOpen = (sCode & 1) !== 0, sLocked = useShop && !(sCode & 4) && !isShopOpen(shopKindOf(sd!.f.p), g.localHour());
     const useDoor = !useShop && dr && (dr.dist <= 1 || !box), locked = useShop ? sLocked && !sOpen : !!useDoor && !dr!.open && (dr!.code & 2) !== 0 && (dr!.code & 4) === 0; // otwarte (np. przez lokatora) – nie „zamknięte”
-    let act = '', kick = false;
+    let act = '', kick = false, board: import('@miasto/shared/transit/timetable').ActiveTrip | null = null;
     if (useShop) { act = sOpen ? 'Zamknij drzwi sklepu' : sLocked ? 'Sklep zamknięty' : (sCode & 4) ? 'Otwórz (wyważone)' : 'Otwórz drzwi sklepu'; kick = locked; }
     // domofon (punkt 24): zamknięte drzwi wejściowe klatki / holu – dzwonek do mieszkania
     const icom = useDoor && locked && dr!.d.ext ? intercomUnits(dr!.plan, dr!.d) : null;
     ($('actBtn') as HTMLElement & { icom?: typeof icom }).icom = icom;
     if (useDoor) { act = icom ? '📟 Domofon' : locked ? 'Zamknięte' : dr!.open ? 'Zamknij' : (dr!.code & 4) ? 'Otwórz (wyważone)' : 'Otwórz'; kick = locked; }
     else if (box) act = 'Przeszukaj';
-    else if (ride || g.session?.me.taxi?.st === 'riding') act = 'Wysiądź';
+    else if (ride) { // komunikacja (punkt 37): na przystanku wysiada od razu, w trakcie jazdy – zatrzymanie na żądanie
+      const a = g.transit?.trip(g.riding!), n = a ? g.transit!.nextStop(a) : null, off = g.session?.player()?.rideOff;
+      act = !n || n.at ? 'Wysiądź' : off != null ? `🔔 Wysiadasz: ${g.transit!.tt.data.stops[a!.p.stops[off]]?.[0] ?? n.name}` : `🔔 Wysiądź na następnym: ${n.name}`;
+    }
+    else if (g.session?.me.taxi?.st === 'riding') act = 'Wysiądź';
+    else if (g.mode === 'walk' && g.transit && (board = g.transit.boardable(e.x, e.y, e.z))) act = `${board.p.kind === 'tram' ? '🚋' : board.p.kind === 'bus' ? '🚌' : '🚆'} Wsiądź: ${g.transit.lineText(board)}`;
     else if (g.mode === 'walk' && g.session) for (const q of g.session.entities()) if (q.kind !== 'walker' && Math.hypot(q.x - e.x, q.z - e.z) < 3.5 && Math.abs(q.y - e.y) < 2) { act = g.session.me.taxi?.id === q.id ? 'Wsiądź do taksówki' : q.npc && !q.parked ? 'Przejmij auto' : 'Wsiądź'; break; }
     // giełda: sprzedający w pobliżu (pieszo) – kupno przyciskiem
     let sale: { id: string; price: number; title: string } | null = null;
@@ -132,7 +138,7 @@ const ui: GameUI = {
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked && !icom ? 'ghost' : '';
     kb.hidden = !kick; kb.innerHTML = 'Wyważ<span class="k">B</span>';
     const cab = g.session?.me.cab, cabHint = cab?.target ? ` · ${cab.st === 'pickup' ? 'klient' : 'cel kursu'}: ${Math.round(Math.hypot(cab.target[0] - e.x, cab.target[1] - e.z))} m` : cab ? ' · czekasz na zlecenie' : '';
-    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor ? ` · E: ${icom ? 'domofon · B: wyważ' : locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '');
+    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor ? ` · E: ${icom ? 'domofon · B: wyważ' : locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '') + (board ? ` · E: wsiądź (bilet ${(MONEY[g.world.key]?.fare ?? 0).toFixed(2).replace('.', ',')} ${g.session?.me.cur ?? 'zł'})` : '');
     $('loc').textContent = (clock ? clock + ' · ' : '') + (ride ? ride.desc : locText(g.world, g.mode, e)) + hint; info(g);
     // współrzędne do testów: szerokość/długość geograficzna, kratka mapy, układ gry
     const city = g.world.city; $('coords').textContent = `📍 ${fmtLatLon(unprojPoint(city.o, e.x, e.z))} · kratka ${cellName(gridOf(city), e.x, e.z)} · x ${Math.round(e.x)} z ${Math.round(e.z)}`;

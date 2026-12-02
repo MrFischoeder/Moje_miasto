@@ -92,6 +92,17 @@ export class TransitSystem {
     return { x, y: this.world.surfaceAt(x, z, c.y), z, yaw: c.yaw };
   }
 
+  /** Najbliższy przystanek przed pojazdem (albo ten, na którym stoi): indeks we wzorcu i nazwa; null za ostatnim. */
+  nextStop(a: ActiveTrip): { i: number; name: string; at: boolean } | null {
+    const i = a.st.stop >= 0 ? a.st.stop : a.p.stopS.findIndex(s => s > a.st.s); if (i < 0) return null;
+    return { i, name: this.tt.data.stops[a.p.stops[i]]?.[0] ?? '', at: a.st.stop >= 0 };
+  }
+  /** Linia kursu do przycisku: „Tramwaj 33 → Pilczyce”. */
+  lineText(a: ActiveTrip): string {
+    const r = this.tt.data.routes[a.p.route], kind = { bus: 'Autobus', tram: 'Tramwaj', metro: 'Metro', rail: 'Pociąg', ferry: 'Prom', cable: 'Kolejka' }[a.p.kind];
+    return `${kind} ${r.n} → ${a.p.head || (this.tt.data.stops[a.p.stops[a.p.stops.length - 1]]?.[0] ?? '')}`;
+  }
+
   /** Opis kursu do HUD: „Autobus 175 → Lotnisko Chopina · następny: Centrum”. */
   describe(a: ActiveTrip): string {
     const r = this.tt.data.routes[a.p.route], kind = { bus: 'Autobus', tram: 'Tramwaj', metro: 'Metro', rail: 'Pociąg', ferry: 'Prom', cable: 'Kolejka' }[a.p.kind];
