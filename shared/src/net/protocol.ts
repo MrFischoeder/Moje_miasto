@@ -4,7 +4,7 @@ import type { LiftState } from '../interiors/interiors';
 // Pozycje: liczby całkowite w centymetrach; kąty: int16 (pełny obrót = 65536).
 import type { Command, Entity, EntityKind, InputCmd, PlayerState, SaveState } from '../sim/types';
 
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 export const MSG_INPUT = 1, MSG_SNAPSHOT = 2;
 
 // ---------- kwantyzacja ----------
@@ -25,13 +25,13 @@ export interface InputMsg { seq: number; cmd: InputCmd }
 export function encodeInput(seq: number, c: InputCmd): ArrayBuffer {
   const b = new ArrayBuffer(13), v = new DataView(b);
   v.setUint8(0, MSG_INPUT); v.setUint32(1, seq >>> 0, true);
-  v.setInt8(5, q8(c.f)); v.setInt8(6, q8(c.s)); v.setUint8(7, (c.run ? 1 : 0) | (c.brake ? 2 : 0)); v.setInt8(8, q8(c.lift));
+  v.setInt8(5, q8(c.f)); v.setInt8(6, q8(c.s)); v.setUint8(7, (c.run ? 1 : 0) | (c.brake ? 2 : 0) | (c.crouch ? 4 : 0)); v.setInt8(8, q8(c.lift));
   v.setUint16(9, qAng(c.yaw), true); v.setInt16(11, qSmall(c.pitch), true);
   return b;
 }
 export function decodeInput(b: ArrayBuffer): InputMsg {
   const v = new DataView(b), fl = v.getUint8(7);
-  return { seq: v.getUint32(1, true), cmd: { f: v.getInt8(5) / 127, s: v.getInt8(6) / 127, run: !!(fl & 1), brake: !!(fl & 2), lift: v.getInt8(8) / 127, yaw: dAng(v.getUint16(9, true)), pitch: dSmall(v.getInt16(11, true)) } };
+  return { seq: v.getUint32(1, true), cmd: { f: v.getInt8(5) / 127, s: v.getInt8(6) / 127, run: !!(fl & 1), brake: !!(fl & 2), crouch: !!(fl & 4), lift: v.getInt8(8) / 127, yaw: dAng(v.getUint16(9, true)), pitch: dSmall(v.getInt16(11, true)) } };
 }
 /** To samo wejście, które zobaczy serwer (klient przewiduje na skwantowanych wartościach). */
 export const quantizeInput = (c: InputCmd): InputCmd => decodeInput(encodeInput(0, c)).cmd;
@@ -45,7 +45,7 @@ export const NF = FIELDS.length;
 export type QState = Int32Array;
 
 export function quantize(e: Entity, out: QState = new Int32Array(NF + 1)): QState {
-  out[0] = KINDS.indexOf(e.kind) | (e.air ? 4 : 0) | (e.hide ? 8 : 0) | (Math.min(3, e.pass.length) << 4) | (e.npc ? 64 : 0) | (e.police ? 128 : 0) | (e.parked ? 256 : 0) | (e.amb ? 512 : 0);
+  out[0] = KINDS.indexOf(e.kind) | (e.air ? 4 : 0) | (e.hide ? 8 : 0) | (Math.min(3, e.pass.length) << 4) | (e.npc ? 64 : 0) | (e.police ? 128 : 0) | (e.parked ? 256 : 0) | (e.amb ? 512 : 0) | (e.crouch ? 1024 : 0) | ((e.gun ?? 0) & 3) << 11;
   out[1] = qPos(e.x); out[2] = qPos(e.y); out[3] = qPos(e.z); out[4] = qAng(e.yaw); out[5] = qSmall(e.pitch);
   out[6] = qVel(e.speed); out[7] = qVel(e.vx); out[8] = qVel(e.vy); out[9] = qVel(e.vz); out[10] = qSmall(e.kind === 'walker' ? e.jy ?? 0 : e.roll); out[11] = qSmall(e.tilt); // pieszy: zamiast przechyłu uniesienie skoku
   out[12] = e.reg; out[13] = q8(e.kind === 'walker' ? e.vault ?? 0 : e.lift); /* pieszy: czas przeskoku przez płot */ out[14] = e.driver ?? 0; out[15] = e.owner ?? 0; out[16] = e.v ?? 0;
@@ -55,7 +55,7 @@ const SIZE = [2, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 1];
 
 /** Byt odtworzony po stronie klienta. */
 export function applyQ(e: Entity, q: QState): void {
-  e.kind = KINDS[q[0] & 3]; e.air = !!(q[0] & 4); e.hide = !!(q[0] & 8); e.npc = !!(q[0] & 64); e.police = !!(q[0] & 128); e.parked = !!(q[0] & 256); e.amb = !!(q[0] & 512);
+  e.kind = KINDS[q[0] & 3]; e.air = !!(q[0] & 4); e.hide = !!(q[0] & 8); e.npc = !!(q[0] & 64); e.police = !!(q[0] & 128); e.parked = !!(q[0] & 256); e.amb = !!(q[0] & 512); e.crouch = !!(q[0] & 1024); e.gun = (q[0] >> 11) & 3;
   e.x = dPos(q[1]); e.y = dPos(q[2]); e.z = dPos(q[3]); e.yaw = dAng(q[4]); e.pitch = dSmall(q[5]);
   e.speed = q[6] / 100; e.vx = q[7] / 100; e.vy = q[8] / 100; e.vz = q[9] / 100; e.tilt = dSmall(q[11]);
   e.reg = q[12];
@@ -115,7 +115,10 @@ export type ServerMsg =
   | { t: 'time'; time: number; scale: number }
   /** stan własnego gracza (wysyłany tylko jemu, przy zmianie) */
   | { t: 'loot'; items: import('../game/loot').LootItem[] }
-  | { t: 'me'; hp: number; /** sytość 0..100 (głód) */ food?: number; /** przełączniki deweloperskie */ dv?: import('../sim/types').DevFlags; money: number; wanted: number; dead: boolean; cur: string; taxi?: import('../game/taxi').TaxiInfo | null; cab?: import('../game/cabJob').CabInfo | null; legal?: boolean; owned?: number[]; sold?: string[]; inv?: Record<string, number>; lim?: number; /** respekt (punkt 27) */ rep?: number }
+  | { t: 'me'; hp: number; /** sytość 0..100 (głód) */ food?: number; /** przełączniki deweloperskie */ dv?: import('../sim/types').DevFlags; money: number; wanted: number; dead: boolean; cur: string; taxi?: import('../game/taxi').TaxiInfo | null; cab?: import('../game/cabJob').CabInfo | null; legal?: boolean; owned?: number[]; sold?: string[]; inv?: Record<string, number>; lim?: number; /** respekt (punkt 27) */ rep?: number;
+      /** punkt 28: broń w ręku (klucz WEAPONS), naboje w magazynku, przeładowuje */ gun?: string | null; mag?: number; rl?: boolean }
+  /** strzały w pobliżu (punkt 28): [x, y, z, tx, ty, tz, kod broni, trafienie 0 nic / 1 człowiek / 2 przeszkoda] */
+  | { t: 'shots'; s: number[][] }
   /** zdarzenie na środku ekranu */
   | { t: 'event'; text: string; kind: 'crime' | 'arrest' | 'death' | 'info' }
   /** stan drzwi we wnętrzach: zmiany (albo pełna lista przy dołączeniu) [id, otwarte] */

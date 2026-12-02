@@ -27,6 +27,8 @@ export const vspec = (e: { v?: number }) => VEH[e.v ?? 0] ?? VEH[0];
 
 /** skok pieszego: prędkość początkowa [m/s] (ok. 0,9 m w górę) i grawitacja */
 export const JUMP_V = 4.2, GRAVITY = 9.81;
+/** prędkość kucając [m/s] (COMBAT.crouchV w shared/src/game/combat.ts) */
+const CROUCH_V = 1.6;
 export function walkStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   e.yaw = cmd.yaw; e.pitch = cmd.pitch;
   // skok (spacja / przycisk „Skok”; w trybie pieszym sygnał hamulca): pionowe uniesienie nad podłożem e.jy,
@@ -34,14 +36,16 @@ export function walkStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   let jy = e.jy ?? 0; const base = e.y - jy;
   // potrącony (leży: tilt ≠ 0, ustawia serwer): bez chodzenia i skoku, tylko opadanie po wyrzuceniu w górę
   const down = !!e.tilt;
+  // kucanie (punkt 28): wolniej, bez biegu i skoku
+  const crouch = e.crouch = !!cmd.crouch && !down && !(e.jy ?? 0);
   // przeskok przez płot: skok przy płocie, na który gracz patrzy (World.fenceAhead) – zaplanowany tor zamiast fizyki
   if ((e.vault ?? 0) > 0) return vaultStep(e, dt, w, base);
-  if (cmd.brake && !down && jy <= 0 && (e.vy ?? 0) <= 0) {
+  if (cmd.brake && !down && !crouch && jy <= 0 && (e.vy ?? 0) <= 0) {
     const v = w.fenceAhead(e.x, e.z, e.yaw, base);
     if (v) { e.vx = v.x - e.x; e.vz = v.z - e.z; e.vy = v.h + VAULT_CLEAR; e.vault = 0; return vaultStep(e, dt, w, base); }
     e.vy = JUMP_V;
   }
-  const { f, s } = down ? { f: 0, s: 0 } : cmd, sp = 4.5 * (cmd.run ? 3 : 1);
+  const { f, s } = down ? { f: 0, s: 0 } : cmd, sp = crouch ? CROUCH_V : 4.5 * (cmd.run ? 3 : 1);
   let ground = base;
   if (f || s) {
     const m = Math.min(1, Math.hypot(f, s)) / Math.hypot(f, s), sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);

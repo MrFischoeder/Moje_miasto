@@ -44,6 +44,12 @@ export interface Entity {
   owner: number | null;
   /** wariant pojazdu naziemnego (VEH w sim/vehicles.ts): model, długość, osiągi */
   v?: number;
+  /** pieszy kuca (punkt 28: osłona, niższa sylwetka) */
+  crouch?: boolean;
+  /** pieszy: wychylenie z kucania do strzału do chwili [s zegara gry] (wtedy pełna wysokość) */
+  peekT?: number;
+  /** broń w ręku (GUN_CODE w shared/src/game/combat.ts; 0 / brak = bez broni) */
+  gun?: number;
 }
 
 /** Przełączniki deweloperskie gracza (Ustawienia → Deweloper w telefonie). */
@@ -92,6 +98,13 @@ export interface PlayerState {
    */
   /** kupione rzeczy: nazwa -> liczba */
   inv?: Record<string, number>;
+  /** punkt 28: broń w ręku (klucz WEAPONS) i naboje w magazynkach (klucz broni -> sztuk) */
+  gun?: string | null;
+  mag?: Record<string, number>;
+  /** chwila [s zegara gry], od której wolno strzelić (odstęp strzałów, przeładowanie) */
+  shotAt?: number;
+  /** przeładowanie do chwili [s] (0 / brak = nie przeładowuje) */
+  reloadAt?: number;
   /** warianty aut posiadane legalnie (kupione albo przerejestrowane) */
   owned?: number[];
   viewSeq: number;
@@ -112,6 +125,8 @@ export interface InputCmd {
   lift: number;
   /** kierunek patrzenia pieszego */
   yaw: number; pitch: number;
+  /** pieszy kuca (punkt 28) */
+  crouch?: boolean;
 }
 
 export const NO_INPUT: InputCmd = { f: 0, s: 0, run: false, brake: false, lift: 0, yaw: 0, pitch: 0 };
@@ -149,6 +164,14 @@ export type Command =
   | { type: 'drop'; n: string }
   /** głód (punkt 11): zjedzenie / użycie rzeczy z plecaka */
   | { type: 'eat'; n: string }
+  /** punkt 28: broń do ręki (nazwa z plecaka; null = schowaj), strzał w kierunku (yaw, pitch) – aim: celowanie (luneta), przeładowanie */
+  | { type: 'gun'; n: string | null }
+  | { type: 'shoot'; yaw: number; pitch: number; aim?: boolean }
+  | { type: 'reload' }
+  /** czarny rynek (punkt 28): kupno u kontaktu z półświatka (towar nr item z BLACK_MARKET) */
+  | { type: 'black'; item: number }
+  /** tryb deweloperski: gangsterzy z bronią atakują gracza (test walki) */
+  | { type: 'gang'; n?: number }
   /** tryb deweloperski (Room przepuszcza tylko w grze lokalnej / na serwerze deweloperskim): przełączniki i ustawienie stanu gracza */
   | { type: 'dev'; noHunger?: boolean; noPolice?: boolean; lockWanted?: boolean; food?: number; wanted?: number; hp?: number; money?: number };
 

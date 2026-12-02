@@ -15,7 +15,9 @@ export const LOOT: { n: string; w: number; c: string }[] = [
 export const lootColor = (n: string): string => LOOT.find(q => q.n === n)?.c ?? '#999999';
 /** pojemność plecaka [sztuk], zasięg podnoszenia [m] */
 export const BACKPACK = 12, PICK_R = 1.8;
-export const invCount = (inv: Record<string, number> | undefined): number => { let s = 0; for (const v of Object.values(inv ?? {})) s += v; return s; };
+/** Amunicja liczona w nabojach (punkt 28): nie zajmuje miejsc w plecaku jak przedmioty. */
+export const isAmmo = (n: string): boolean => n.startsWith('Naboje ');
+export const invCount = (inv: Record<string, number> | undefined): number => { let s = 0; for (const [n, v] of Object.entries(inv ?? {})) if (!isAmmo(n)) s += v; return s; };
 
 export class LootService {
   readonly items = new Map<number, LootItem>();

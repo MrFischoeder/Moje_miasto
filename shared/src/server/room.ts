@@ -7,6 +7,8 @@ import { CITY_TZ, GameClock, localTime } from '../transit/clock';
 import { TransitSystem } from '../transit/system';
 import type { TransitData } from '../transit/timetable';
 import { SIM_HZ } from '../sim/loop';
+/** strzały słychać (i widać smugi) do tylu metrów od strzelca (punkt 28) */
+const SHOT_HEAR = 500;
 import type { Command, PlayerState, SaveState } from '../sim/types';
 import type { World } from '../world/world';
 import { TILE_SIZE, tileKey, type TileData } from '../tiles/types';
@@ -172,6 +174,11 @@ export class Room {
       else { const b = (v: unknown) => typeof v === 'boolean' ? v : undefined, n = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : undefined;
         msg = this.sim.command(c.player.id, { type: 'dev', noHunger: b(cmd.noHunger), noPolice: b(cmd.noPolice), lockWanted: b(cmd.lockWanted), food: n(cmd.food), wanted: n(cmd.wanted), hp: n(cmd.hp), money: n(cmd.money) }); }
     }
+    else if (cmd.type === 'gun' && (cmd.n === null || typeof cmd.n === 'string')) msg = this.sim.command(c.player.id, { type: 'gun', n: cmd.n === null ? null : cmd.n.slice(0, 40) });
+    else if (cmd.type === 'shoot' && Number.isFinite(cmd.yaw) && Number.isFinite(cmd.pitch)) msg = this.sim.command(c.player.id, { type: 'shoot', yaw: Number(cmd.yaw), pitch: Number(cmd.pitch), aim: !!cmd.aim });
+    else if (cmd.type === 'reload') msg = this.sim.command(c.player.id, { type: 'reload' });
+    else if (cmd.type === 'black' && Number.isInteger(cmd.item)) msg = this.sim.command(c.player.id, { type: 'black', item: cmd.item });
+    else if (cmd.type === 'gang') msg = this.opt.local || this.opt.dev ? this.sim.command(c.player.id, { type: 'gang', n: Number(cmd.n) || 3 }) : 'Tryb deweloperski jest wyłączony na tym serwerze.';
     else if (cmd.type === 'eat' && typeof cmd.n === 'string') msg = this.sim.command(c.player.id, { type: 'eat', n: cmd.n.slice(0, 40) });
     else if (cmd.type === 'spawnAt' && Number.isInteger(cmd.i)) msg = this.sim.command(c.player.id, { type: 'spawnAt', i: cmd.i });
     else if (cmd.type === 'goStation' && Number.isInteger(cmd.station)) msg = this.sim.command(c.player.id, { type: 'goStation', station: cmd.station, street: !!cmd.street });
@@ -273,13 +280,20 @@ export class Room {
     for (const c of this.clients.values()) {
       const p = c.player, tx = this.sim.taxi?.info(p.id) ?? null, cab = this.sim.cab?.info(p.id) ?? null, veh = p.vehicle != null ? this.sim.entities.get(p.vehicle) : undefined;
       const legal = !!veh && veh.kind === 'car' && veh.legal === p.id, owned = p.owned ?? [];
-      const sig = `${Math.round(p.hp)}|${Math.round(p.food ?? 100)}|${JSON.stringify(p.dev ?? {})}|${p.money.toFixed(2)}|${p.wanted}|${p.dead > 0}|${tx ? `${tx.st}:${tx.id}:${Math.round(tx.eta / 5)}:${tx.fare}` : ''}|${cab ? `${cab.st}:${cab.target}:${cab.pay}:${cab.earned}` : ''}|${legal}|${owned.join(',')}|${veh?.kind ?? ''}|${this.sim.market?.sold.size ?? 0}|${JSON.stringify(p.inv ?? {})}|${this.sim.trafficRules?.limit(p.id) ?? 0}|${p.rep ?? 0}`;
+      const sig = `${Math.round(p.hp)}|${Math.round(p.food ?? 100)}|${JSON.stringify(p.dev ?? {})}|${p.money.toFixed(2)}|${p.wanted}|${p.dead > 0}|${tx ? `${tx.st}:${tx.id}:${Math.round(tx.eta / 5)}:${tx.fare}` : ''}|${cab ? `${cab.st}:${cab.target}:${cab.pay}:${cab.earned}` : ''}|${legal}|${owned.join(',')}|${veh?.kind ?? ''}|${this.sim.market?.sold.size ?? 0}|${JSON.stringify(p.inv ?? {})}|${this.sim.trafficRules?.limit(p.id) ?? 0}|${p.rep ?? 0}|${p.gun ?? ''}:${p.gun ? p.mag?.[p.gun] ?? 0 : ''}:${(p.reloadAt ?? 0) > this.sim.fight.t}`;
       // przedmioty do podniesienia w pobliżu (przy zmianie zestawu)
       { const w = this.sim.entities.get(p.walker); if (w) { const it = this.sim.loot.around(w.x, w.z); const ls = it.map(q => q.id).join(','); if (ls !== c.lootSig) { c.lootSig = ls; this.sendJson(c.conn, { t: 'loot', items: it }); } } }
-      if (sig !== c.meSig) { c.meSig = sig; this.sendJson(c.conn, { t: 'me', hp: Math.round(p.hp), food: Math.round(p.food ?? 100), dv: p.dev ?? {}, money: p.money, wanted: p.wanted, dead: p.dead > 0, cur: R?.money.cur ?? 'zł', taxi: tx, cab, legal, owned, sold: [...(this.sim.market?.sold ?? [])].slice(-60), inv: p.inv ?? {}, lim: this.sim.trafficRules?.limit(p.id) ?? 0, rep: p.rep ?? 0 }); }
+      if (sig !== c.meSig) { c.meSig = sig; this.sendJson(c.conn, { t: 'me', hp: Math.round(p.hp), food: Math.round(p.food ?? 100), dv: p.dev ?? {}, money: p.money, wanted: p.wanted, dead: p.dead > 0, cur: R?.money.cur ?? 'zł', taxi: tx, cab, legal, owned, sold: [...(this.sim.market?.sold ?? [])].slice(-60), inv: p.inv ?? {}, lim: this.sim.trafficRules?.limit(p.id) ?? 0, rep: p.rep ?? 0, gun: p.gun ?? null, mag: p.gun ? p.mag?.[p.gun] ?? 0 : 0, rl: (p.reloadAt ?? 0) > this.sim.fight.t }); }
     }
     if (this.sim.doorEvents.length) this.broadcast({ t: 'doors', s: this.sim.doorEvents.splice(0) });
     if (this.sim.liftEvents.length) this.broadcast({ t: 'lifts', s: this.sim.liftEvents.splice(0) });
+    if (this.sim.fight.shots.length) { // strzały: do graczy w zasięgu słuchu (SHOT_HEAR m od strzelca)
+      const all = this.sim.fight.shots.splice(0);
+      for (const c of this.clients.values()) {
+        const me = this.sim.entities.get(c.player.vehicle ?? c.player.walker); if (!me) continue;
+        const s = all.filter(q => Math.hypot(q[0] - me.x, q[2] - me.z) < SHOT_HEAR); if (s.length) this.sendJson(c.conn, { t: 'shots', s });
+      }
+    }
     if (R) for (const e of R.events.splice(0)) { const c = this.clients.get(e.pid); if (c) this.sendJson(c.conn, { t: 'event', text: e.text, kind: e.kind }); }
   }
 

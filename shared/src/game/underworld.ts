@@ -19,7 +19,8 @@ export function rankOf(rep: number): { i: number; name: string; next: number | n
 
 /** Nielegalny towar w plecaku: przepada przy zatrzymaniu (dodatkowa grzywna) i po śmierci. */
 export const TOWAR = 'Paczka z towarem';
-export const ILLEGAL = new Set([TOWAR]);
+/** Karabin szturmowy i amunicja do niego (czarny rynek, punkt 28) też są nielegalne. */
+export const ILLEGAL = new Set([TOWAR, 'Karabin', 'Naboje 5,56 mm']);
 /** dodatkowa grzywna za nielegalny towar przy zatrzymaniu [zł] */
 export const TOWAR_FINE = 300;
 

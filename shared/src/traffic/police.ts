@@ -23,12 +23,18 @@ interface Unit { car: Entity; target: number; path: XZ[]; pathAt: number; stuck:
 
 /** Radiowozy na poziom poszukiwania. */
 export const UNITS = [0, 1, 2, 3, 4, 6];
+/** przy uzbrojonym graczu radiowóz staje w tej odległości [m] (punkt 28) */
+export const ARMED_STOP = 45;
 const SEE_R = 150, DESPAWN_R = 320, CHASE_R = 1500, OFFICER_V = 6.2, ARREST_R = 1.8, ARREST_T = 1.6;
 const wrap = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
 export class Police {
   readonly units: Unit[] = [];
   private lastSpawn = -99;
+  /** punkt 28: policjant prowadzony przez walkę (shared/src/game/fight.ts) – nie biegnie zatrzymać, nie zatrzymuje */
+  engaged: (id: number) => boolean = () => false;
+  /** punkt 28: gracz groźny (strzela) – radiowóz staje dalej (ARMED_STOP m), policjanci wysiadają do walki */
+  armed: (p: PlayerState) => boolean = () => false;
   constructor(private host: PoliceHost) {}
 
   /** Byty policji (radiowozy i policjanci). */
@@ -46,6 +52,12 @@ export class Police {
   /** Potrącony policjant znika z jednostki. */
   knockOfficer(id: number): boolean {
     for (const u of this.units) { const i = u.officers.findIndex(o => o.e.id === id); if (i >= 0) { u.officers.splice(i, 1); this.host.despawn(id); return true; } }
+    return false;
+  }
+
+  /** Policjant wypada z jednostki bez znikania (zastrzelony: ciało zostaje, prowadzi je walka). */
+  dropOfficer(id: number): boolean {
+    for (const u of this.units) { const i = u.officers.findIndex(o => o.e.id === id); if (i >= 0) { u.officers.splice(i, 1); return true; } }
     return false;
   }
 
@@ -71,12 +83,12 @@ export class Police {
       const R = tgt && !u.leaving ? CHASE_R : DESPAWN_R;
       const near = players.some(q => { const e = H.entity(q.vehicle ?? q.walker); return e && Math.hypot(e.x - u.car.x, e.z - u.car.z) < R; });
       if (!near || (u.leaving && t - u.leaving > 20)) { this.remove(u); continue; }
-      this.drive(u, tgt, dt, t);
+      this.drive(u, tgt, dt, t, !!p && this.armed(p));
       this.foot(u, p, tgt, dt);
     }
   }
 
-  private drive(u: Unit, tgt: Entity | undefined, dt: number, t: number): void {
+  private drive(u: Unit, tgt: Entity | undefined, dt: number, t: number, armed = false): void {
     const c = u.car, W = this.host.world, cmd: InputCmd = { ...NO_INPUT };
     if (u.officers.some(o => !o.back) || !tgt) { cmd.brake = true; carStep(c, cmd, dt, W); return; }
     const d = Math.hypot(tgt.x - c.x, tgt.z - c.z);
@@ -102,13 +114,13 @@ export class Police {
     if (u.rev > 0) { u.rev -= dt; cmd.f = -1; cmd.s = Math.sign(diff); }
     else {
       cmd.s = Math.max(-1, Math.min(1, -diff * 2.2)); cmd.f = slow ? (Math.abs(c.speed) > 9 ? -1 : .35) : Math.abs(c.speed) > 22 ? 0 : 1; cmd.run = false;
-      if (d < 14 && tgtSlow) { cmd.f = 0; cmd.brake = true; }
+      if ((d < 14 && tgtSlow) || (armed && d < ARMED_STOP)) { cmd.f = 0; cmd.brake = true; }
       if (Math.abs(c.speed) < .8 && cmd.f > 0) { u.stuck += dt; if (u.stuck > 2.2) { u.rev = 1.4; u.stuck = 0; } } else u.stuck = 0;
     }
     carStep(c, cmd, dt, W);
     // policjanci wysiadają przy stojącym celu (albo gdy radiowóz dalej nie dojedzie: koniec trasy, cel blisko)
     const endOfRoad = d < 80 && d > 16 && !u.path.length && Math.abs(c.speed) < 1 && u.stuck > 1;
-    if (((d < 16 && tgtSlow) || endOfRoad) && Math.abs(c.speed) < 1.5 && !u.officers.length) {
+    if (((d < 16 && tgtSlow) || endOfRoad || (armed && d < ARMED_STOP + 5)) && Math.abs(c.speed) < 1.5 && !u.officers.length) {
       for (const side of [-1, 1]) {
         const rx = Math.cos(c.yaw) * side * 1.8, rz = -Math.sin(c.yaw) * side * 1.8;
         const e = this.host.spawn('walker', c.x + rx, c.y, c.z + rz, c.yaw); e.npc = true; e.police = true;
@@ -120,6 +132,7 @@ export class Police {
   private foot(u: Unit, p: PlayerState | undefined, tgt: Entity | undefined, dt: number): void {
     const W = this.host.world;
     for (const o of [...u.officers]) {
+      if (this.engaged(o.e.id)) { o.t = 0; continue; }
       const e = o.e, far = !tgt || Math.hypot(tgt.x - u.car.x, tgt.z - u.car.z) > 45;
       if (far) o.back = true;
       const goal: XZ = o.back || !tgt ? [u.car.x, u.car.z] : [tgt.x, tgt.z];

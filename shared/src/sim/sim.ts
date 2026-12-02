@@ -1,7 +1,10 @@
 // Symulacja gry: stały krok, byty, gracze, polecenia. Bez three.js i DOM,
 // więc ten sam kod działa w przeglądarce i na serwerze Node.js.
 import { TrafficRules } from '../game/trafficRules';
-import { BACKPACK, invCount, LootService } from '../game/loot';
+import { BACKPACK, invCount, isAmmo, LootService } from '../game/loot';
+import { Fight } from '../game/fight';
+import { BLACK_MARKET, COMBAT, GUN_CODE, WEAPONS, type WeaponKey } from '../game/combat';
+import { NPCS, rankOf } from '../game/underworld';
 import { spawnsOf } from '../game/spawns';
 import { VEH } from './vehicles';
 import { TILE_SIZE, tileKey } from '../tiles/types';
@@ -103,6 +106,8 @@ export class Simulation {
       place: (p, x, z) => this.place(p, x, z),
       bodies: () => this.bodies,
     });
+    this.rules.police.engaged = id => this.fight.engaged(id);
+    this.rules.police.armed = p => this.fight.dangerous(p);
     const sim = this;
     this.taxi = new TaxiService({
       world: this.world, graph: () => sim.traffic?.graph ?? null,
@@ -187,7 +192,24 @@ export class Simulation {
     v.speed = 0; this.enter(p, v); return true;
   }
 
-  constructor(readonly world: World) { this.loot = new LootService(this.world); }
+  /** walka i strzały (punkt 28): shared/src/game/fight.ts */
+  readonly fight: Fight;
+  constructor(readonly world: World) {
+    this.loot = new LootService(this.world);
+    const sim = this;
+    this.fight = new Fight({
+      world, entities: () => this.entities.values(), players: () => this.players.values(), entity: id => this.entities.get(id),
+      spawn: (k, x, y, z, yaw) => this.spawn(k, x, y, z, yaw), despawn: id => { this.entities.delete(id); },
+      get rules() { return sim.rules; }, get peds() { return sim.peds; },
+      officers: function* () { if (sim.rules) for (const e of sim.rules.police.entities()) if (e.kind === 'walker') yield e; },
+      dropOfficer: id => { sim.rules?.police.dropOfficer(id); },
+      sidewalk: (x, z) => {
+        const g = sim.peds?.graph, n = g?.nearest(x, z);
+        if (g && n) { const q = { x: 0, z: 0, yaw: 0 }; g.pose(n.e, n.s, 0, q); return [q.x, q.z]; }
+        return world.blocked(x, z) ? null : [x, z];
+      },
+    });
+  }
 
   // ---------- byty ----------
   spawn(kind: EntityKind, x: number, y: number, z: number, yaw = 0): Entity {
@@ -266,6 +288,11 @@ export class Simulation {
       this.unstuck.set(p.id, 300); return;
     }
     if (c.type === 'shopBuy') return this.shopBuy(p, Number(c.poi), Number(c.item));
+    if (c.type === 'gun') { this.fight.t = this.tick * SIM_DT; return this.fight.draw(p, c.n == null ? null : String(c.n)); }
+    if (c.type === 'shoot') { this.fight.t = this.tick * SIM_DT; return this.fight.shoot(p, Number(c.yaw), Number(c.pitch), !!c.aim); }
+    if (c.type === 'reload') { this.fight.t = this.tick * SIM_DT; return this.fight.reload(p); }
+    if (c.type === 'black') return this.blackBuy(p, Number(c.item));
+    if (c.type === 'gang') { this.fight.t = this.tick * SIM_DT; const n = this.fight.spawnGang(p, Math.max(1, Math.min(6, Math.round(Number(c.n) || 3)))); return n ? `🛠 Gangsterzy z bronią: ${n}.` : 'Brak miejsca na gangsterów.'; }
     if (c.type === 'pickup') { // podniesienie przedmiotu do plecaka
       if (p.vehicle != null || p.ride) return;
       const w = this.entity(p.walker), q = this.loot.nearest(w.x, w.z, w.y); if (!q) return 'Nic tu nie leży.';
@@ -380,6 +407,13 @@ export class Simulation {
 
   endStep(): void {
     this.stepPicks();
+    for (const p of this.players.values()) { // broń w ręku widoczna tylko pieszo; wyrzucona z plecaka – z ręki
+      const w = this.entities.get(p.walker); if (!w) continue;
+      const wk = p.gun as WeaponKey | null | undefined, wp = wk ? WEAPONS[wk] : null;
+      if (wp && !p.inv?.[wp.name]) p.gun = null;
+      w.gun = p.gun && p.vehicle == null && !p.ride && !p.dead ? GUN_CODE[p.gun as WeaponKey] : 0;
+    }
+    this.fight.step(SIM_DT, this.tick * SIM_DT);
     this.loot.step(SIM_DT, [...this.players.values()].filter(p => p.vehicle == null && !p.dead).map(p => this.entity(p.walker)));
     for (const [pid, n] of this.unstuck) {
       const p = this.players.get(pid); if (!p || n <= 0) { this.unstuck.delete(pid); continue; } this.unstuck.set(pid, n - 1);
@@ -724,12 +758,26 @@ export class Simulation {
     const price = Math.round(it.price * (this.world.key === 'londyn' ? .35 : 1) * 100) / 100;
     if (p.money < price) return `${k.clerk}: „Brakuje panu ${(price - p.money).toFixed(2)} ${cur}.”`;
     // lokal gastronomiczny: posiłek na miejscu (bez plecaka); sklep: towar do plecaka (jedzenie i leki – z telefonu)
-    const here = EAT_HERE.has(k.k) && (it.food || it.heal);
-    if (!here && invCount(p.inv) >= BACKPACK) return `Plecak pełny (${BACKPACK} rzeczy) – wyrzuć coś w telefonie (Plecak).`;
+    const here = EAT_HERE.has(k.k) && (it.food || it.heal), ammo = isAmmo(it.n);
+    if (!here && !ammo && invCount(p.inv) >= BACKPACK) return `Plecak pełny (${BACKPACK} rzeczy) – wyrzuć coś w telefonie (Plecak).`;
     p.money = Math.round((p.money - price) * 100) / 100;
     if (here) { const got = consume(p, it); return `${k.clerk}: „Smacznego!” ${it.n} za ${price.toFixed(2)} ${cur}${got ? ` (${got})` : ''}.`; }
-    const inv = p.inv ??= {}; inv[it.n] = (inv[it.n] ?? 0) + 1;
+    const inv = p.inv ??= {}, pack = ammo ? COMBAT.ammoPack[it.n] ?? 10 : 1; inv[it.n] = (inv[it.n] ?? 0) + pack;
+    if (ammo) return `${k.clerk}: „Proszę bardzo.” ${it.n} (${pack} szt.) za ${price.toFixed(2)} ${cur} – masz ${inv[it.n]}.`;
     return `${k.clerk}: „Proszę bardzo.” ${it.n} za ${price.toFixed(2)} ${cur}${it.food || it.heal ? ' – w plecaku (zjedz / użyj w telefonie: Plecak)' : ''}.`;
+  }
+
+  /** Czarny rynek (punkt 28): kupno broni u kontaktu z półświatka przez telefon (ranga, pieniądze, plecak); dostawa od ręki. */
+  blackBuy(p: PlayerState, item: number): string {
+    const it = BLACK_MARKET[item]; if (!it) return 'Nie ma takiego towaru.';
+    const who = NPCS.find(n => n.id === it.from)?.name ?? 'Kontakt', cur = this.rules?.money.cur ?? 'zł', r = rankOf(p.rep ?? 0);
+    if (r.i < it.rank) return `${who}: „Nie znam cię. Pogadamy, jak coś znaczysz w mieście.”`;
+    const price = Math.round(it.price * (this.world.key === 'londyn' ? .35 : 1));
+    if (p.money < price) return `${who}: „${price} ${cur} albo nic.”`;
+    const ammo = isAmmo(it.n); if (!ammo && invCount(p.inv) >= BACKPACK) return `Plecak pełny (${BACKPACK} rzeczy).`;
+    p.money = Math.round((p.money - price) * 100) / 100;
+    const inv = p.inv ??= {}, n = ammo ? COMBAT.ammoPack[it.n] ?? 10 : 1; inv[it.n] = (inv[it.n] ?? 0) + n;
+    return `${who}: „Masz, i nie mów, skąd.” ${it.n}${ammo ? ` (${n} szt.)` : ''} za ${price} ${cur}.`;
   }
 
   // ---------- auta gracza: salon i dziupla ----------
