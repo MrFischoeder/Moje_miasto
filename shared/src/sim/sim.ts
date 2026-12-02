@@ -14,6 +14,7 @@ import { TaxiService } from '../game/taxi';
 import { CabJobs } from '../game/cabJob';
 import { MarketService } from '../game/marketService';
 import { isOpen, shopKind, SHOP_R } from '../game/shops';
+import { consumable, consume, EAT_HERE, HUNGER } from '../game/hunger';
 import { shopAlarm, type Front } from '../game/shopfronts';
 import { INTERCOM_LINES, intercomAnswer } from '../game/intercom';
 import { toWorld } from '../interiors/geom';
@@ -202,7 +203,7 @@ export class Simulation {
     if (at) { Object.assign(w, at); const g = this.world.support(w.x, w.z, w.y); w.reg = g && g.r ? g.r.id : -1; }
     const used = new Set([...this.players.values()].map(q => q.color));
     const color = PLAYER_COLORS.find(c => !used.has(c)) ?? PLAYER_COLORS[this.players.size % PLAYER_COLORS.length];
-    const p: PlayerState = { id: w.id, name, walker: w.id, vehicle: null, passenger: false, ride: null, color, hp: 100, money: START_MONEY, wanted: 0, seenAt: 0, hurtAt: 0, dead: 0, viewSeq: 1, viewYaw: w.yaw, viewPitch: w.pitch };
+    const p: PlayerState = { id: w.id, name, walker: w.id, vehicle: null, passenger: false, ride: null, color, hp: 100, food: HUNGER.max, money: START_MONEY, wanted: 0, seenAt: 0, hurtAt: 0, dead: 0, viewSeq: 1, viewYaw: w.yaw, viewPitch: w.pitch };
     w.owner = p.id;
     this.players.set(p.id, p);
     return p;
@@ -228,6 +229,7 @@ export class Simulation {
   /** Polecenie gracza; zwraca komunikat dla gracza (np. „drzwi zamknięte”) albo undefined. */
   command(pid: number, c: Command): string | undefined {
     const p = this.players.get(pid); if (!p || p.dead) return;
+    if (c.type === 'eat') return this.eat(p, String(c.n));
     if (p.ride) {
       if (c.type === 'goStation') { this.leaveRide(p, null); }
       else if (c.type === 'enter' || c.type === 'alight' || c.type === 'mode') return this.alight(p);
@@ -589,8 +591,18 @@ export class Simulation {
     w.pitch = 0; p.viewSeq++; p.viewYaw = w.yaw; p.viewPitch = 0;
   }
 
+  /** Głód (punkt 11): zjedzenie / użycie rzeczy z plecaka (także w pojeździe, komunikacji i windzie). */
+  eat(p: PlayerState, n: string): string {
+    const inv = p.inv ?? {}; if (!inv[n]) return 'Nie masz tego w plecaku.';
+    const v = consumable(n); if (!v) return `${n} – tego nie da się zjeść ani użyć.`;
+    const full = !v.food || (p.food ?? HUNGER.max) >= HUNGER.max - 2;
+    if (full && (!v.heal || p.hp >= 100)) return v.food ? 'Nie jesteś głodny.' : 'Nie potrzebujesz tego teraz (pełne zdrowie).';
+    inv[n]--; if (inv[n] <= 0) delete inv[n];
+    const got = consume(p, v); return `${v.food ? 'Zjedzono' : 'Użyto'}: ${n}${got ? ` (${got})` : ''}.`;
+  }
+
   // ---------- sklepy i lokale (ekspedient) ----------
-  /** Zakup u ekspedienta: sklep otwarty, gracz pieszo przy sklepie, pieniądze; jedzenie i leki leczą. */
+  /** Zakup u ekspedienta: sklep otwarty, gracz pieszo przy sklepie, pieniądze; w lokalu posiłek na miejscu, w sklepie do plecaka. */
   shopBuy(p: PlayerState, poiId: number, item: number): string {
     if (p.vehicle != null || p.ride) return 'Wysiądź i podejdź do sklepu.';
     const w = this.entity(p.walker); let poi = null;
@@ -605,11 +617,13 @@ export class Simulation {
     if (!isOpen(k, h)) return `Zamknięte. Otwarte ${k.open}:00–${k.close}:00.`;
     const price = Math.round(it.price * (this.world.key === 'londyn' ? .35 : 1) * 100) / 100;
     if (p.money < price) return `${k.clerk}: „Brakuje panu ${(price - p.money).toFixed(2)} ${cur}.”`;
-    if (invCount(p.inv) >= BACKPACK) return `Plecak pełny (${BACKPACK} rzeczy) – wyrzuć coś w telefonie (Plecak).`;
+    // lokal gastronomiczny: posiłek na miejscu (bez plecaka); sklep: towar do plecaka (jedzenie i leki – z telefonu)
+    const here = EAT_HERE.has(k.k) && (it.food || it.heal);
+    if (!here && invCount(p.inv) >= BACKPACK) return `Plecak pełny (${BACKPACK} rzeczy) – wyrzuć coś w telefonie (Plecak).`;
     p.money = Math.round((p.money - price) * 100) / 100;
+    if (here) { const got = consume(p, it); return `${k.clerk}: „Smacznego!” ${it.n} za ${price.toFixed(2)} ${cur}${got ? ` (${got})` : ''}.`; }
     const inv = p.inv ??= {}; inv[it.n] = (inv[it.n] ?? 0) + 1;
-    if (it.heal && p.hp < 100) p.hp = Math.min(100, p.hp + it.heal);
-    return `${k.clerk}: „Proszę bardzo.” ${it.n} za ${price.toFixed(2)} ${cur}${it.heal ? ` (+${it.heal} zdrowia)` : ''}.`;
+    return `${k.clerk}: „Proszę bardzo.” ${it.n} za ${price.toFixed(2)} ${cur}${it.food || it.heal ? ' – w plecaku (zjedz / użyj w telefonie: Plecak)' : ''}.`;
   }
 
   // ---------- auta gracza: salon i dziupla ----------
@@ -743,7 +757,7 @@ export class Simulation {
       if (c.kind === 'walker') { const g = this.world.support(c.x, c.z, c.y); c.reg = g && g.r ? g.r.id : -1; }
       this.entities.set(c.id, c);
     }
-    for (const p of s.players) this.players.set(p.id, { ...p, hp: p.hp ?? 100, money: p.money ?? START_MONEY, wanted: p.wanted ?? 0, seenAt: 0, hurtAt: 0, dead: 0, ride: null, passenger: p.passenger ?? false, color: p.color ?? PLAYER_COLORS[0], viewSeq: p.viewSeq + 1 });
+    for (const p of s.players) this.players.set(p.id, { ...p, hp: p.hp ?? 100, food: p.food ?? HUNGER.max, money: p.money ?? START_MONEY, wanted: p.wanted ?? 0, seenAt: 0, hurtAt: 0, dead: 0, ride: null, passenger: p.passenger ?? false, color: p.color ?? PLAYER_COLORS[0], viewSeq: p.viewSeq + 1 });
     for (const e of this.entities.values()) { e.pass ??= []; e.hide ??= false; }
   }
 }

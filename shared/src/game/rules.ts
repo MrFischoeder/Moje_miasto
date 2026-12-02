@@ -1,6 +1,7 @@
 // Zasady gry: przestępstwa i poziom poszukiwania, zdrowie, potrącenia, śmierć i odrodzenie, zatrzymanie, pieniądze.
 // Liczone na serwerze (autorytatywnie); gracz dostaje swój stan i zdarzenia.
 import type { Entity, PlayerState } from '../sim/types';
+import { consume, HUNGER } from './hunger';
 import type { World } from '../world/world';
 import type { Pedestrians } from '../traffic/peds';
 import type { Traffic } from '../traffic/traffic';
@@ -10,7 +11,7 @@ import { rng } from '../util/rng';
 import type { Item } from '../interiors/plan';
 import LOOT from '../interiors/data/lupy.json';
 
-interface LootTable { p: number; money: number[]; items: (string | number)[][]; crime?: (string | number)[]; heal?: number }
+interface LootTable { p: number; money: number[]; items: (string | number)[][]; crime?: (string | number)[]; heal?: number; /** sytość (głód): podjadanie z lodówki */ food?: number }
 const TABLES = LOOT.tabele as unknown as Record<string, LootTable>;
 
 export interface GameEvent { pid: number; text: string; kind: 'crime' | 'arrest' | 'death' | 'info' }
@@ -97,6 +98,7 @@ export class Rules {
       if (m > 0) { p.money = Math.round((p.money + m) * 100) / 100; got.push(`+${m} ${this.money.cur}`); }
       for (const [name, ch] of tb.items) if (R() < (ch as number)) got.push(name as string);
       if (tb.heal && p.hp < 100) { p.hp = Math.min(100, p.hp + tb.heal); got.push(`+${tb.heal} zdrowia`); }
+      if (tb.food && (p.food ?? HUNGER.max) < HUNGER.max - 2) got.push(consume(p, { food: tb.food }) + ' (podjadasz)');
     }
     this.ev(p, `${it.n}: ${got.length ? got.join(', ') : 'nic'}`, got.length ? 'info' : 'info');
     if (tb.crime) this.crime(p, tb.crime[0] as number, tb.crime[1] as string);
@@ -129,14 +131,19 @@ export class Rules {
       if (p.dead > 0) {
         p.dead -= dt;
         if (p.dead <= 0) {
-          p.dead = 0; p.hp = 100; const w = H.entity(p.walker); if (w) w.tilt = 0;
+          p.dead = 0; p.hp = 100; p.food = Math.max(p.food ?? 0, 60); // szpital: kroplówka const w = H.entity(p.walker); if (w) w.tilt = 0;
           const at = this.nearestPoi(p, ['hospital', 'clinic']); if (at) H.place(p, at[0], at[1]);
           this.ev(p, 'Wypisany ze szpitala', 'info');
         }
         continue;
       }
-      // regeneracja zdrowia po 8 s bez obrażeń
-      if (p.hp < 100 && t - p.hurtAt > 8) p.hp = Math.min(100, p.hp + 4 * dt);
+      // głód (punkt 11): sytość spada (szybciej w biegu); przy niskiej brak regeneracji, przy zerowej zdrowie spada do HUNGER.floorHp
+      const f0 = p.food ?? HUNGER.max, w = p.vehicle == null ? H.entity(p.walker) : null, run = !!w && Math.hypot(w.vx, w.vz) > 6;
+      const f1 = p.food = Math.max(0, f0 - HUNGER.drain * (run ? HUNGER.runMul : 1) * dt);
+      for (const lv of HUNGER.warn) if (f0 > lv && f1 <= lv) this.ev(p, lv === 0 ? '🍽 Głodujesz! Tracisz zdrowie – zjedz coś (plecak w telefonie, sklep, bar, restauracja).' : lv === 10 ? '🍽 Jesteś bardzo głodny – zdrowie się nie odnawia.' : '🍽 Robisz się głodny – czas coś zjeść.', 'info');
+      if (f1 <= 0 && p.hp > HUNGER.floorHp) p.hp = Math.max(HUNGER.floorHp, p.hp - HUNGER.starveDmg * dt);
+      // regeneracja zdrowia po 8 s bez obrażeń (tylko gdy gracz nie jest głodny)
+      if (p.hp < 100 && t - p.hurtAt > 8 && f1 >= HUNGER.noRegen) p.hp = Math.min(100, p.hp + 4 * dt);
       // gwiazdki wygasają, gdy policja nie widzi gracza
       if (p.wanted && t - p.seenAt > 30 + 10 * p.wanted) { p.wanted--; p.seenAt = t; this.ev(p, p.wanted ? `Poziom poszukiwania spada: ${'★'.repeat(p.wanted)}` : 'Zgubiłeś policję', 'info'); }
     }

@@ -7,6 +7,7 @@ import { NPCS } from '@miasto/shared/game/jobs';
 import { CAB_OK, CAR_PRICE, DZIUPLA, REREG_SHARE } from '@miasto/shared/game/cars';
 import { VEH } from '@miasto/shared/sim/vehicles';
 import { isOpen, shopKind } from '@miasto/shared/game/shops';
+import { consumable, EAT_HERE, hungerText } from '@miasto/shared/game/hunger';
 import type { TilePoi } from '@miasto/shared/tiles/types';
 import type { ServerMsg } from '@miasto/shared/net/protocol';
 import type { Game } from '../game/game';
@@ -273,12 +274,15 @@ export class Phone {
   backpackApp(): void {
     const render = () => {
       const { page } = this.page('Plecak', () => this.home()), list = h('div', 'list'), inv = this.game.session?.me.inv ?? {}, n = invCount(inv);
-      list.append(h('div', 'empty', `Zajęte: <b>${n} / ${BACKPACK}</b> rzeczy`));
+      const fd = Math.round(this.game.session?.me.food ?? 100);
+      list.append(h('div', 'empty', `Zajęte: <b>${n} / ${BACKPACK}</b> rzeczy · 🍽 sytość: <b>${fd}%</b> (${hungerText(fd)})`));
       const keys = Object.keys(inv).filter(k => inv[k] > 0).sort((a, b) => a.localeCompare(b, 'pl'));
       if (!keys.length) list.append(h('div', 'empty', 'Plecak jest pusty.<br>Podnoś rzeczy leżące w mieście (E / przycisk „Podnieś”) albo kup coś w sklepie.'));
       for (const k of keys) {
-        const r = h('div', 'row', `<div class="av" style="background:${lootColor(k)}">🎒</div><div class="tx"><b>${esc(k)}</b><span>${inv[k]} szt.</span></div>`);
-        const b = h('button', 'btn no', 'Wyrzuć'); b.style.marginLeft = 'auto'; b.onclick = () => { this.game.session?.sendCommand({ type: 'drop', n: k }); setTimeout(render, 400); };
+        const cv = consumable(k), val = cv ? [cv.food ? `+${cv.food} sytości` : '', cv.heal ? `+${cv.heal} zdrowia` : ''].filter(Boolean).join(', ') : '';
+        const r = h('div', 'row', `<div class="av" style="background:${lootColor(k)}">${cv?.food ? '🍽' : cv ? '💊' : '🎒'}</div><div class="tx"><b>${esc(k)}</b><span>${inv[k]} szt.${val ? ' · ' + val : ''}</span></div>`);
+        if (cv) { const e = h('button', 'btn ok', cv.food ? 'Zjedz' : 'Użyj'); e.style.marginLeft = 'auto'; e.onclick = () => { this.game.session?.sendCommand({ type: 'eat', n: k }); setTimeout(render, 400); }; r.append(e); }
+        const b = h('button', 'btn no', 'Wyrzuć'); if (!cv) b.style.marginLeft = 'auto'; b.onclick = () => { this.game.session?.sendCommand({ type: 'drop', n: k }); setTimeout(render, 400); };
         r.append(b); list.append(r);
       }
       page.append(list);
@@ -328,13 +332,13 @@ export class Phone {
     this.toggle(true);
     const render = () => {
       const { page } = this.page(name, () => this.home()), s = this.game.session, cur = s?.me.cur ?? 'zł', k = shopKind(p), list = h('div', 'list');
-      const lt = this.game.transit?.local(), hour = lt ? lt.sec / 3600 : 12, open = isOpen(k, hour), sc = this.game.world?.key === 'londyn' ? .35 : 1;
+      const lt = this.game.transit?.local(), hour = lt ? lt.sec / 3600 : 12, open = isOpen(k, hour), here = EAT_HERE.has(k.k), sc = this.game.world?.key === 'londyn' ? .35 : 1;
       list.append(h('div', 'row', `<div class="av" style="background:${open ? '#30d158' : '#8e8e93'}">🧑‍💼</div><div class="tx"><b>${esc(k.clerk)} · ${esc(k.k)}</b><span>${open ? 'Otwarte' : 'Zamknięte'} · ${k.open}:00–${k.close}:00 · twoje pieniądze: ${(s?.me.money ?? 0).toFixed(2)} ${esc(cur)}</span></div>`));
       if (!open) list.append(h('div', 'empty', 'Sklep jest teraz zamknięty. Wróć w godzinach otwarcia.'));
       k.items.forEach((it, i) => {
         const price = Math.round(it.price * sc * 100) / 100, have = s?.me.inv?.[it.n] ?? 0;
-        const r = h('div', 'row', `<div class="av" style="background:#3a3a3c">🛒</div><div class="tx"><b>${esc(it.n)}</b><span>${price.toFixed(2)} ${esc(cur)}${it.heal ? ` · +${it.heal} zdrowia` : ''}${have ? ` · masz: ${have}` : ''}</span></div>`);
-        if (open) { const b = h('button', 'btn ok', 'Kup'); b.onclick = e => { e.stopPropagation(); s?.sendCommand({ type: 'shopBuy', poi: p.id, item: i }); setTimeout(render, 500); }; r.append(b); }
+        const r = h('div', 'row', `<div class="av" style="background:#3a3a3c">🛒</div><div class="tx"><b>${esc(it.n)}</b><span>${price.toFixed(2)} ${esc(cur)}${it.food ? ` · +${it.food} sytości` : ''}${it.heal ? ` · +${it.heal} zdrowia` : ''}${here && (it.food || it.heal) ? ' · na miejscu' : have ? ` · masz: ${have}` : ''}</span></div>`);
+        if (open) { const b = h('button', 'btn ok', here && (it.food || it.heal) ? 'Zamów' : 'Kup'); b.onclick = e => { e.stopPropagation(); s?.sendCommand({ type: 'shopBuy', poi: p.id, item: i }); setTimeout(render, 500); }; r.append(b); }
         list.append(r);
       });
       page.append(list); this.live = true;

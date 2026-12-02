@@ -61,6 +61,8 @@ export interface PlayerState {
   color: string;
   /** zdrowie 0..100 */
   hp: number;
+  /** sytość 0..100 (głód, punkt 11; brak = pełna) */
+  food?: number;
   /** pieniądze (w walucie miasta) */
   money: number;
   /** poziom poszukiwania 0..5 */
@@ -129,7 +131,9 @@ export type Command =
   | { type: 'spawnAt'; i: number }
   /** przedmioty: podniesienie najbliższego, wyrzucenie z plecaka */
   | { type: 'pickup' }
-  | { type: 'drop'; n: string };
+  | { type: 'drop'; n: string }
+  /** głód (punkt 11): zjedzenie / użycie rzeczy z plecaka */
+  | { type: 'eat'; n: string };
 
 export const PLAYER_COLORS = ['#7dffb0', '#ffcc33', '#66e0ff', '#ff6b9a', '#b18cff', '#ff8a3d', '#3dffea', '#e8ff5a'];
 /** Miejsca dla pasażerów w pojeździe. */

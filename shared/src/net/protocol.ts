@@ -114,7 +114,7 @@ export type ServerMsg =
   | { t: 'time'; time: number; scale: number }
   /** stan własnego gracza (wysyłany tylko jemu, przy zmianie) */
   | { t: 'loot'; items: import('../game/loot').LootItem[] }
-  | { t: 'me'; hp: number; money: number; wanted: number; dead: boolean; cur: string; taxi?: import('../game/taxi').TaxiInfo | null; cab?: import('../game/cabJob').CabInfo | null; legal?: boolean; owned?: number[]; sold?: string[]; inv?: Record<string, number>; lim?: number }
+  | { t: 'me'; hp: number; /** sytość 0..100 (głód) */ food?: number; money: number; wanted: number; dead: boolean; cur: string; taxi?: import('../game/taxi').TaxiInfo | null; cab?: import('../game/cabJob').CabInfo | null; legal?: boolean; owned?: number[]; sold?: string[]; inv?: Record<string, number>; lim?: number }
   /** zdarzenie na środku ekranu */
   | { t: 'event'; text: string; kind: 'crime' | 'arrest' | 'death' | 'info' }
   /** stan drzwi we wnętrzach: zmiany (albo pełna lista przy dołączeniu) [id, otwarte] */

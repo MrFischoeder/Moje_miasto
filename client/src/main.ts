@@ -156,6 +156,7 @@ const ui: GameUI = {
     if (st) {
       const hp = Math.max(0, Math.min(100, st.hp));
       $('hpFill').style.width = hp + '%'; $('hpBar').classList.toggle('low', hp < 30);
+      const fd = Math.max(0, Math.min(100, st.food)); $('foodFill').style.width = fd + '%'; $('foodBar').classList.toggle('low', fd < 20);
       $('money').textContent = `${st.money.toFixed(2).replace(/\.00$/, '')} ${st.cur}`;
       $('stars').textContent = '★'.repeat(st.wanted) + '☆'.repeat(5 - st.wanted); $('stars').classList.toggle('flash', st.wanted > 0);
       document.body.classList.toggle('dead', st.dead);

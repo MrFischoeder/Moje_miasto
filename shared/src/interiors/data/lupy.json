@@ -5,7 +5,7 @@
     "szafa_przedpokoj": { "p": 0.6, "money": [2, 40], "items": [["parasol", 0.3], ["rękawiczki", 0.2], ["klucze", 0.1]] },
     "buty": { "p": 0.3, "money": [1, 10], "items": [["sznurówki", 0.3]] },
     "szafki_kuchenne": { "p": 0.7, "money": [1, 30], "items": [["kawa", 0.3], ["konserwa", 0.3], ["słoik z drobnymi", 0.15]] },
-    "lodowka": { "p": 0.9, "money": [0, 0], "items": [["kanapka", 0.5], ["napój", 0.5], ["piwo", 0.3]] },
+    "lodowka": { "p": 0.9, "money": [0, 0], "items": [["kanapka", 0.5], ["napój", 0.5], ["piwo", 0.3]], "food": 25 },
     "apteczka": { "p": 0.6, "money": [0, 0], "items": [["bandaż", 0.5], ["tabletki przeciwbólowe", 0.5]], "heal": 25 },
     "meblosciana": { "p": 0.7, "money": [10, 150], "items": [["zegarek", 0.08], ["album ze zdjęciami", 0.3], ["kieliszki", 0.3]] },
     "rtv": { "p": 0.5, "money": [0, 20], "items": [["pilot", 0.6], ["konsola", 0.05]] },
@@ -22,8 +22,8 @@
     "skrzynki": { "p": 0.4, "money": [0, 0], "items": [["ulotka", 0.7], ["list", 0.3]] },
     "kasa": { "p": 1, "money": [80, 450], "items": [], "crime": [2, "Napad na sklep"] },
     "kasa_bar": { "p": 1, "money": [150, 700], "items": [], "crime": [2, "Napad na bar"] },
-    "lodowka_bar": { "p": 0.9, "money": [0, 0], "items": [["piwo", 0.8], ["napój", 0.4]] },
+    "lodowka_bar": { "p": 0.9, "money": [0, 0], "items": [["piwo", 0.8], ["napój", 0.4]], "food": 8 },
     "polka": { "p": 1, "money": [0, 0], "items": [["chipsy", 0.4], ["batonik", 0.4], ["woda", 0.4]], "crime": [1, "Kradzież sklepowa"] },
-    "lodowka_sklep": { "p": 1, "money": [0, 0], "items": [["napój", 0.7], ["piwo", 0.3]], "crime": [1, "Kradzież sklepowa"] }
+    "lodowka_sklep": { "p": 1, "money": [0, 0], "items": [["napój", 0.7], ["piwo", 0.3]], "food": 8, "crime": [1, "Kradzież sklepowa"] }
   }
 }
