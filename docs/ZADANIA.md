@@ -236,9 +236,14 @@ Zrobione: gwiazdki przybywają po jednej co 10 s; gdy dzwoni świadek – pierws
 
 Gracz nie jest zwykłym kurierem, tylko bandytą. Przykładowe zajęcia: przewożenie narkotyków i innego nielegalnego towaru, pobicia, zlecenia od półświatka. Wymaga przebudowy systemu zleceń i ich klimatu.
 
-## 28. Walka i strzelanie
+## 28. Walka i strzelanie (rozszerzone 02.12.2026)
 
-Mechanika walki wręcz i strzelania (broń, trafienia, obrażenia, reakcja NPC i policji). Podstawa dla punktów 25–27.
+Mechanika walki wręcz i strzelania (broń, trafienia, obrażenia, reakcja NPC i policji). Podstawa dla punktów 25–27 i 40–41. Ma mieć ręce i nogi:
+
+- broń (pistolet, karabin, karabin snajperski z lunetą – zob. punkt 42), amunicja, trafienia liczone na serwerze;
+- osłony: gracz kuca za osłoną (murek, auto, róg budynku), wychyla się do strzału, w ukryciu trudniej go trafić;
+- przeciwnicy (policja, gangsterzy NPC) nie wchodzą na linię ognia: szukają osłon, ukrywają się, flankują, wycofują się ranni; przechodnie uciekają od strzałów;
+- strzały słychać daleko – hałas i świadkowie jak przy włamaniach (punkt 25), policja reaguje stopniowo (punkt 26).
 
 ## 29. Wygląd fasad na podstawie zdjęć właściciela projektu (Google Drive)
 
@@ -342,3 +347,28 @@ Ocena (02.12.2026): łatwe – głównie interfejs, logika jest w `sim.board` / 
 ## 38. Przeskakiwanie przez płoty (ZROBIONE – 02.12.2026: przy płocie posesji, na który pieszy patrzy (do 1,2 m, do ok. 55° od prostopadłej), przycisk „🤸 Przeskocz płot” (E, dotyk; spacja przy płocie działa tak samo) – postać wybija się, przechodzi ok. 0,3 m nad płotem (sztachety 1,25 m, pręty 1,5 m, siatka 1,52 m, mur 1,55 m) i ląduje 0,9 m za nim, całość ok. 0,7 s; poza ręce do przodu, nogi podkulone. Przeskok tylko gdy za płotem jest wolne miejsce (bez budynku, wody, drugiego płotu). Liczy to wspólny krok pieszego (shared/src/sim/vehicles.ts vaultStep, World.fenceAhead), więc działa sieciowo z przewidywaniem ruchu; migawka przenosi stan skoku pieszego (protokół v5). Test: shared/test/vault.test.ts; sprawdzone w grze o 13:00 – sztachety przy x 2603 z 2301)
 
 Zostaje: przeskakiwanie innych niskich przeszkód (barierki, murki bez danych o płocie).
+
+## 39. Korki na ulicach – auta NPC blokują się (do zrobienia – zgłoszone 02.12.2026)
+
+Korki tworzą się bardzo łatwo: jedno auto ustawione w poprzek ulicy blokuje cały ruch i powstaje wielki korek, przez który nikt nie przejedzie. Do zbadania i rozwiązania:
+
+- zmiana algorytmu kierowania autami NPC (shared/src/traffic/traffic.ts): wykrywanie zablokowania, cofanie i wyprostowanie auta stojącego w poprzek, omijanie przeszkody sąsiednim pasem, a w ostateczności usunięcie zablokowanego auta poza wzrokiem gracza;
+- ewentualnie odrobinę szersze jezdnie (potok kafli), jeśli okażą się za wąskie dla dwóch aut obok siebie;
+- pomiar przed i po: ile aut stoi dłużej niż np. 30 s w okolicy Rynku.
+
+## 40. Narkotyki: produkcja, przemyt i handel (do zrobienia – zgłoszone 02.12.2026, rozwinięcie punktu 27)
+
+- Uprawy (marihuana – hodowla w mieszkaniu, piwnicy, szklarni) i laboratoria (metamfetamina, amfetamina i inne substancje popularne obecnie na rynku): zakup lub zajęcie lokalu, wyposażenie, surowce, czas produkcji, ryzyko (zapach, wybuch, nalot policji).
+- Przemyt i dystrybucja: przewóz towaru autem, ukrywanie przed kontrolą, dilerzy na ulicach, ceny zależne od dzielnicy, popytu i konkurencji.
+- Rozwój: większe laboratoria, ludzie do pracy, pranie pieniędzy.
+
+## 41. Gangi, walka o wpływy i fabuła (do zrobienia – zgłoszone 02.12.2026)
+
+- Gangi NPC z różnych dzielnic Wrocławia, każdy ze swoim terenem i rynkiem.
+- Wejście na cudzy rynek wywołuje odpowiedź: groźby, napady na dilerów i laboratoria, strzelaniny (punkt 28).
+- Przejmowanie terenów i obrona swoich; mapa wpływów w telefonie.
+- Fabuła prowadząca gracza: postacie, zlecenia, kolejne rozdziały od drobnego przestępcy do szefa (zob. punkt 27).
+
+## 42. Wejścia na dachy wysokich budynków (do zrobienia – zgłoszone 02.12.2026)
+
+W wysokich biurowcach (i innych wysokich budynkach) wyjście na dach: klatka schodowa lub winda do ostatniego piętra, drzwi na dach (maszynownia / wyjście na dach już są w modelach dachów), płaski dach z attyką, po którym da się chodzić – miejsce m.in. do strzelania z karabinu snajperskiego (punkt 28).
