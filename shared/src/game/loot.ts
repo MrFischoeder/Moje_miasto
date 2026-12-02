@@ -15,6 +15,8 @@ export const LOOT: { n: string; w: number; c: string }[] = [
 export const lootColor = (n: string): string => LOOT.find(q => q.n === n)?.c ?? '#999999';
 /** pojemność plecaka [sztuk], zasięg podnoszenia [m] */
 export const BACKPACK = 12, PICK_R = 1.8;
+/** losowe przedmioty rozkładane wokół gracza (na gracza); 0 = wyłączone (02.12.2026: bez „gadżetów” leżących na ulicach) – leżą tylko rzeczy wyrzucone przez graczy */
+export const LOOT_SPAWN = 0;
 /** Amunicja liczona w nabojach (punkt 28): nie zajmuje miejsc w plecaku jak przedmioty. */
 export const isAmmo = (n: string): boolean => n.startsWith('Naboje ');
 export const invCount = (inv: Record<string, number> | undefined): number => { let s = 0; for (const [n, v] of Object.entries(inv ?? {})) if (!isAmmo(n)) s += v; return s; };
@@ -22,7 +24,7 @@ export const invCount = (inv: Record<string, number> | undefined): number => { l
 export class LootService {
   readonly items = new Map<number, LootItem>();
   private next = 1; private t = 0;
-  constructor(private world: World, private perPlayer = 8) {}
+  constructor(private world: World, private perPlayer = LOOT_SPAWN) {}
 
   /** Co ~2 s: przedmioty w promieniu 20–110 m od każdego pieszego gracza (do perPlayer w pobliżu), dalsze niż 250 m znikają. */
   step(dt: number, players: { x: number; z: number }[]): void {

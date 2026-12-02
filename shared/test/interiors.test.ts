@@ -293,6 +293,7 @@ describe('skok, przedmioty i plecak', () => {
     for (let i = 0; i < 60; i++) { sim.stepPlayer(p.id, { f: 0, s: 0, run: false, brake: false, lift: 0, yaw: 0, pitch: 0 }); top = Math.max(top, wk.y); }
     expect(top - y0).toBeGreaterThan(.6); expect(top - y0).toBeLessThan(1.3); expect(Math.abs(wk.y - y0)).toBeLessThan(.05);
     // przedmiot pod nogami: podniesienie
+    sim.loot.step(3, [{ x: wk.x, z: wk.z }]); expect(sim.loot.items.size).toBe(0); // bez losowych przedmiotów na ulicach
     const it = sim.loot.drop('Portfel', wk.x + .5, wk.y, wk.z);
     expect(sim.command(p.id, { type: 'pickup' })).toContain('Podniesiono'); expect(p.inv?.Portfel).toBe(1); expect(sim.loot.items.has(it.id)).toBe(false);
     // pełny plecak
