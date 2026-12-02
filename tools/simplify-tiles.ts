@@ -25,6 +25,7 @@ import { CITIES, type CityKey } from '../shared/src/data/cities';
 import { makeProj } from '../shared/src/data/projection';
 import { obb } from '../shared/src/interiors/geom';
 import { smoothStyles, styleOf, type BStyle } from '../shared/src/world/style';
+import { PHOTO, photoHeight, tilePhoto } from '../shared/src/world/facades';
 
 const ROOT = new URL('..', import.meta.url).pathname, argv = process.argv.slice(2);
 const city = argv[argv.indexOf('--city') + 1] || 'warszawa';
@@ -65,7 +66,7 @@ const SHOP_POI = ['convenience', 'supermarket', 'discount'];
 const BANDS = [1, 2, 3, 5, 8, 11, 14, 18, 24];
 const band = (lv: number) => BANDS.reduce((b, v) => Math.abs(v - lv) < Math.abs(b - lv) ? v : b, BANDS[0]);
 
-const stats = { b0: 0, b1: 0, v0: 0, v1: 0, r0: 0, r1: 0, a0: 0, a1: 0, merged: 0, kept: 0, st: {} as Record<string, number> };
+const stats = { b0: 0, b1: 0, v0: 0, v1: 0, r0: 0, r1: 0, a0: 0, a1: 0, merged: 0, kept: 0, photo: 0, st: {} as Record<string, number> };
 const nearEdge0 = (o: XZ[], x: number, z: number, e: number) => { for (let i = 0; i < o.length; i++) { const [ax, az] = o[i], [bx, bz] = o[(i + 1) % o.length], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < e) return true; } return false; };
 
 /** Stare Miasto (data/cities.json, pole stare): budynki zostają osobno, z prawdziwym obrysem (kamienice) */
@@ -80,7 +81,7 @@ const inStare = (o: XZ[]) => { if (!ST || !stareC) return false; const cx = o.re
 function simplifyTile(t: TileData): TileData {
   const shopB = new Set(t.poi.filter(p => p.c === 'shop' && SHOP_POI.includes(p.t) && p.b != null).map(p => p.b!));
   const info = t.b.map(b => { const o = ring(b.o); return { b, o, A: area(o), H: b.h - b.mh }; });
-  const important = (q: typeof info[0]) => !q.b.part && (inStare(q.o) || q.H >= 35 || (q.b.lv ?? 0) >= 12 || !!q.b.name || !!q.b.wd || !!q.b.hist || (!!q.b.rs && q.b.rs !== 'flat') || KEEP_T.includes(q.b.t) || shopB.has(q.b.id) || q.A > 6000);
+  const important = (q: typeof info[0]) => !q.b.part && (inStare(q.o) || q.H >= 35 || (q.b.lv ?? 0) >= 12 || !!q.b.name || !!q.b.wd || !!q.b.hist || (!!q.b.rs && q.b.rs !== 'flat') || KEEP_T.includes(q.b.t) || shopB.has(q.b.id) || q.A > 6000 || !!PHOTO[q.b.id]);
   const impPolys = info.filter(important).map(q => q.o);
   const inside = (o: XZ[], x: number, z: number) => { let s = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [xi, zi] = o[i], [xj, zj] = o[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) s = !s; } return s; };
   // styk z innym budynkiem (zabudowa zwarta): wspólne lub bliskie krawędzie
@@ -155,6 +156,11 @@ function simplifyTile(t: TileData): TileData {
     q.b.st = q.st;
     // blok bez opisanej liczby kondygnacji (domyślne 9 m): typowe 5 kondygnacji (krótkie segmenty 4)
     if (q.st === 'blok' && !q.lvTag && q.lv < 4) { q.b.lv = q.W >= 30 ? 5 : 4; q.b.h = Math.round((q.b.lv * 2.8 + .6) * 10) / 10; } stats.st[q.st] = (stats.st[q.st] ?? 0) + 1; }
+  // fasady ze zdjęć (punkt 29, shared/world/facades.ts): parametry odczytane ze zdjęcia mają pierwszeństwo przed OSM i stylem
+  for (const b of out) { const f = !b.part && PHOTO[b.id]; if (!f) continue; stats.photo++;
+    if (f.bc) b.bc = f.bc; if (f.rc) b.rc = f.rc; if (f.rs) b.rs = f.rs; if (f.rh != null) b.rh = f.rh; if (f.st) b.st = f.st;
+    if (f.lv != null) b.lv = f.lv; b.h = photoHeight(f, b.mh, b.h);
+    b.ph = tilePhoto(f); }
   for (const b of out) { stats.b1++; stats.v1 += b.o.length / 2; }
   // --- drogi: bez drobnych ścieżek i dojazdów; mniej punktów, węzły grafu zachowane ---
   const roads: TileRoad[] = [], deg = new Map<number, number>();
@@ -222,5 +228,5 @@ const bp = runBridgeProfiles(ROOT, city, tiles); if (bp) console.log(`mosty: pom
 const ix = writeTiles(city, tiles, dst, idx.source + ' · uproszczone (tools/simplify-tiles.ts)');
 const kb = (a: number) => (a / 1024 / 1024).toFixed(1) + ' MB';
 console.log('style:', JSON.stringify(stats.st));
-console.log(`budynki ${stats.b0} → ${stats.b1} (ważne zachowane: ${stats.kept}, połączone w kwartały: ${stats.merged}); wierzchołki budynków ${stats.v0} → ${stats.v1}`);
+console.log(`budynki ${stats.b0} → ${stats.b1} (fasady ze zdjęć: ${stats.photo}, ważne zachowane: ${stats.kept}, połączone w kwartały: ${stats.merged}); wierzchołki budynków ${stats.v0} → ${stats.v1}`);
 console.log(`drogi ${stats.r0} → ${stats.r1}; tereny ${stats.a0} → ${stats.a1}; rozmiar ${kb(idx.tiles.reduce((s, q) => s + q[2], 0))} → ${kb(ix.tiles.reduce((s, q) => s + q[2], 0))}`);

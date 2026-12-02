@@ -27,6 +27,17 @@ import { installWindows, type WindowUniforms } from './windows';
 import { FACADE, PAL } from '../../render/palette';
 import { QUAY_W, quaySegments, reach, slopeW, slopeY } from '@miasto/shared/world/quays';
 import { assembleInst, buildProps, PropMaterials, type InstData, type StopPoint } from './props';
+import { backColor, isFront } from '@miasto/shared/world/facades';
+/** Ściana frontowa wg kierunku ze zdjęcia: najdłuższa (do 20 m) z tych, których normalna na zewnątrz jest najbliżej fn. */
+function photoEdge(ring: XZ[], fn: [number, number]): number {
+  const ccw = area2(ring) > 0; let best = 0, bw = -Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], c = ring[(i + 1) % ring.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < .5) continue;
+    const dx = (c[0] - a[0]) / L, dz = (c[1] - a[1]) / L, n = ccw ? [dz, -dx] : [-dz, dx], d = n[0] * fn[0] + n[1] * fn[1];
+    const w = d > .7 ? d + Math.min(L, 20) / 10 : d; if (w > bw) { bw = w; best = i; }
+  }
+  return best;
+}
 import { installLamps, lampUniforms, MAX_LAMPS, type LampUniforms } from '../lampLight';
 
 export const WATER_Y = -4;
@@ -56,6 +67,9 @@ export class TileMaterials {
   /** pomosty i woda zapisują głębię (pod nimi nie ma gruntu) */
   readonly solid = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   readonly line = new THREE.LineBasicMaterial({ vertexColors: true });
+  /** podświetlenie budynków z fasadą ze zdjęcia (przełącznik deweloperski, punkt 29) */
+  readonly photoMark = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide, visible: false });
+  setPhotoMarks(on: boolean): void { this.photoMark.visible = on; }
 
   /** Linie (oznakowanie jezdni, szyny) nie są oświetlane przez scenę: przyciemniane wg jasności dnia, żeby nocą nie świeciły. */
   setLight(day: number): void { const k = .16 + .84 * day; this.flatLine.color.setScalar(k); this.line.color.setScalar(k); }
@@ -65,7 +79,7 @@ export class TileMaterials {
     this.build.opacity = on ? .25 : 1; this.edge.opacity = on ? .35 : 1;
     for (const m of [this.flat, this.flatLine, this.raised, this.water]) { m.transparent = on; m.opacity = on ? .25 : 1; m.needsUpdate = true; }
   }
-  dispose(): void { for (const m of [this.build, this.edge, this.flat, this.flatLine, this.solid, this.line, this.raised, this.water]) m.dispose(); this.props.dispose(); this.physWin.dispose(); }
+  dispose(): void { for (const m of [this.build, this.edge, this.flat, this.flatLine, this.solid, this.line, this.raised, this.water, this.photoMark]) m.dispose(); this.props.dispose(); this.physWin.dispose(); }
 }
 
 // kolory low-poly (render/palette.ts)
@@ -121,7 +135,7 @@ const MAT_COL: Record<string, RGB[]> = {
 
 /** Dane geometrii (zwykłe tablice: liczone w wątku kafli, przesyłane bez kopiowania). */
 type Attrs = Record<string, { array: Float32Array; size: number }>;
-type MatName = 'build' | 'edge' | 'flat' | 'flatLine' | 'solid' | 'line' | 'raised' | 'water';
+type MatName = 'build' | 'edge' | 'flat' | 'flatLine' | 'solid' | 'line' | 'raised' | 'water' | 'photoMark';
 export interface Layer { lines: boolean; mat: MatName; order: number; a: Attrs }
 export interface TileBuildData { key: string; layers: Layer[]; inst: InstData[]; lamps: number[]; buildings: number; ms: number; /** fizyczne okna (physWindows.ts) */ win: Float32Array }
 
@@ -309,6 +323,14 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
   const FL: Lines[] = [new Lines(), new Lines(), new Lines(), new Lines(), new Lines()];
   const S = new Buf(), SL = new Lines(); // pomosty, woda, nabrzeża
   const RB = new Buf(); // elementy wypukłe: chodniki z krawężnikami, torowiska
+  // budynki z fasadą ze zdjęcia (punkt 29): półprzezroczysta powłoka nieco większa od bryły, widoczna po włączeniu przełącznika
+  const PM = new Buf(), PMC: RGB = [1, .2, .85];
+  const photoMark = (o: XZ[], y0: number, y1: number) => {
+    const c = o.reduce((s, p) => [s[0] + p[0] / o.length, s[1] + p[1] / o.length], [0, 0]), e = (p: XZ): XZ => { const dx = p[0] - c[0], dz = p[1] - c[1], L = Math.hypot(dx, dz) || 1; return [p[0] + dx / L * .4, p[1] + dz / L * .4]; };
+    const q = o.map(e), top = y1 + 1.5;
+    for (let i = 0; i < q.length; i++) { const a = q[i], d = q[(i + 1) % q.length]; PM.quad([a[0], y0, a[1]], [d[0], y0, d[1]], [d[0], top, d[1]], [a[0], top, a[1]], PMC); }
+    fillPoly(PM, q, [], top, PMC);
+  };
 
   // --- budynki: ściany, dach, krawędzie (dach, podstawa, narożniki > 25°) ---
   const FA: number[] = [], FB: number[] = [], FC: number[] = [];
@@ -407,16 +429,16 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
     let stLevels: { lv: number; lh: number } | null = null;
     let kfc = fc, gable: { a: XZ; c: XZ; n: [number, number]; y0: number; rh: number } | null = null;
     if (kam && kc) { // dach szczytem do frontu, okna kamienicy, ozdobny szczyt
-      const fi = frontEdge(outer, roadPts, { c: stC!, inner: 58, outer: 145 }), a = outer[fi], c = outer[(fi + 1) % outer.length], fw = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const fi = b.ph ? photoEdge(outer, b.ph.fn) : frontEdge(outer, roadPts, { c: stC!, inner: 58, outer: 145 }), a = outer[fi], c = outer[(fi + 1) % outer.length], fw = Math.hypot(c[0] - a[0], c[1] - a[1]);
       const ccw0 = area2(outer) > 0, dx = (c[0] - a[0]) / fw, dz = (c[1] - a[1]) / fw, n: [number, number] = ccw0 ? [dz, -dx] : [-dz, dx];
-      const fr = obb(outer), across = !!fr && Math.abs(dx * fr.ux + dz * fr.uz) > .7;
+      const fr = obb(outer), across0 = !!fr && Math.abs(dx * fr.ux + dz * fr.uz) > .7, across = b.ph?.ev ? !across0 : across0; // ze zdjęcia: okap do frontu (kalenica wzdłuż ulicy)
       const rh = Math.max(3.5, Math.min(9, fw * .55, (h - mh) * .45)); wallTop = fc.typ ? h : h - rh * .35; // z wnętrzem: dach ponad wszystkimi piętrami (okna ostatniego piętra całe)
       const roofK: RGB = b.rc ? hex(b.rc) : kc.roof;
       addRoof(B, outer, wallTop, rh, 'gabled', across, roofK, col);
       const lvl = Math.max(2, Math.min(7, b.lv ?? Math.round((wallTop - mh) / 3.6))), lh = (wallTop - mh - .4) / lvl;
       // budynki z wnętrzem: siatka okien z typologii (ta sama co okna mieszkań); pozostałe: okna kamienicy z szablonu
-      kfc = fc.typ ? fc : { ...fc, levels: lvl, levelH: lh, raise: .4, spacing: 2.7, ww: 1.15, wh: Math.min(2.3, lh * .56), sill: lh * .26 };
-      gable = { a, c, n, y0: wallTop - base, rh };
+      kfc = fc.typ ? fc : { ...fc, levels: lvl, levelH: lh, raise: .4, spacing: b.ph?.sp ?? 2.7, ww: b.ph?.ww ?? 1.15, wh: Math.min(b.ph?.wh ?? 2.3, lh * .62), sill: lh * .26 };
+      gable = b.ph?.ev ? null : { a, c, n, y0: wallTop - base, rh };
     } else if (st && (!rs || rs === 'flat')) {
       const lv = b.lv ?? Math.max(1, Math.round((b.h - b.mh) / 3.1)), lh = (b.h - b.mh) / lv, fr = obb(outer);
       const setback = st === 'wsp' && lv >= 5 && !holes.length && fr.D > 12 && Math.abs(area2(outer)) / 2 > .9 * fr.W * fr.D && fc.seed > .45;
@@ -437,6 +459,8 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
     // okna tylko na kondygnacjach mieszczących się pod okapem (bez okien przeciętych dachem)
     if (kfc.levelH > 0) { const fit = Math.floor((wallTop - base - kfc.raise - kfc.sill - kfc.wh + .02) / kfc.levelH) + 1; if (fit < kfc.levels) kfc = { ...kfc, levels: Math.max(0, fit) }; }
     facPad();
+    const photoBack: RGB | null = b.ph ? (b.ph.bk ? hex(b.ph.bk) : backColor(col)) : null;
+    if (b.ph) photoMark(outer, wallBot, h);
     const matId = indus ? 4 : st === 'blok' && !mat ? 3 : mat === 'brick' || (!mat && !b.bc && b.hist && fc.typ === null && b.t !== 'house') ? 1 : mat === 'stone' ? 2 : 0;
     const balc: [XZ, XZ, number, number, number][] = [];
     const hasParts = !b.part && partEdges.length > 0 && partEdges.some(e => insideXZ(outer, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2));
@@ -446,11 +470,13 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
         const a = ring[i], c = ring[(i + 1) % n], dx = c[0] - a[0], dz = c[1] - a[1], m = Math.hypot(dx, dz) || 1;
         const nrm = ccw ? [dz / m, 0, -dx / m] : [-dz / m, 0, dx / m];
         const n0 = B.P.length / 3;
+        // fasada ze zdjęcia: front wg zdjęcia, pozostałe ściany (podwórko, szczyty) – tynk podwórka
+        const wc: RGB = photoBack && (isHole || !isFront(nrm[0], nrm[2], b.ph!.fn)) ? photoBack : col;
         // kolejność wierzchołków zgodna z normalną na zewnątrz (obrysy bywają w obu kierunkach)
         const piece = (t0: number, t1: number, y0: number, y1: number) => {
           const p0: XZ = [a[0] + dx * t0, a[1] + dz * t0], p1: XZ = [a[0] + dx * t1, a[1] + dz * t1];
-          if (ccw) B.quad([p1[0], y0, p1[1]], [p0[0], y0, p0[1]], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], col, nrm);
-          else B.quad([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], col, nrm);
+          if (ccw) B.quad([p1[0], y0, p1[1]], [p0[0], y0, p0[1]], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], wc, nrm);
+          else B.quad([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], wc, nrm);
         };
         // bramy przejazdowe: otwór w ścianie, nad nim nadproże (wyższe piętra z oknami)
         const cuts = b.mh < .5 ? passCuts(a, c, m) : [];
@@ -481,7 +507,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       const bc = BALC[Math.floor(fc.seed * 6151) % BALC.length];
       for (const [a, c, nx, nz, m] of balc) balconies(B, a, c, nx, nz, base, kfc.raise, kfc.levelH, Math.min(kfc.levels, stLevels!.lv), windowSlots(m, kfc), bc, fc.seed);
     }
-    if (gable && kc) { facPad(); buildGable(makeSink(BSK, base, kfc.seed), gable.a, gable.c, gable.n, gable.y0, gable.rh, kc.style, kc.wall, kfc.seed); facPad(); }
+    if (gable && kc) { facPad(); buildGable(makeSink(BSK, base, kfc.seed), gable.a, gable.c, gable.n, gable.y0, gable.rh, kc.style, col, kfc.seed); facPad(); }
   }
 
   // sień bramy przejazdowej: ściany boczne i sklepienie na odcinkach drogi bp wewnątrz budynków
@@ -982,6 +1008,7 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
   if (!S.empty) add(false, 'solid', 0, S.attrs());
   if (!RB.empty) add(false, 'raised', 0, RB.attrs());
   if (!SL.empty) add(true, 'line', 0, SL.attrs());
+  if (!PM.empty) add(false, 'photoMark', 9, PM.attrs());
   const props = buildProps(t, phys, g, stops);
   return { key: `${t.x}_${t.y}`, layers, inst: props.inst, lamps: props.lamps, buildings: t.b.length, ms: performance.now() - t0, win: new Float32Array(WIN) };
 }

@@ -79,6 +79,7 @@ const ui: GameUI = {
   },
   onPlayers(g) { info(g); },
   onXray(on) { $('xrayBtn').className = on ? 'on' : 'ghost'; },
+  onPhotoMarks(on) { $('fotoBtn').className = on ? 'on' : 'ghost'; },
   onModeChanged(mode) {
     for (const [id, k] of [['walkBtn', 'walk'], ['carBtn', 'car'], ['heliBtn', 'heli'], ['flyBtn', 'fly']]) $(id).className = mode === k ? 'on' : 'ghost';
     document.body.classList.toggle('heli', mode === 'heli' || mode === 'fly'); document.body.classList.toggle('car', mode === 'car');
@@ -260,6 +261,7 @@ game.action = a => { if (a === 'interact' && !$('actBtn').hidden && (openLift() 
 game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB')); game.input.attachJump($('jumpB'));
 
 $('xrayBtn').onclick = () => game.toggleXray();
+$('fotoBtn').onclick = () => game.togglePhotoMarks();
 // walka na dotyk (punkt 28): spust trzymany, celowanie i kucanie przełącznikami
 { const fb = $('fireB'); fb.addEventListener('pointerdown', e => { e.preventDefault(); game.mouse(0, true); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) fb.addEventListener(ev, () => game.mouse(0, false));
@@ -281,7 +283,7 @@ const closeModes = () => document.body.classList.remove('modesOpen');
 $('menuBtn').onclick = () => { if (touchUi) document.body.classList.toggle('modesOpen'); else openMenu(); };
 phone.onFullMenu = openMenu; // telefon → Ustawienia → „Wszystkie ustawienia”
 $('setBtn').onclick = () => { closeModes(); openMenu(); };
-for (const id of ['walkBtn', 'carBtn', 'heliBtn', 'flyBtn', 'camBtn', 'xrayBtn']) $(id).addEventListener('click', closeModes);
+for (const id of ['walkBtn', 'carBtn', 'heliBtn', 'flyBtn', 'camBtn', 'xrayBtn', 'fotoBtn']) $(id).addEventListener('click', closeModes);
 $('phoneBtn').addEventListener('click', closeModes);
 $('c').addEventListener('pointerdown', closeModes); // stuknięcie w obraz gry zamyka panel
 // przycisk czatu usunięty: gracze piszą przez komunikator w telefonie

@@ -27,6 +27,8 @@ export interface TileBuilding {
   wd?: string; hist?: 1;
   /** rok budowy (start_date), styl budynku (shared/world/style.ts, liczony w tools/simplify-tiles.ts) */
   yr?: number; st?: import('../world/style').BStyle;
+  /** fasada na podstawie zdjęcia (shared/world/facades.ts, punkt 29): front, tył, okna */
+  ph?: import('../world/facades').TilePhoto;
 }
 
 export type RoadClass = 'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary' | 'residential' | 'service' | 'living' | 'pedestrian' | 'footway' | 'cycleway' | 'path' | 'steps' | 'track';

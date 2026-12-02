@@ -1,0 +1,678 @@
+{
+ "1442220": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000051_12a70e34_view.jpg"
+  ],
+  "opis": "Nowa 2 (narożnik): biała kamienica z bogatym detalem, 5 kondygnacji, lokale w parterze",
+  "bc": "#ecebe4",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.6,
+  "ww": 1.1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.231,
+   0.973
+  ]
+ },
+ "101124566": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000006_b1431495_view.jpg"
+  ],
+  "opis": "Rynek 33 (narożnik, PKO BP): biała neorenesansowa kamienica, obramienia okien, łukowe naczółki, wysoki parter z witrynami w brązowych ramach",
+  "bc": "#f0ece2",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.9,
+  "ww": 1.3,
+  "wh": 2.1,
+  "gf": "shop",
+  "fn": [
+   -0.969,
+   -0.245
+  ]
+ },
+ "101125196": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000031_759cdafb_view.jpg"
+  ],
+  "opis": "Rynek 30: kamienica z ciemniejszego piaskowca, bogate obramienia okien, 5 kondygnacji, lokal w parterze",
+  "bc": "#bfae8c",
+  "rc": "#8e3b2a",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   -0.962,
+   -0.273
+  ]
+ },
+ "101127025": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000031_759cdafb_view.jpg"
+  ],
+  "opis": "Rynek 29: szeroka łososiowa kamienica narożna, białe obramienia okien, attyka z półkolistymi szczycikami, dach z czerwonej dachówki okapem do Rynku, 4 kondygnacje, restauracja w parterze",
+  "bc": "#e08566",
+  "rc": "#a8452e",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.6,
+  "ww": 1.3,
+  "wh": 1.9,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   -0.994,
+   -0.108
+  ]
+ },
+ "101127437": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000031_759cdafb_view.jpg"
+  ],
+  "opis": "Rynek 31/32 (dom handlowy Feniks): eklektyczny narożnik z piaskowca, wieżyczka z zieloną miedzianą kopułą, stromy dach z czerwonej dachówki, 5 kondygnacji, witryny",
+  "bc": "#cdbfa5",
+  "rc": "#a8452e",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1.2,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   -0.962,
+   -0.275
+  ]
+ },
+ "101130721": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 26: oliwkowo-żółta kamienica, łukowe okna parteru, 3 kondygnacje, dach z dachówki kalenicą wzdłuż ulicy",
+  "bc": "#d6c88a",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 3,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.922,
+   0.388
+  ]
+ },
+ "101133648": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000006_b1431495_view.jpg"
+  ],
+  "opis": "Rynek 34: wąska kamienica z piaskowca, szarobeżowa, brązowe okna, portal w parterze",
+  "bc": "#cdc3b0",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "plain",
+  "fn": [
+   -0.963,
+   -0.27
+  ]
+ },
+ "101135568": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg",
+   "rynek_82001323/images/Wrocław_Rynek_000007_2b5a7a3a_view.jpg"
+  ],
+  "opis": "Rynek 35: biała kamienica z balkonami z kutą balustradą, wykusz, 5 kondygnacji",
+  "bc": "#f2f0ea",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1.1,
+  "wh": 2,
+  "gf": "shop",
+  "fn": [
+   -0.968,
+   -0.249
+  ]
+ },
+ "101136534": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 27: blok śródrynkowy, ochrowo-beżowa kamienica z jasnymi obramieniami okien, 3 kondygnacje, stromy dach z czerwonej dachówki kalenicą wzdłuż ulicy, lukarny",
+  "bc": "#d8b878",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 3,
+  "sp": 3,
+  "ww": 1.2,
+  "wh": 1.8,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.925,
+   0.38
+  ]
+ },
+ "101188308": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000021_8e5ebc7a_view.jpg"
+  ],
+  "opis": "Rynek 7: biała kamienica z ozdobnym szczytem, 5 kondygnacji",
+  "bc": "#eeece6",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.968,
+   0.25
+  ]
+ },
+ "101190406": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Więzienna_000017_528a7a02_view.jpg"
+  ],
+  "opis": "Kamienica Pod Złotym Psem (Rynek): różowa kamienica ze schodkowym szczytem, 6 kondygnacji, kawiarnia w parterze",
+  "bc": "#eab2ad",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 6,
+  "sp": 1.8,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   -0.291,
+   0.957
+  ]
+ },
+ "101191825": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000021_8e5ebc7a_view.jpg"
+  ],
+  "opis": "Rynek 6: różowo-czerwona kamienica z białymi pilastrami, czerwony dach okapem do Rynku, 4 kondygnacje",
+  "bc": "#d98c84",
+  "rc": "#b0452d",
+  "st": "kam",
+  "lv": 4,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.234,
+   -0.972
+  ]
+ },
+ "101192387": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000014_9969e34d_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 13-14: jasnozielona kamienica z białymi obramieniami, 5 kondygnacji",
+  "bc": "#c4cf9a",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.385,
+   -0.923
+  ]
+ },
+ "101194328": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000014_9969e34d_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz (blok śródrynkowy): ochrowo-żółta kamienica, dach z czerwonej dachówki kalenicą wzdłuż ulicy z lukarnami, mały trójkątny naczółek, 4 kondygnacje, restauracja w parterze",
+  "bc": "#e6b25e",
+  "rc": "#9a4a35",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.3,
+  "ww": 1,
+  "wh": 1.7,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.406,
+   -0.914
+  ]
+ },
+ "101194578": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 11-12: szałwiowozielona kamienica z łukowymi oknami na 4. piętrze, barokowy szczyt z wolutami, 5 kondygnacji",
+  "bc": "#b5c39a",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1.2,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.389,
+   -0.921
+  ]
+ },
+ "101194588": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000007_2b5a7a3a_view.jpg"
+  ],
+  "opis": "Rynek 39-40: dwie kamienice z piaskowca pod wspólnym dachem, dwa schodkowe szczyty, łukowe okna, 5 kondygnacji",
+  "bc": "#cfc2a8",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 1,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   -0.962,
+   -0.273
+  ]
+ },
+ "101195701": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Więzienna_000017_528a7a02_view.jpg"
+  ],
+  "opis": "Kamienica Pod Drzewami (Rynek, róg Więziennej): seledynowo-zielona, biały pas międzykondygnacyjny, przejazd łukowy w parterze (wejście w ul. Więzienną), 4 kondygnacje",
+  "bc": "#a9c995",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.6,
+  "ww": 1.3,
+  "wh": 1.9,
+  "gf": "plain",
+  "fn": [
+   -0.275,
+   0.962
+  ]
+ },
+ "101198809": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 7-9: kamienica z bogatą ceglastoczerwoną dekoracją sgraffitową na kremowym tle, schodkowy szczyt, 5 kondygnacji",
+  "bc": "#d9a58f",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.8,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.375,
+   -0.927
+  ]
+ },
+ "101200727": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Więzienna_000017_528a7a02_view.jpg"
+  ],
+  "opis": "Rynek 53-55: kremowo-żółte kamienice z barokowymi szczytami, łukowe naczółki okien, 5 kondygnacji",
+  "bc": "#f0dfa9",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2,
+  "ww": 0.9,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   -0.263,
+   0.965
+  ]
+ },
+ "101202936": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Więzienna_000017_528a7a02_view.jpg"
+  ],
+  "opis": "Rynek (pierzeja południowa): jasnoróżowa kamienica z białymi obramieniami, wolutowy szczyt, 5 kondygnacji, kantor w parterze",
+  "bc": "#efcfc4",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   -0.275,
+   0.962
+  ]
+ },
+ "101203151": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000021_8e5ebc7a_view.jpg"
+  ],
+  "opis": "Rynek 1: modernistyczny dom handlowy, jasny piaskowiec, duże prostokątne okna w pasach, wieńczący szczyt z rzędami okienek, bank w parterze",
+  "bc": "#d9d3c4",
+  "rc": "#8e4a33",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.6,
+  "ww": 1.8,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.954,
+   0.299
+  ]
+ },
+ "101205249": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000021_8e5ebc7a_view.jpg"
+  ],
+  "opis": "Rynek 4: biała kamienica z wolutowym szczytem, białe naczółki okien, 5 kondygnacji",
+  "bc": "#f1efe8",
+  "rc": "#8e3b2a",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.959,
+   0.282
+  ]
+ },
+ "101206161": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Więzienna_000017_528a7a02_view.jpg"
+  ],
+  "opis": "Rynek 56-57: biało-kremowa kamienica z wolutowym szczytem, 5 kondygnacji",
+  "bc": "#f3eee0",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   -0.273,
+   0.962
+  ]
+ },
+ "101207484": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000021_8e5ebc7a_view.jpg"
+  ],
+  "opis": "Rynek 3: ochrowo-piaskowa kamienica ze schodkowym szczytem, czerwona dachówka, 5 kondygnacji",
+  "bc": "#e3c99a",
+  "rc": "#b0502f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.959,
+   0.282
+  ]
+ },
+ "101208847": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 24: ceglastoczerwona (łososiowa) kamienica, 4 kondygnacje",
+  "bc": "#c8644f",
+  "rc": "#8e3b2a",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.92,
+   0.393
+  ]
+ },
+ "101209241": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000021_8e5ebc7a_view.jpg"
+  ],
+  "opis": "Rynek 5: piaskowo-kremowa kamienica z barokowym szczytem, bogate obramienia okien, 5 kondygnacji",
+  "bc": "#ddcfae",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.9,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.951,
+   0.31
+  ]
+ },
+ "101210547": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000021_8e5ebc7a_view.jpg"
+  ],
+  "opis": "Rynek 2 (Pod Gryfami): renesansowa kamienica z piaskowca, wysoki schodkowy szczyt z gryfami, 5 kondygnacji",
+  "bc": "#ddd3c2",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.943,
+   0.332
+  ]
+ },
+ "101211142": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000007_2b5a7a3a_view.jpg"
+  ],
+  "opis": "Rynek 38 (Pod Złotą Kotwicą): ochrowo-żółta kamienica z białymi lizenami, barokowy szczyt, 6 kondygnacji",
+  "bc": "#ecc67a",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 6,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   -0.968,
+   -0.251
+  ]
+ },
+ "101214435": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000005_5c6c0a03_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 25: kremowa kamienica, ciemny stromy dach, 3–4 kondygnacje",
+  "bc": "#e8dcb5",
+  "rc": "#8e3b2a",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.2,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.914,
+   0.405
+  ]
+ },
+ "101226432": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000014_9969e34d_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 15: kamienica w kolorze starego różu, białe obramienia okien, girlandy w płycinach, 5 kondygnacji",
+  "bc": "#b9837a",
+  "st": "kam",
+  "lv": 5,
+  "sp": 2.6,
+  "ww": 1.2,
+  "wh": 1.9,
+  "gf": "shop",
+  "fn": [
+   0.4,
+   -0.916
+  ]
+ },
+ "285555268": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz 10: szeroka szarobeżowa kamienica z pilastrami, fryz pod gzymsem, dach mansardowy z półokrągłymi lukarnami okapem do ulicy, 4 kondygnacje, kawiarnia w parterze",
+  "bc": "#d8d1c6",
+  "rc": "#8e3b2a",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2.4,
+  "ww": 1,
+  "wh": 1.6,
+  "gf": "shop",
+  "ev": 1,
+  "fn": [
+   0.365,
+   -0.931
+  ]
+ },
+ "285555278": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz: ochrowo-oliwkowa kamienica z dekoracją w płycinach, szczyt, 5 kondygnacji",
+  "bc": "#cdc28f",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 5,
+  "sp": 1.8,
+  "ww": 0.9,
+  "wh": 1.6,
+  "gf": "shop",
+  "fn": [
+   0.364,
+   -0.931
+  ]
+ },
+ "285555280": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000015_6ceaae2f_view.jpg"
+  ],
+  "opis": "Rynek-Ratusz: wąska jasnozielona kamienica z barokowym szczytem, 4 kondygnacje",
+  "bc": "#bcd0a6",
+  "rc": "#a4472f",
+  "st": "kam",
+  "lv": 4,
+  "sp": 2,
+  "ww": 1,
+  "wh": 1.7,
+  "gf": "shop",
+  "fn": [
+   0.348,
+   -0.937
+  ]
+ },
+ "285555285": {
+  "src": [
+   "rynek_82001323/images/Wrocław_Rynek_000007_2b5a7a3a_view.jpg"
+  ],
+  "opis": "Rynek 36-37: dwie wąskie kamienice, różowa i biało-błękitna z różowymi płycinami, barokowe szczyty, 6 kondygnacji",
+  "bc": "#eab4ad",
+  "rc": "#b04a32",
+  "st": "kam",
+  "lv": 6,
+  "sp": 2,
+  "ww": 1,
+  "wh": 1.8,
+  "gf": "shop",
+  "fn": [
+   -0.961,
+   -0.276
+  ]
+ },
+ "313468101": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000051_12a70e34_view.jpg"
+  ],
+  "opis": "Ks. Piotra Skargi: ochrowy tynk, duże okna w parterze, za drzewami",
+  "bc": "#dcb47a",
+  "gf": "shop",
+  "fn": [
+   -0.998,
+   -0.07
+  ]
+ },
+ "1003631315": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000047_702791bc_view.jpg"
+  ],
+  "opis": "Podwale 60: powojenny blok z tynku, beżowo-oliwkowy, 5 kondygnacji, płaski dach, sklepy w parterze, balkony",
+  "bc": "#c9bb95",
+  "rs": "flat",
+  "st": "pow",
+  "lv": 5,
+  "sp": 2.6,
+  "ww": 1.1,
+  "wh": 1.4,
+  "gf": "shop",
+  "fn": [
+   0.237,
+   -0.972
+  ]
+ },
+ "1004681905": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000050_70138830_view.jpg"
+  ],
+  "opis": "Teatralna 22: biały blok powojenny, 6 kondygnacji, płaski dach, loggie, mural na szczycie",
+  "bc": "#e9e8e2",
+  "rs": "flat",
+  "st": "pow",
+  "lv": 6,
+  "sp": 2.7,
+  "ww": 1.3,
+  "wh": 1.4,
+  "bk": "#d9d6cc",
+  "fn": [
+   -0.187,
+   0.982
+  ]
+ },
+ "1004681906": {
+  "src": [
+   "Dwprzec_glowny_6eef1841/images/Wrocław_Księdza_Piotra_Skarg_000050_70138830_view.jpg"
+  ],
+  "opis": "Ks. Piotra Skargi: blok powojenny, jasnożółty tynk, 5 kondygnacji, płaski dach, balkony",
+  "bc": "#e3d6a3",
+  "rs": "flat",
+  "st": "pow",
+  "lv": 5,
+  "sp": 2.7,
+  "ww": 1.2,
+  "wh": 1.4,
+  "fn": [
+   -0.248,
+   0.969
+  ]
+ }
+}

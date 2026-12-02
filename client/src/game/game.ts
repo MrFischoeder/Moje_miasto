@@ -51,6 +51,7 @@ export interface GameUI {
   onCityLoaded(game: Game): void;
   onModeChanged(mode: Mode, fp: boolean): void;
   onXray(on: boolean): void;
+  onPhotoMarks?(on: boolean): void;
   onMenu(): void;
   onChat(l: ChatLine): void;
   /** wiadomość telefonu */
@@ -111,6 +112,8 @@ export class Game {
   /** gra sieciowa (null = jednoosobowa) */
   online: OnlineInfo | null = null;
   xray = false;
+  /** podświetlenie budynków z fasadą ze zdjęcia (przełącznik deweloperski, punkt 29) */
+  photoMarks = false;
   /** wybrany własny pojazd naziemny (wariant VEH) */
   vehicle = 0;
   playerName = 'Gracz';
@@ -222,7 +225,7 @@ export class Game {
     s.onError = t => this.ui.setStatus(t);
     s.onClose = () => { if (this.session === s) this.ui.onChat({ from: '', color: '#ff6b6b', text: 'Rozłączono z serwerem.', sys: true, at: performance.now() }); };
     this.fromFile = !!raw; this.online = online;
-    const view = this.view = new CityView(world, source, this.xray);
+    const view = this.view = new CityView(world, source, this.xray); view.streamer.mats.setPhotoMarks(this.photoMarks);
     this.world3d.add(view.group);
     this.interiors = new InteriorView(world); this.world3d.add(this.interiors.group);
     this.world3d.add(this.lootView.group);
@@ -379,6 +382,7 @@ export class Game {
   }
 
   goStation(i: number, street: boolean): void { this.session?.sendCommand({ type: 'goStation', station: i, street }); }
+  togglePhotoMarks(): void { this.photoMarks = !this.photoMarks; this.view?.streamer.mats.setPhotoMarks(this.photoMarks); this.ui.onPhotoMarks?.(this.photoMarks); }
   toggleXray(): void { this.xray = !this.xray; this.view?.setXray(this.xray); this.ui.onXray(this.xray); }
   chat(text: string): void { this.session?.chat(text); }
   private shot: ((url: string) => void) | null = null;

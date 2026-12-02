@@ -67,6 +67,8 @@ export function classify(b: TileBuilding, city: string): BuildingClass {
   else if (NONE.includes(t) || H < 2.6) spacing = 0;
   else if (b.part) { spacing = pick(2.6, 3.2); ww = 1.4; wh = 1.6; sill = .8; }
   else if (BIG.includes(t)) { spacing = 6; ww = 2.5; wh = 1; sill = Math.max(.9, levelH - 1.6); }
+  // fasada ze zdjęcia (punkt 29): rozstaw i wymiary okien odczytane ze zdjęcia (te same okna w mieszkaniach)
+  const ph = b.ph; if (ph) { if (ph.sp != null) spacing = ph.sp; if (ph.ww != null) ww = ph.ww; if (ph.wh != null) wh = ph.wh; }
   wh = Math.max(.6, Math.min(wh, levelH - sill - .35));
   const out: BuildingClass = { typ, country, box, levels, levelH, raise, spacing, ww, wh, sill, seed: r(), ...(use ? { use } : {}) };
   if (cache.size > 60000) cache.clear(); cache.set(b.id, out); return out;

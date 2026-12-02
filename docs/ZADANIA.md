@@ -265,7 +265,9 @@ Mechanika walki wręcz i strzelania (broń, trafienia, obrażenia, reakcja NPC i
 - przeciwnicy (policja, gangsterzy NPC) nie wchodzą na linię ognia: szukają osłon, ukrywają się, flankują, wycofują się ranni; przechodnie uciekają od strzałów;
 - strzały słychać daleko – hałas i świadkowie jak przy włamaniach (punkt 25), policja reaguje stopniowo (punkt 26).
 
-## 29. Wygląd fasad na podstawie zdjęć właściciela projektu (Google Drive)
+## 29. Wygląd fasad na podstawie zdjęć właściciela projektu (Google Drive) (ETAP 1 ZROBIONY – 02.12.2026: 38 budynków – Rynek (pierzeje wschodnia, zachodnia, południowa, blok śródrynkowy) i 5 przy ul. Ks. Piotra Skargi / Podwalu; dane w shared/src/world/facades.json (kolor ścian i dachu, kondygnacje, rozstaw i wymiary okien, parter, dach okapem do ulicy ev, kierunek frontu fn, zdjęcie źródłowe i opis), logika w shared/src/world/facades.ts; potok kafli zostawia takie budynki osobno i wpisuje parametry (TileBuilding.ph); front kamienicy (szczyt, okna) wg kierunku ze zdjęcia; tył i boki od podwórza w tym samym stylu: tynk przybrudzony i ciemniejszy (backColor), te same okna; wysokość z kondygnacji, gdy OSM podaje wyraźnie inną (np. 9 m przy 5 piętrach). Przełącznik deweloperski „Foto” (pasek przycisków i telefon → Ustawienia) podświetla budynki zrobione wg zdjęć. Zdjęcia zostają na Drive, w repozytorium tylko parametry. Test: shared/test/facades.test.ts)
+
+Zostaje: pozostałe zdjęcia z folderu – Rynek_2, Dworzec Główny / Piłsudskiego, Świdnicka / Oławska, Plac Solny / Ruska / Św. Antoniego, Plac 1 Maja, Psie Pole, Kowale / Stoczniowa, Zakrzów (dopasowanie zdjęć do budynków jest gotowe: ok. 110 ujęć na ok. 200 budynków); parter wg pola gf (witryny / podcienia) jeszcze nie zmienia modelu; ozdoby szczytów (schodkowy, wolutowy) z szablonu, nie ze zdjęcia.
 
 Zmiana z 01.12.2026: zamiast Mapillary źródłem są zdjęcia, które dostarcza właściciel projektu: własne fotografie i zrzuty ekranu z różnych stron. Leżą w folderze na Google Drive razem z małymi plikami HTML, w których opisane są lokalizacje budynków (np. adres albo dokładne współrzędne). Celem są fasady wyglądające bardziej jak prawdziwe.
 

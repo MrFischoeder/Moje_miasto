@@ -188,6 +188,7 @@ export class Phone {
     sec('Widok');
     if (m === 'car' || m === 'heli') row('🎥', '#636366', 'Kamera', 'zza pojazdu / z pierwszej osoby', false, () => { this.toggle(false); g.action('camera'); });
     row('🩻', '#5e5ce6', 'Prześwietlanie', 'budynki półprzezroczyste', g.xray, () => { g.toggleXray(); this.settingsApp(); });
+    row('📷', '#ff2fd8', 'Fasady ze zdjęć', 'podświetl budynki zrobione wg zdjęć (deweloperskie)', g.photoMarks, () => { g.togglePhotoMarks(); this.settingsApp(); });
     if (g.session?.dev) {
       // tryb deweloperski (gra lokalna / serwer deweloperski): tylko własny gracz; serwer sprawdza uprawnienie
       const s = g.session, me = s.me, dv = me.dv ?? {}, cmd = (c: Omit<Extract<Command, { type: 'dev' }>, 'type'>) => { s.sendCommand({ type: 'dev', ...c }); setTimeout(() => this.settingsApp(), 400); };
