@@ -248,7 +248,8 @@ export class World implements Surface {
     const s = this.regions.support(x, z, y, this);
     if (s && s.r && s.r.info.b != null && this.interiors.blocked(x, z, s.h)) return null; // mebel
     // sklep za witryną (bez wnętrza z planu w tym miejscu): po podłodze na poziomie gruntu
-    if (!s && (this.shopRooms.hit(x, z) || this.shopDoors.hit(x, z))) { const g = this.surfaceAt(x, z, y); if (Math.abs(y - g) < 1.2) return { h: g, r: null }; }
+    // (strefa drzwi tylko przy otwartych drzwiach – inaczej wchodziło się przez zamknięte drzwi witryny)
+    if (!s && (this.shopRooms.hit(x, z) || this.shopDoors.containing(x, z).some(q => this.interiors.isOpen(shopDoorId(q.h))))) { const g = this.surfaceAt(x, z, y); if (Math.abs(y - g) < 1.2) return { h: g, r: null }; }
     return s;
   }
   /** Najwyższa powierzchnia w punkcie: dach albo grunt (dla helikoptera i kamery). */

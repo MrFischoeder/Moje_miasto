@@ -50,13 +50,18 @@ export function walkStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   if (f || s) {
     const m = Math.min(1, Math.hypot(f, s)) / Math.hypot(f, s), sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
     const dx = (-sy * f + cy * s) * m * sp * dt, dz = (-cy * f - sy * s) * m * sp * dt;
-    const sup = (x: number, z: number) => w.support(x, z, base);
-    let g = sup(e.x + dx, e.z + dz);
+    let cur = base; const sup = (x: number, z: number) => w.support(x, z, cur);
     const x0 = e.x, z0 = e.z;
-    if (g) { e.x += dx; e.z += dz; }
-    else if ((g = sup(e.x + dx, e.z))) e.x += dx;
-    else if ((g = sup(e.x, e.z + dz))) e.z += dz;
-    if (g) { ground = g.h; e.reg = g.r ? g.r.id : -1; }
+    // kroki najwyżej WALK_STEP: w biegu przesunięcie w klatce (ok. 0,45 m) przeskakiwało cienkie przeszkody (szyba witryny 0,4 m)
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / WALK_STEP)), sx = dx / n, sz = dz / n;
+    for (let k = 0; k < n; k++) {
+      let g = sup(e.x + sx, e.z + sz);
+      if (g) { e.x += sx; e.z += sz; }
+      else if ((g = sup(e.x + sx, e.z))) e.x += sx;
+      else if ((g = sup(e.x, e.z + sz))) e.z += sz;
+      if (!g) break;
+      ground = g.h; cur = g.h; e.reg = g.r ? g.r.id : -1;
+    }
     e.vx = (e.x - x0) / dt; e.vz = (e.z - z0) / dt; // prędkość (np. bieg przy głodzie)
   } else e.vx = e.vz = 0;
   if ((e.vy ?? 0) !== 0 || jy > 0) {
@@ -65,6 +70,9 @@ export function walkStep(e: Entity, cmd: InputCmd, dt: number, w: World): void {
   }
   e.jy = jy; e.y = ground + jy;
 }
+
+/** najdłuższy krok sprawdzany kolizją pieszego [m] (mniej niż najcieńsza przeszkoda: szyba witryny 0,4 m) */
+export const WALK_STEP = .2;
 
 /** Przeskok: wybicie (VAULT_T[0]), przejście nad płotem (do VAULT_T[1]), lądowanie (do VAULT_T[2]); uniesienie ponad płot o VAULT_CLEAR [m]. */
 export const VAULT_T = [.22, .5, .72], VAULT_CLEAR = .3;

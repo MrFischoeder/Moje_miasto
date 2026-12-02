@@ -86,7 +86,9 @@ export function buildFront(f: Front): THREE.Object3D {
   const room = mk(P, C, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); room.userData.room = true; grp.add(room);
   // szyba (lekko niebieska, półprzezroczysta) i rama witryny
   // drzwi wejściowe w witrynie (shared/src/game/shopfronts.ts: doorOffset, SHOP_DOOR_W): szyba bez tego pasa, nad drzwiami nadświetle
-  const dc = doorOffset(f), d0 = dc - SHOP_DOOR_W / 2, d1 = dc + SHOP_DOOR_W / 2, DH = 2.25, gc: RGB = [.62, .78, .88];
+  // model bywa odbity lustrzanie (sx = −1, niżej): drzwi w układzie lokalnym po tej samej stronie, co drzwi fizyczne (shopDoorPos)
+  const sx = -f.u[1] * f.n[0] + f.u[0] * f.n[1] >= 0 ? 1 : -1; // (u × up) · n
+  const dc = doorOffset(f) * sx, d0 = dc - SHOP_DOOR_W / 2, d1 = dc + SHOP_DOOR_W / 2, DH = 2.25, gc: RGB = [.62, .78, .88];
   quad([[-w, y0, -.04], [d0, y0, -.04], [d0, y1, -.04], [-w, y1, -.04]], gc, true);
   quad([[d1, y0, -.04], [w, y0, -.04], [w, y1, -.04], [d1, y1, -.04]], gc, true);
   quad([[d0, DH, -.04], [d1, DH, -.04], [d1, y1, -.04], [d0, y1, -.04]], gc, true);
@@ -95,7 +97,7 @@ export function buildFront(f: Front): THREE.Object3D {
   const fb = (x0: number, x1: number, a0: number, a1: number) => { for (const i of [0, 1, 2, 0, 2, 3]) { const q = [[x0, a0, .03], [x1, a0, .03], [x1, a1, .03], [x0, a1, .03]][i]; F.push(...q); FC.push(...frame); } };
   fb(-w - .12, d0 - .1, y0 - .12, y0); fb(d1 + .1, w + .12, y0 - .12, y0); fb(-w - .12, w + .12, y1, y1 + .1); fb(-w - .12, -w, y0, y1); fb(w, w + .12, y0, y1);
   fb(d0 - .1, d0, 0, y1); fb(d1, d1 + .1, 0, y1); fb(d0, d1, DH - .08, DH); // ościeżnica drzwi i nadproże
-  for (let x = -w + 1.8; x < d0 - .4; x += 1.8) fb(x - .04, x + .04, y0, y1); // szprosy
+  for (let x = -w + 1.8; x < w - .4; x += 1.8) if (x < d0 - .4 || x > d1 + .4) fb(x - .04, x + .04, y0, y1); // szprosy (poza drzwiami)
   const fr = mk(F, FC, new THREE.MeshBasicMaterial({ vertexColors: true })); fr.userData.box = true; grp.add(fr);
   // szyld nad witryną
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 160; const x = cv.getContext('2d')!;
@@ -119,7 +121,6 @@ export function buildFront(f: Front): THREE.Object3D {
   }
   // ułożenie: lokalne x = wzdłuż ściany (u), z = na zewnątrz (n)
   // układ prawoskrętny: x × y = z (inaczej odbicie lustrzane i wnętrze wychodzi na ulicę) – w razie potrzeby x odwrócony
-  const sx = -f.u[1] * f.n[0] + f.u[0] * f.n[1] >= 0 ? 1 : -1; // (u × up) · n
   const m4 = new THREE.Matrix4().makeBasis(new THREE.Vector3(f.u[0] * sx, 0, f.u[1] * sx), new THREE.Vector3(0, 1, 0), new THREE.Vector3(f.n[0], 0, f.n[1]));
   grp.quaternion.setFromRotationMatrix(m4);
   return grp;
