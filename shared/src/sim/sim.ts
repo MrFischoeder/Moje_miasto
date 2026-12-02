@@ -16,6 +16,8 @@ import { MarketService } from '../game/marketService';
 import { isOpen, shopKind, SHOP_R } from '../game/shops';
 import { consumable, consume, EAT_HERE, HUNGER } from '../game/hunger';
 import { shopAlarm, type Front } from '../game/shopfronts';
+import { BREAKIN, noiseRange, TOOLS } from '../game/burglary';
+import { rng } from '../util/rng';
 import { INTERCOM_LINES, intercomAnswer } from '../game/intercom';
 import { toWorld } from '../interiors/geom';
 import { intercomUnits, LIFT_D, type Plan } from '../interiors/plan';
@@ -58,7 +60,10 @@ export class Simulation {
   /** krok wejścia gracza do kabiny (wyjście krokiem dopiero po chwili) */
   private liftIn = new Map<number, number>();
   /** kopniaki w drzwi zamknięte na klucz: id drzwi -> [licznik, czas ostatniego] */
-  private kicks = new Map<string, [number, number]>();
+  /** wyważanie drzwi: id -> [uderzenia, czas ostatniego, czy już zgłoszone przez świadka] */
+  private kicks = new Map<string, [number, number, boolean]>();
+  /** otwieranie zamka wytrychem: gracz -> drzwi, miejsce i początek */
+  private picks = new Map<number, { id: string; x: number; z: number; t: number; shop: Front | null }>();
   private readonly inputs = new Map<number, InputCmd>();
   private nextId = 1;
 
@@ -239,7 +244,7 @@ export class Simulation {
     if (p.inLift) { // w kabinie windy: wybór piętra, wyjście (E / tryb); teleport i zmiana miejsca startu – poza windę
       if (c.type === 'lift') return this.lift(p, c.floor);
       if (c.type === 'enter' || c.type === 'alight' || c.type === 'mode') return this.liftExit(p);
-      if (c.type === 'teleport' || c.type === 'spawnAt' || c.type === 'goStation') p.inLift = null; else if (c.type === 'kick') return;
+      if (c.type === 'teleport' || c.type === 'spawnAt' || c.type === 'goStation') p.inLift = null; else if (c.type === 'kick' || c.type === 'pick') return;
     }
     if (c.type === 'spawnAt') {
       const sp = spawnsOf(this.world.key)[c.i]; if (!sp) return 'Nie ma takiego miejsca startu.';
@@ -286,6 +291,7 @@ export class Simulation {
     if (c.type === 'enter' && this.taxi?.tryBoard(p)) return;
     if (c.type === 'mode') this.setMode(p, c.mode, c.v);
     else if (c.type === 'kick') this.kick(p);
+    else if (c.type === 'pick') return this.pick(p);
     else if (c.type === 'lift') return this.lift(p, c.floor);
     else if (c.type === 'intercom') return this.intercom(p, c.unit, c.line);
     else if (c.type === 'enter') { if (!this.board(p) && !this.door(p) && !this.search(p)) this.enterNearest(p); }
@@ -371,6 +377,7 @@ export class Simulation {
   }
 
   endStep(): void {
+    this.stepPicks();
     this.loot.step(SIM_DT, [...this.players.values()].filter(p => p.vehicle == null && !p.dead).map(p => this.entity(p.walker)));
     for (const [pid, n] of this.unstuck) {
       const p = this.players.get(pid); if (!p || n <= 0) { this.unstuck.delete(pid); continue; } this.unstuck.set(pid, n - 1);
@@ -533,18 +540,68 @@ export class Simulation {
     }
     if (open) return false;
     if (!locked) { this.setDoorCode(id, code | DOOR_OPEN); return true; } // otwarty sklep: kopniak otwiera
-    const t = this.tick * SIM_DT, kk = this.kicks.get(id), n = kk && t - kk[1] < 8 ? kk[0] + 1 : 1;
-    if (n < 3) { this.kicks.set(id, [n, t]); this.rules?.notify(p, `Kopniak w drzwi sklepu (${n}/3)`); return true; }
+    return this.force(p, id, false, f);
+  }
+
+  /** Wyważanie zamkniętych drzwi (punkt 25): kopniaki (BREAKIN.kicks) albo jedno podważenie łomem. Każde uderzenie robi hałas –
+   *  policję wzywa świadek w jego zasięgu (Rules.noise); bez świadków włamanie uchodzi na sucho. Sklep z alarmem: policja zawsze. */
+  private force(p: PlayerState, id: string, indoor: boolean, shop: Front | null): boolean {
+    const w = this.entity(p.walker), bar = !!p.inv?.[TOOLS.crowbar], t = this.tick * SIM_DT, k = this.kicks.get(id);
+    const fresh = !k || t - k[1] >= BREAKIN.kickGap, n = fresh ? 1 : k[0] + 1, need = bar ? 1 : BREAKIN.kicks;
+    const what = shop ? `Włamanie do sklepu ${shop.text}` : 'Włamanie';
+    let rep = !fresh && k[2];
+    if (!rep && this.rules) rep = this.rules.noise(p, w.x, w.y, w.z, noiseRange(bar ? 'crowbar' : 'kick', indoor), what);
+    if (n < need) { this.kicks.set(id, [n, t, rep]); this.rules?.notify(p, `Kopniak w drzwi${shop ? ' sklepu' : ''} (${n}/${need})${rep ? '' : ' · nikt nie słyszy'}`); return true; }
     this.kicks.delete(id);
     this.setDoorCode(id, DOOR_OPEN | DOOR_BROKEN);
-    if (shopAlarm(f.p.id)) this.rules?.crime(p, 2, `Włamanie do sklepu ${f.text}: włączył się alarm, policja w drodze`);
-    else this.rules?.crime(p, 1, `Włamanie do sklepu ${f.text}: wyważone drzwi`);
+    if (shop && shopAlarm(shop.p.id)) this.rules?.crime(p, 2, `${what}: włączył się alarm, policja w drodze`);
+    else if (!rep) this.rules?.notify(p, `${bar ? 'Drzwi podważone łomem' : 'Drzwi wyważone'} – nikt nie słyszał, policja nie została wezwana`);
     return true;
+  }
+
+  /** Najbliższe drzwi zamknięte na klucz (mieszkanie, klatka) albo zamkniętego sklepu w zasięgu ręki. */
+  private lockedDoor(p: PlayerState): { id: string; indoor: boolean; shop: Front | null } | null {
+    const w = this.entity(p.walker), d = this.world.interiors.nearDoor(w.x, w.z, w.y), sd = this.world.nearShopDoor(w.x, w.z, w.y);
+    if (sd && (!d || sd.dist < d.dist)) {
+      const code = this.world.interiors.doorCode(sd.id);
+      return !(code & DOOR_OPEN) && !(code & DOOR_BROKEN) && this.shopClosed(sd.f) ? { id: sd.id, indoor: false, shop: sd.f } : null;
+    }
+    return d && !d.open && (d.code & DOOR_LOCKED) && !(d.code & DOOR_BROKEN) ? { id: d.d.id, indoor: !d.d.ext, shop: null } : null;
+  }
+
+  /** Wytrych (punkt 25): cicho (mały zasięg hałasu), ale trwa BREAKIN.pickTime s przy drzwiach i może pęknąć. */
+  pick(p: PlayerState): string | undefined {
+    if (p.vehicle != null || p.ride || p.dead) return;
+    if (!p.inv?.[TOOLS.pick]) return 'Nie masz wytrycha – kupisz go w sklepie z narzędziami.';
+    if (this.picks.has(p.id)) return 'Już otwierasz zamek…';
+    const L = this.lockedDoor(p); if (!L) return 'W zasięgu ręki nie ma zamkniętych drzwi.';
+    const w = this.entity(p.walker);
+    this.picks.set(p.id, { id: L.id, x: w.x, z: w.z, t: this.tick * SIM_DT, shop: L.shop });
+    this.rules?.noise(p, w.x, w.y, w.z, noiseRange('pick', L.indoor), L.shop ? `Włamanie do sklepu ${L.shop.text}` : 'Włamanie');
+    return `Otwierasz zamek wytrychem (${BREAKIN.pickTime} s) – nie odchodź od drzwi.`;
+  }
+
+  private stepPicks(): void {
+    const t = this.tick * SIM_DT;
+    for (const [pid, k] of [...this.picks]) {
+      const p = this.players.get(pid), w = p && this.entities.get(p.walker);
+      if (!p || !w || p.dead || p.vehicle != null || p.ride) { this.picks.delete(pid); continue; }
+      if (Math.hypot(w.x - k.x, w.z - k.z) > BREAKIN.pickMove) { this.picks.delete(pid); this.rules?.notify(p, 'Przerwano otwieranie zamka.'); continue; }
+      if (t - k.t < BREAKIN.pickTime) continue;
+      this.picks.delete(pid);
+      if (rng(`wytrych${k.id}#${this.tick}`)() < BREAKIN.pickBreak) {
+        const inv = p.inv ?? {}; if (inv[TOOLS.pick]) { inv[TOOLS.pick]--; if (inv[TOOLS.pick] <= 0) delete inv[TOOLS.pick]; }
+        this.rules?.notify(p, 'Wytrych pękł w zamku – drzwi dalej zamknięte.'); continue;
+      }
+      this.setDoorCode(k.id, this.world.interiors.doorCode(k.id) | DOOR_OPEN); // zamek cały: po zamknięciu drzwi znów na klucz
+      if (k.shop && shopAlarm(k.shop.p.id)) this.rules?.crime(p, 2, `Włamanie do sklepu ${k.shop.text}: włączył się alarm, policja w drodze`);
+      else this.rules?.notify(p, 'Zamek puścił – drzwi otwarte, bez śladów włamania.');
+    }
   }
 
   private setDoorCode(id: string, code: number): void { if (this.world.interiors.setDoor(id, code)) this.doorEvents.push([id, code]); }
 
-  /** Kopniak w najbliższe drzwi: zamknięte na klucz puszczają po 3 kopniakach (wyważone: otwarte, już bez zamka). */
+  /** Kopniak w najbliższe drzwi: zamknięte na klucz puszczają po BREAKIN.kicks kopniakach albo jednym podważeniu łomem (wyważone: otwarte, już bez zamka). */
   kick(p: PlayerState): boolean {
     if (p.vehicle != null || p.ride || p.dead) return false;
     const w = this.entity(p.walker), d = this.world.interiors.nearDoor(w.x, w.z, w.y);
@@ -552,12 +609,7 @@ export class Simulation {
     if (sd && (!d || sd.dist < d.dist)) return this.shopDoor(p, sd.f, sd.id, true);
     if (!d || d.open) return false;
     if (!(d.code & DOOR_LOCKED) || (d.code & DOOR_BROKEN)) { this.setDoorCode(d.d.id, d.code | DOOR_OPEN); return true; } // nie na klucz: kopniak otwiera
-    const t = this.tick * SIM_DT, k = this.kicks.get(d.d.id), n = k && t - k[1] < 8 ? k[0] + 1 : 1;
-    if (n < 3) { this.kicks.set(d.d.id, [n, t]); this.rules?.notify(p, `Kopniak w drzwi (${n}/3)`); return true; }
-    this.kicks.delete(d.d.id);
-    this.setDoorCode(d.d.id, DOOR_OPEN | DOOR_BROKEN);
-    this.rules?.crime(p, 1, 'Włamanie: wyważone drzwi');
-    return true;
+    return this.force(p, d.d.id, !d.d.ext, null);
   }
 
   /** Przeszukanie pojemnika (szafa, lodówka, kasa...) w zasięgu ręki. */

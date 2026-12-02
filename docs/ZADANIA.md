@@ -216,7 +216,9 @@ Restauracja nad Odrą między mostami (okolice x -80, z -547) jest wkopana w ter
 - Losowo ktoś jest w domu i odbiera.
 - Opcje dialogu, np. „listonosz”, „kurier”, „mamo, to ja”. Przy udanej wymówce lokator otwiera i nie trzeba wyważać drzwi.
 
-## 25. Włamania, narzędzia i hałas
+## 25. Włamania, narzędzia i hałas (ZROBIONE – 02.12.2026: shared/src/game/burglary.ts, Rules.noise, Sim.force/pick; wytrych i łom w ok. 200 sklepach z narzędziami we Wrocławiu; test shared/test/burglary.test.ts)
+
+Zrobione: każdy kopniak robi hałas o zasięgu 30 m (łom 16 m, wytrych 4 m; drzwi wewnątrz budynku – o połowę mniej, słuchacz na innym piętrze nie słyszy). Policję wzywa tylko świadek w zasięgu: przechodzień (ucieka), inny gracz, policjant (+1 gwiazdka). Bez świadków włamanie uchodzi na sucho. Łom (z plecaka): drzwi puszczają po jednym podważeniu. Wytrych (przycisk / klawisz N): 6 s przy drzwiach, odejście przerywa, 15% szans, że pęknie; zamek zostaje cały. Sklep z alarmem wzywa policję zawsze. Zostaje: dźwięk i widoczny zasięg hałasu, świadkowie zgłaszający z opóźnieniem (telefon), sprawdzenie na telefonie.
 
 - Wytrych i narzędzia ułatwiające otwarcie lub wyważenie drzwi.
 - Wyważenie drzwi nie wzywa policji automatycznie. Robi hałas o określonym zasięgu.

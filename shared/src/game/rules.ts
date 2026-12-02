@@ -8,6 +8,7 @@ import type { Traffic } from '../traffic/traffic';
 import { Police } from '../traffic/police';
 import { carBody, inBody, speedOf, type Body } from '../sim/collide';
 import { rng } from '../util/rng';
+import { BREAKIN, witnesses, witnessText, type Listener } from './burglary';
 import type { Item } from '../interiors/plan';
 import LOOT from '../interiors/data/lupy.json';
 
@@ -67,6 +68,23 @@ export class Rules {
     if (p.dev?.noPolice) { this.ev(p, `${text} · (policja wyłączona – tryb deweloperski)`, 'crime'); return; }
     const before = p.wanted; p.wanted = Math.min(5, p.wanted + stars); p.seenAt = this.t;
     this.ev(p, `${text}${p.wanted > before ? ' · poszukiwany ' + '★'.repeat(p.wanted) : ''}`, 'crime');
+  }
+
+  /** Hałas przy włamaniu (punkt 25): słuchacze w zasięgu r od (x, y, z). Jeśli ktoś słyszy – zgłasza włamanie (gwiazdki,
+   *  więcej, gdy usłyszał policjant), przechodnie uciekają. Zwraca, czy włamanie zgłoszono. */
+  noise(p: PlayerState, x: number, y: number, z: number, r: number, what: string): boolean {
+    const H = this.host, list: Listener[] = [];
+    if (H.peds) for (const q of H.peds.peds.values()) list.push({ kind: 'ped', id: q.e.id, x: q.e.x, y: q.e.y, z: q.e.z });
+    for (const e of this.police.entities()) list.push({ kind: 'police', id: e.id, x: e.x, y: e.y, z: e.z });
+    for (const q of H.players()) {
+      if (q === p || q.dead) continue;
+      const e = H.entity(q.vehicle ?? q.walker); if (e && !e.hide) list.push({ kind: 'player', id: q.id, x: e.x, y: e.y, z: e.z });
+    }
+    const ws = witnesses(x, y, z, r, list); if (!ws.length) return false;
+    if (H.peds) for (const w of ws) if (w.kind === 'ped') { const q = H.peds.peds.get(w.id); if (q) q.flee = 20; }
+    const pol = ws.some(w => w.kind === 'police');
+    this.crime(p, BREAKIN.stars + (pol ? BREAKIN.policeExtra : 0), `${what}: ${witnessText(ws)} ${ws.length > 1 ? 'usłyszeli' : 'usłyszał'} hałas${pol ? '' : ' i dzwoni na policję'}`);
+    return true;
   }
 
   /** Obrażenia gracza. */

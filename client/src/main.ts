@@ -148,9 +148,12 @@ const ui: GameUI = {
     ($('actBtn') as HTMLElement & { vault?: boolean }).vault = vault;
     const ab = $('actBtn'), kb = $('kickBtn'); (ab as HTMLElement & { sale?: string | null }).sale = sale?.id ?? null; (ab as HTMLElement & { shop?: typeof shop }).shop = shop; (ab as HTMLElement & { loot?: boolean }).loot = !!loot;
     ab.hidden = !act; ab.innerHTML = act + '<span class="k">E</span>'; ab.className = locked && !icom ? 'ghost' : '';
-    kb.hidden = !kick; kb.innerHTML = 'Wyważ<span class="k">B</span>';
+    const inv = g.session?.me.inv ?? {}, pb = $('pickBtn'); // narzędzia z plecaka (punkt 25)
+    kb.hidden = !kick; kb.innerHTML = (inv['Łom'] ? 'Podważ łomem' : 'Wyważ') + '<span class="k">B</span>';
+    pb.hidden = !kick || !inv['Wytrych']; pb.innerHTML = '🔓 Wytrych<span class="k">N</span>';
     const cab = g.session?.me.cab, cabHint = cab?.target ? ` · ${cab.st === 'pickup' ? 'klient' : 'cel kursu'}: ${Math.round(Math.hypot(cab.target[0] - e.x, cab.target[1] - e.z))} m` : cab ? ' · czekasz na zlecenie' : '';
-    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor && !nearL ? ` · E: ${icom ? 'domofon · B: wyważ' : locked ? 'zamknięte na klucz · B: wyważ' : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '') + (board ? ` · E: wsiądź (bilet ${(MONEY[g.world.key]?.fare ?? 0).toFixed(2).replace('.', ',')} ${g.session?.me.cur ?? 'zł'})` : '');
+    const pickHint = inv['Wytrych'] ? ' · N: wytrych' : '';
+    const hint = cabHint + (useShop ? ` · ${sd!.f.text}: ${locked ? `zamknięte (czynne ${shopKindOf(sd!.f.p).open}:00–${shopKindOf(sd!.f.p).close}:00) · B: wyważ${pickHint}` : 'E: ' + (sOpen ? 'zamknij' : 'otwórz') + ' drzwi'}` : '') + (useDoor && !nearL ? ` · E: ${icom ? 'domofon · B: wyważ' + pickHint : locked ? 'zamknięte na klucz · B: wyważ' + pickHint : (dr!.open ? 'zamknij' : 'otwórz') + ' drzwi'}` : box ? ` · E: przeszukaj (${box.item.n})` : '') + (board ? ` · E: wsiądź (bilet ${(MONEY[g.world.key]?.fare ?? 0).toFixed(2).replace('.', ',')} ${g.session?.me.cur ?? 'zł'})` : '');
     $('loc').textContent = (clock ? clock + ' · ' : '') + (ride ? ride.desc : liftIn ? `🛗 Winda · ${liftIn.floor === 0 ? 'parter' : 'piętro ' + liftIn.floor}` : locText(g.world, g.mode, e)) + hint; info(g);
     // współrzędne do testów: szerokość/długość geograficzna, kratka mapy, układ gry
     const city = g.world.city; $('coords').textContent = `📍 ${fmtLatLon(unprojPoint(city.o, e.x, e.z))} · kratka ${cellName(gridOf(city), e.x, e.z)} · x ${Math.round(e.x)} z ${Math.round(e.z)}`;
@@ -242,6 +245,7 @@ game.input.attachTouch($('joy'), $('knob'), $('upB'), $('dnB')); game.input.atta
 $('xrayBtn').onclick = () => game.toggleXray();
 $('actBtn').onclick = () => { if (openLift() || openIntercom()) return; if (($('actBtn') as HTMLElement & { vault?: boolean }).vault) { game.input.pulseJump(); return; } const el = $('actBtn') as HTMLElement & { sale?: string | null; loot?: boolean; shop?: { p: import('@miasto/shared/tiles/types').TilePoi; name: string } | null }; if (el.loot) game.session?.sendCommand({ type: 'pickup' }); else if (el.sale) game.session?.sendCommand({ type: 'marketBuy', id: el.sale }); else if (el.shop) phone.shopApp(el.shop.p, el.shop.name); else game.action('interact'); setTimeout(() => ui.slowFrame(game), 150); };
 $('kickBtn').onclick = () => { game.action('kick'); setTimeout(() => ui.slowFrame(game), 150); };
+$('pickBtn').onclick = () => { game.action('pick'); setTimeout(() => ui.slowFrame(game), 150); };
 $('walkBtn').onclick = () => game.action('modeWalk');
 $('carBtn').onclick = () => game.action('modeCar');
 $('heliBtn').onclick = () => game.action('modeHeli');

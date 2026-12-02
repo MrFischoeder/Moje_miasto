@@ -116,6 +116,8 @@ export type Command =
   | { type: 'enter' }
   /** kopniak w najbliższe drzwi (wyważanie zamkniętych na klucz) */
   | { type: 'kick' }
+  /** otwieranie zamka wytrychem (punkt 25) */
+  | { type: 'pick' }
   /** taksówka: zamówienie do celu (x, z) albo odwołanie */
   | { type: 'taxi'; x?: number; z?: number; cancel?: boolean }
   /** salon: kupno auta (wariant VEH); dziupla: przerejestrowanie auta, którym gracz jedzie; praca kierowcy taksówki */

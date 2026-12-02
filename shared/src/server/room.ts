@@ -144,7 +144,7 @@ export class Room {
   private command(c: Client, cmd: Command): void {
     let msg: string | undefined;
     if (cmd.type === 'mode' && (['walk', 'car', 'heli'].includes(cmd.mode) || (cmd.mode === 'fly' && (this.opt.local || this.opt.dev)))) msg = this.sim.command(c.player.id, cmd); // lot: tylko gra lokalna / deweloperska
-    else if (cmd.type === 'enter' || cmd.type === 'alight' || cmd.type === 'kick') msg = this.sim.command(c.player.id, { type: cmd.type });
+    else if (cmd.type === 'enter' || cmd.type === 'alight' || cmd.type === 'kick' || cmd.type === 'pick') msg = this.sim.command(c.player.id, { type: cmd.type });
     else if (cmd.type === 'buyCar') msg = this.sim.command(c.player.id, { type: 'buyCar', v: Number(cmd.v) });
     else if (cmd.type === 'shopBuy') msg = this.sim.command(c.player.id, { type: 'shopBuy', poi: Number(cmd.poi), item: Number(cmd.item) });
     else if (cmd.type === 'marketBuy') msg = this.sim.command(c.player.id, { type: 'marketBuy', id: String(cmd.id).slice(0, 40) });

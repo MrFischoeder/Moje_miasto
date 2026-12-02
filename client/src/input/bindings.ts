@@ -1,7 +1,7 @@
 // Mapowanie klawiszy na akcje (dane, nie kod). Pad dojdzie jako kolejne źródło.
 export type Axis = 'throttle' | 'steer' | 'lift';
 export type Button = 'run' | 'handbrake';
-export type Action = 'modeWalk' | 'modeCar' | 'modeHeli' | 'modeFly' | 'camera' | 'xray' | 'menu' | 'interact' | 'kick' | 'chat' | 'phone';
+export type Action = 'modeWalk' | 'modeCar' | 'modeHeli' | 'modeFly' | 'camera' | 'xray' | 'menu' | 'interact' | 'kick' | 'pick' | 'chat' | 'phone';
 
 export interface Bindings {
   axes: Record<Axis, { pos: string[]; neg: string[] }>;
@@ -29,6 +29,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     menu: ['KeyM'],
     interact: ['KeyE'],
     kick: ['KeyB'],
+    pick: ['KeyN'],
     chat: ['KeyT', 'Enter'],
     phone: ['KeyC'],
   },

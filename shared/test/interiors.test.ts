@@ -153,7 +153,7 @@ describe('drzwi', () => {
     expect(I.setDoor(id, c1)).toBe(false);
     I.setDoor(id, c0); expect(I.doorStates()).toEqual([]);
   });
-  it('drzwi na klucz: nie otwierają się, trzy kopniaki wyważają (bez zamka) i dają poszukiwanie', async () => {
+  it('drzwi na klucz: nie otwierają się, trzy kopniaki wyważają (bez zamka), przy świadku dają poszukiwanie', async () => {
     const { doorDefault, DOOR_LOCKED, DOOR_BROKEN, DOOR_OPEN } = await import('../src/interiors/interiors');
     let locked = 0; for (let i = 0; i < 2000; i++) if (doorDefault(`9/${i % 5}/${i}`) & DOOR_LOCKED) locked++;
     expect(locked / 2000).toBeGreaterThan(.2); expect(locked / 2000).toBeLessThan(.4);
@@ -165,6 +165,7 @@ describe('drzwi', () => {
     const m = (e.d.a + e.d.b) / 2, [x, z] = toWorld(lv.plan.frame, m, e.d.at - .5); Object.assign(wk, { x, z, y: e.d.y0, reg: -1 });
     w.interiors.setDoor(e.d.id, DOOR_LOCKED);
     sim.command(p.id, { type: 'enter' }); expect(w.interiors.isOpen(e.d.id)).toBe(false);
+    const sw = sim.addPlayer('swiadek'); Object.assign(sim.entity(sw.walker), { x: x + 5, z, y: e.d.y0 }); // świadek (punkt 25)
     sim.command(p.id, { type: 'kick' }); sim.command(p.id, { type: 'kick' }); expect(w.interiors.isOpen(e.d.id)).toBe(false);
     sim.command(p.id, { type: 'kick' }); expect(w.interiors.doorCode(e.d.id)).toBe(DOOR_OPEN | DOOR_BROKEN);
     expect(p.wanted).toBeGreaterThan(0);
@@ -387,7 +388,7 @@ describe('sklep na parterze', () => {
 });
 
 describe('drzwi sklepów (punkt 34)', () => {
-  it('zamknięte drzwi blokują wejście, E otwiera; sklep zamknięty – zatrzaśnięte, 3 kopniaki wyważają (alarm: 2 gwiazdki, bez: 1)', async () => {
+  it('zamknięte drzwi blokują wejście, E otwiera; sklep zamknięty – zatrzaśnięte, 3 kopniaki wyważają (alarm: 2 gwiazdki, bez alarmu i świadków: 0)', async () => {
     const { shopDoorPos, shopDoorId, shopAlarm } = await import('../src/game/shopfronts');
     const w = worldAround('wroclaw', 0, 0), sim = new Simulation(w); sim.enableTraffic();
     const fronts = [...w.fronts.values()].flat();
@@ -406,8 +407,8 @@ describe('drzwi sklepów (punkt 34)', () => {
       const ev = () => sim.rules!.events.splice(0).map(e => e.text);
       ev(); sim.command(p.id, { type: 'enter' }); expect(w.interiors.isOpen(id)).toBe(false); expect(ev().some(t => t.includes('zamknięte'))).toBe(true);
       for (let k = 0; k < 3; k++) sim.command(p.id, { type: 'kick' });
-      expect(w.interiors.isOpen(id)).toBe(true); expect(p.wanted).toBe(alarm ? 2 : 1);
-      expect(ev().some(t => t.includes(alarm ? 'alarm' : 'wyważone'))).toBe(true);
+      expect(w.interiors.isOpen(id)).toBe(true); expect(p.wanted).toBe(alarm ? 2 : 0); // bez alarmu i bez świadków (punkt 25) – bez policji
+      expect(ev().some(t => t.includes(alarm ? 'alarm' : 'nikt nie słyszał'))).toBe(true);
     }
   });
 });

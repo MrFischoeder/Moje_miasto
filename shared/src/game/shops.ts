@@ -28,6 +28,7 @@ const KINDS: Record<string, ShopKind> = {
   florist: K('kwiaciarnia', 8, 19, 'Florystka', [['Róża', 8], ['Bukiet', 59], ['Kwiat doniczkowy', 35]]),
   electronics: K('elektronika', 10, 20, 'Doradca', [['Ładowarka', 49], ['Słuchawki', 129], ['Powerbank', 99], ['Telefon', 899]]),
   books: K('księgarnia', 10, 19, 'Księgarz', [['Książka', 39], ['Mapa Wrocławia', 19], ['Kryminał', 34]]),
+  hardware: K('narzędzia', 8, 19, 'Sprzedawca', [['Wytrych', 89], ['Łom', 59], ['Latarka', 39], ['Taśma klejąca', 12]]),
   other: K('sklep', 10, 19, 'Sprzedawca', [['Drobiazg', 15], ['Pamiątka', 25], ['Prezent', 59]]),
 };
 const MAP: Record<string, string> = {
@@ -36,6 +37,7 @@ const MAP: Record<string, string> = {
   bar: 'bar', pub: 'bar', biergarten: 'bar', restaurant: 'restaurant', food_court: 'restaurant', fast_food: 'fast_food', ice_cream: 'ice_cream',
   pharmacy: 'pharmacy', chemist: 'pharmacy', alcohol: 'alcohol', wine: 'alcohol', beverages: 'alcohol', kiosk: 'kiosk', newsagent: 'kiosk', tobacco: 'kiosk',
   clothes: 'clothes', boutique: 'clothes', fashion: 'clothes', second_hand: 'clothes', shoes: 'shoes', bag: 'shoes', florist: 'florist', garden_centre: 'florist',
+  doityourself: 'hardware', hardware: 'hardware', trade: 'hardware', locksmith: 'hardware', car_parts: 'hardware', tools: 'hardware',
   electronics: 'electronics', mobile_phone: 'electronics', computer: 'electronics', books: 'books', stationery: 'books',
 };
 export function shopKind(p: TilePoi): ShopKind { return KINDS[MAP[p.t] ?? 'other']; }
