@@ -4,7 +4,10 @@ import { TILE_SIZE, type TileData } from '../tiles/types';
 
 type XZ = [number, number];
 /** wall = mur nabrzeża z brukiem (miasto); inaczej skarpa (brzeg poza zabudową) */
-export interface QuaySeg { a: XZ; b: XZ; ta: number; tb: number; n: XZ; wl: number; wall: boolean; /** szerokość lądu za brzegiem na końcach [m] (12 = szeroko; w danych ujemna wartość wyłącza odcinek od tego wierzchołka) */ wa: number; wb: number }
+export interface QuaySeg { a: XZ; b: XZ; ta: number; tb: number; n: XZ; wl: number; wall: boolean; /** szerokość lądu za brzegiem na końcach [m] (12 = szeroko; w danych ujemna wartość wyłącza odcinek od tego wierzchołka) */ wa: number; wb: number;
+  /** kierunek odsunięcia w głąb lądu na końcach a i b (ścięcie pod kątem z sąsiednim odcinkiem nabrzeża: pasy bruku i opaski
+   *  stykają się na narożnikach bez zakładek i szczelin); rzut na n = 1 */
+  ma: XZ; mb: XZ }
 /** szerokość pasa bruku od muru w głąb lądu [m] */
 export const QUAY_W = 5.5;
 /** skarpa: szerokość [m] od linii wody do korony – nachylenie najwyżej 45° (szerokość ≥ wysokość), 3–10 m */
@@ -24,12 +27,24 @@ export function quaySegments(t: TileData): QuaySeg[] {
     if (a.k !== 'water' || !a.qt || !a.qk || a.wl == null) continue;
     const rings = [a.o, ...(a.i ?? [])].map(f => { const r: XZ[] = []; for (let i = 0; i < f.length; i += 2) r.push([f[i], f[i + 1]]); return r; });
     const wet = (x: number, z: number) => pip(rings[0], x, z) && !rings.slice(1).some(h => pip(h, x, z));
-    rings.forEach((R, ri) => { const q = a.qt![ri], kk = a.qk![ri], qw = a.qw?.[ri]; if (!q || !kk) return; for (let i = 0; i < R.length; i++) {
-      const j = (i + 1) % R.length, p = R[i], r = R[j]; if (!kk[i] || !kk[j] || box(p, r) || (qw && qw[i] < 0)) continue; // ujemna szerokość: za odcinkiem woda
-      const dx = r[0] - p[0], dz = r[1] - p[1], L = Math.hypot(dx, dz); if (L < .2) continue;
-      let n: XZ = [-dz / L, dx / L]; const m: XZ = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2]; if (wet(m[0] + n[0] * .5, m[1] + n[1] * .5)) n = [-n[0], -n[1]];
-      out.push({ a: p, b: r, ta: q[i], tb: q[j], n, wl: a.wl!, wall: kk[i] === 1 || kk[j] === 1, wa: Math.abs(qw?.[i] || 12), wb: Math.abs(qw?.[j] || 12) });
-    } });
+    rings.forEach((R, ri) => { const q = a.qt![ri], kk = a.qk![ri], qw = a.qw?.[ri]; if (!q || !kk) return;
+      // normalne odcinków nabrzeża (null: brak nabrzeża na odcinku)
+      const N: (XZ | null)[] = R.map((p, i) => {
+        const j = (i + 1) % R.length, r = R[j]; if (!kk[i] || !kk[j] || box(p, r) || (qw && qw[i] < 0)) return null; // ujemna szerokość: za odcinkiem woda
+        const dx = r[0] - p[0], dz = r[1] - p[1], L = Math.hypot(dx, dz); if (L < .2) return null;
+        let n: XZ = [-dz / L, dx / L]; const m: XZ = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2]; if (wet(m[0] + n[0] * .5, m[1] + n[1] * .5)) n = [-n[0], -n[1]];
+        return n;
+      });
+      const miter = (n: XZ, o: XZ | null): XZ => {
+        if (!o) return n; const sx = n[0] + o[0], sz = n[1] + o[1], L = Math.hypot(sx, sz); if (L < 1e-3) return n;
+        const ux = sx / L, uz = sz / L, c = Math.max(.5, ux * n[0] + uz * n[1]); return [ux / c, uz / c];
+      };
+      for (let i = 0; i < R.length; i++) {
+        const n = N[i]; if (!n) continue; const j = (i + 1) % R.length, p = R[i], r = R[j];
+        out.push({ a: p, b: r, ta: q[i], tb: q[j], n, wl: a.wl!, wall: kk[i] === 1 || kk[j] === 1, wa: Math.abs(qw?.[i] || 12), wb: Math.abs(qw?.[j] || 12),
+          ma: miter(n, N[(i - 1 + R.length) % R.length]), mb: miter(n, N[j]) });
+      }
+    });
   }
   return out;
 }

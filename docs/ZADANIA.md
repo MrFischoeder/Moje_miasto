@@ -125,6 +125,8 @@ Usunąć z mapy rowy melioracyjne (drobne cieki, ditch/drain). Nie wnoszą wiele
 
 ## 16. Nabrzeża rzek – ważny etap (ZROBIONE W GŁÓWNEJ CZĘŚCI – 01.12.2026)
 
+Uproszczenie nabrzeży (03.12.2026, wskazanie właściciela projektu): brzeg wszystkich rzek z prostych odcinków (Douglas–Peucker 5 m, bez wygładzania w łuki; przy wąskich ciekach dokładniej, gdy powierzchnia zmieniłaby się o ponad 8%), wszędzie jednolity mur z brukiem (bez skarp), teren za murem równo z koroną do 20 m i łagodnie do terenu do 32 m (bez nierównych brył na wyspach i groblach), korona wygładzona w dłuższym oknie (±16 wierzchołków); pas bruku i opaska ścięte pod kątem na narożnikach (shared/src/world/quays.ts ma/mb, rysowanie tileView.ts, fizyka world.ts). Stałe: BANKS w tools/lib/waterBanks.ts. Zostaje: cienkie ukośne linie nabrzeża na wodzie tam, gdzie stykają się dwa obrysy rzeki (np. przy Osobowickiej), ciemny szew terenu na lądzie przy Osobowickiej (był wcześniej).
+
 Zrobione (`tools/lib/waterBanks.ts`, `shared/src/world/quays.ts`):
 
 - linia brzegu wygładzona: uproszczenie do 2,5 m i uśrednienie, wierzchołek najwyżej 1,5 m od oryginału; bez zmian na granicach kafli i do 15 m od mostów;

@@ -608,20 +608,20 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
 
   // --- nabrzeża: mur od wody do korony po gładkim obrysie z OSM, kamienna krawędź (opaska) i pas bruku w głąb lądu ---
   if (g) for (const q of quaySegments(t)) {
-    const { a, b: c, ta, tb, n, wl } = q, lo = wl - 1.2, nx = n[0], nz = n[1];
+    const { a, b: c, ta, tb, wl } = q, lo = wl - 1.2, [nx, nz] = q.ma, [mx, mz] = q.mb; // odsunięcia ścięte pod kątem na narożnikach
     // zasięg w głąb lądu na końcach odcinka: na wąskiej grobli najwyżej do połowy jej szerokości (bez płatów nad wodą po drugiej stronie)
     if (!q.wall) { // skarpa: od lustra wody do korony (szerokość ≥ wysokość: najwyżej 45°; przy wodzie kamienny narzut, wyżej trawa)
       const s = slopeW(Math.max(ta, tb), wl), sa = reach(s, q.wa), sb = reach(s, q.wb), ra = Math.min(1.2, sa), rb = Math.min(1.2, sb);
       const y = (top: number, d: number) => slopeY(top, wl, d) + .03; // jak teren skarpy (tools/lib/waterBanks.ts, równy spadek ≤ 45°)
-      S.quad([a[0] - nx * .3, y(ta, -.3), a[1] - nz * .3], [c[0] - nx * .3, y(tb, -.3), c[1] - nz * .3], [c[0] + nx * rb, y(tb, rb), c[1] + nz * rb], [a[0] + nx * ra, y(ta, ra), a[1] + nz * ra], C.quayWall);
-      if (sa > ra + .05 || sb > rb + .05) S.quad([a[0] + nx * ra, y(ta, ra), a[1] + nz * ra], [c[0] + nx * rb, y(tb, rb), c[1] + nz * rb], [c[0] + nx * sb, y(tb, sb), c[1] + nz * sb], [a[0] + nx * sa, y(ta, sa), a[1] + nz * sa], C.bankGrass);
+      S.quad([a[0] - nx * .3, y(ta, -.3), a[1] - nz * .3], [c[0] - mx * .3, y(tb, -.3), c[1] - mz * .3], [c[0] + mx * rb, y(tb, rb), c[1] + mz * rb], [a[0] + nx * ra, y(ta, ra), a[1] + nz * ra], C.quayWall);
+      if (sa > ra + .05 || sb > rb + .05) S.quad([a[0] + nx * ra, y(ta, ra), a[1] + nz * ra], [c[0] + mx * rb, y(tb, rb), c[1] + mz * rb], [c[0] + mx * sb, y(tb, sb), c[1] + mz * sb], [a[0] + nx * sa, y(ta, sa), a[1] + nz * sa], C.bankGrass);
       continue;
     }
     const wa = reach(QUAY_W, q.wa), wb = reach(QUAY_W, q.wb), ca = Math.min(.45, wa), cb = Math.min(.45, wb);
     S.quad([a[0], lo, a[1]], [c[0], lo, c[1]], [c[0], tb, c[1]], [a[0], ta, a[1]], C.quayWall);                                  // mur (od strony wody)
-    S.quad([a[0], ta, a[1]], [c[0], tb, c[1]], [c[0] + nx * cb, tb + .12, c[1] + nz * cb], [a[0] + nx * ca, ta + .12, a[1] + nz * ca], C.quayCap); // opaska (granit)
-    S.quad([a[0] - nx * .02, ta, a[1] - nz * .02], [c[0] - nx * .02, tb, c[1] - nz * .02], [c[0] - nx * .02, tb + .12, c[1] - nz * .02], [a[0] - nx * .02, ta + .12, a[1] - nz * .02], C.quayCap);
-    if (wa > ca + .05 || wb > cb + .05) S.quad([a[0] + nx * ca, ta + .03, a[1] + nz * ca], [c[0] + nx * cb, tb + .03, c[1] + nz * cb], [c[0] + nx * wb, tb + .03, c[1] + nz * wb], [a[0] + nx * wa, ta + .03, a[1] + nz * wa], C.quayPave); // bruk
+    S.quad([a[0], ta, a[1]], [c[0], tb, c[1]], [c[0] + mx * cb, tb + .12, c[1] + mz * cb], [a[0] + nx * ca, ta + .12, a[1] + nz * ca], C.quayCap); // opaska (granit)
+    S.quad([a[0] - nx * .02, ta, a[1] - nz * .02], [c[0] - mx * .02, tb, c[1] - mz * .02], [c[0] - mx * .02, tb + .12, c[1] - mz * .02], [a[0] - nx * .02, ta + .12, a[1] - nz * .02], C.quayCap);
+    if (wa > ca + .05 || wb > cb + .05) S.quad([a[0] + nx * ca, ta + .03, a[1] + nz * ca], [c[0] + mx * cb, tb + .03, c[1] + mz * cb], [c[0] + mx * wb, tb + .03, c[1] + mz * wb], [a[0] + nx * wa, ta + .03, a[1] + nz * wa], C.quayPave); // bruk
     SL.seg([a[0], ta + .13, a[1]], [c[0], tb + .13, c[1]], C.quayLine);
   }
 

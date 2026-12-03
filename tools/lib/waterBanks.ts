@@ -14,6 +14,10 @@ import { slopeW, slopeY } from '../../shared/src/world/quays';
 import { SW_W, TILE_SIZE, type TileData } from '../../shared/src/tiles/types';
 
 type XZ = [number, number];
+/** Nabrzeża uproszczone (03.12.2026, wskazanie właściciela projektu): brzeg z prostych odcinków (Douglas–Peucker BANK_DP m,
+ *  bez wygładzania w łuki), wszędzie jednolity mur z brukiem (bez skarp), teren za murem równo z koroną do FLAT_D m
+ *  i łagodnie do terenu do FLAT_D2 m (bez nierównych brył na wyspach i groblach). */
+export const BANKS = { BANK_DP: 5, FLAT_D: 20, FLAT_D2: 32, allWalls: true };
 const ring = (f: number[]): XZ[] => { const o: XZ[] = []; for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]); return o; };
 const pip = (r: XZ[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const median = (a: number[]) => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
@@ -86,8 +90,8 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
     console.log(`nabrzeża: pasy wody z osi rzek i kanałów bez obrysu: ${strips}`);
   }
 
-  // --- linia brzegu wygładzona (obrysy z OSM są poszarpane): odcinki między wierzchołkami na granicy kafla
-  //     upraszczane (Douglas–Peucker 2,5 m) i wygładzane (2 przebiegi uśredniania z sąsiadami); wierzchołki na granicy
+  // --- linia brzegu z prostych odcinków (obrysy z OSM są poszarpane): odcinki między wierzchołkami na granicy kafla
+  //     upraszczane (Douglas–Peucker BANKS.BANK_DP m, bez wygładzania w łuki); wierzchołki na granicy
   //     kafla bez zmian, więc kafle dalej do siebie pasują ---
   {
     const areaF = (f: number[]) => { let s2 = 0; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length; s2 += f[i] * f[j + 1] - f[j] * f[i + 1]; } return Math.abs(s2) / 2; };
@@ -109,16 +113,14 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
         const fi = R.map(fixed); let st0 = fi.indexOf(true);
         let out: XZ[];
         if (st0 < 0) { // pierścień w całości wewnątrz kafla: uproszczenie od wierzchołka 0 (zamknięty)
-          out = dp([...R, R[0]], 2.5).slice(0, -1);
+          out = dp([...R, R[0]], BANKS.BANK_DP).slice(0, -1);
         } else { // obrót tak, by zaczynał się od wierzchołka na granicy; odcinki między granicami osobno
           const Q = [...R.slice(st0), ...R.slice(0, st0)], F = [...fi.slice(st0), ...fi.slice(0, st0)]; out = [];
-          let s0 = 0; for (let i = 1; i <= n; i++) { if (i === n || F[i]) { const seg = dp(Q.slice(s0, i === n ? n : i + 1).concat(i === n ? [Q[0]] : []), 2.5); out.push(...seg.slice(0, -1)); s0 = i; } }
+          let s0 = 0; for (let i = 1; i <= n; i++) { if (i === n || F[i]) { const seg = dp(Q.slice(s0, i === n ? n : i + 1).concat(i === n ? [Q[0]] : []), BANKS.BANK_DP); out.push(...seg.slice(0, -1)); s0 = i; } }
         }
         if (out.length < 4) return f;
-        const fo = out.map(fixed);
-        // uśrednianie z sąsiadami, ale wierzchołek najwyżej 1,5 m od oryginalnego obrysu (ostre zakręty wąskich cieków)
-        const segDist = (p: XZ) => { let d = Infinity; for (let i = 0; i < n; i++) { const A = R[i], B = R[(i + 1) % n], dx = B[0] - A[0], dz = B[1] - A[1], L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((p[0] - A[0]) * dx + (p[1] - A[1]) * dz) / L2)); d = Math.min(d, Math.hypot(A[0] + dx * u - p[0], A[1] + dz * u - p[1])); } return d; };
-        for (let pass = 0; pass < 2; pass++) out = out.map((p, i) => { if (fo[i]) return p; const a2 = out[(i - 1 + out.length) % out.length], b2 = out[(i + 1) % out.length], q: XZ = [p[0] * .5 + (a2[0] + b2[0]) * .25, p[1] * .5 + (a2[1] + b2[1]) * .25]; return segDist(q) <= 1.5 ? q : p; });
+        { const A0 = areaF(f), A1 = areaF(out.flat()); if (Math.abs(A1 - A0) > .08 * A0) { out = []; const Q = st0 < 0 ? [...R, R[0]] : null; if (Q) out = dp(Q, 2.5).slice(0, -1); else { const Q2 = [...R.slice(st0), ...R.slice(0, st0)], F2 = [...fi.slice(st0), ...fi.slice(0, st0)]; let s0 = 0; for (let i = 1; i <= n; i++) { if (i === n || F2[i]) { const seg = dp(Q2.slice(s0, i === n ? n : i + 1).concat(i === n ? [Q2[0]] : []), 2.5); out.push(...seg.slice(0, -1)); s0 = i; } } } if (out.length < 4) return f; } }
+        // bez wygładzania w łuki: brzeg z prostych odcinków (BANKS); przy zbyt dużej zmianie powierzchni (wąskie cieki) dokładniej
         return out.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
       };
       // zagęszczenie: wierzchołki co najwyżej co 8 m (bez krawędzi cięcia kafla). Dane OSM mają miejscami krawędzie po kilkaset
@@ -197,7 +199,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
     [a.o, ...(a.i ?? [])].forEach((f, ri) => { const R = ring(f); for (let i = 0; i < R.length; i++) {
       const p = R[i], q = R[(i + 1) % R.length]; if (isBox(t, p, q)) continue;
       const e: Edge = { a: p, b: q, tile: k, area: ai, ring: ri, i };
-      for (let gx = Math.floor(Math.min(p[0], q[0]) / C) - 1; gx <= Math.floor(Math.max(p[0], q[0]) / C) + 1; gx++) for (let gz = Math.floor(Math.min(p[1], q[1]) / C) - 1; gz <= Math.floor(Math.max(p[1], q[1]) / C) + 1; gz++) { const kk = gx + ',' + gz; let l = eg.get(kk); if (!l) eg.set(kk, l = []); l.push(e); }
+      for (let gx = Math.floor(Math.min(p[0], q[0]) / C) - 2; gx <= Math.floor(Math.max(p[0], q[0]) / C) + 2; gx++) for (let gz = Math.floor(Math.min(p[1], q[1]) / C) - 2; gz <= Math.floor(Math.max(p[1], q[1]) / C) + 2; gz++) { const kk = gx + ',' + gz; let l = eg.get(kk); if (!l) eg.set(kk, l = []); l.push(e); }
     } });
   });
   /** najbliższa krawędź brzegu do 12 m: odległość, krawędź i parametr t */
@@ -205,7 +207,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
     let best: { d: number; e: Edge; u: number } | null = null;
     for (const e of eg.get(Math.floor(x / C) + ',' + Math.floor(z / C)) ?? []) {
       const dx = e.b[0] - e.a[0], dz = e.b[1] - e.a[1], L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - e.a[0]) * dx + (z - e.a[1]) * dz) / L2)), d = Math.hypot(e.a[0] + dx * u - x, e.a[1] + dz * u - z);
-      if (d < 12 && (!best || d < best.d)) best = { d, e, u };
+      if (d < BANKS.FLAT_D2 && (!best || d < best.d)) best = { d, e, u };
     }
     return best;
   };
@@ -254,7 +256,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
         const kk: number[] = raw.map((v, i) => {
           let n = 0, walls = 0; for (let d = -6; d <= 6; d++) { const q = at(raw, i + d); if (q) { n++; if (q[1]) walls++; } }
           if (!v) return 0; // za wierzchołkiem woda (granica dwóch obszarów wody, wąska grobla): bez muru i skarpy (punkt 16)
-          return walls * 2 >= n ? 1 : 2;
+          return BANKS.allWalls || walls * 2 >= n ? 1 : 2;
         });
         for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) {
           if (!kk[i]) continue; let s = i; while (s - i > -N && at(kk, s - 1) === kk[i]) s--; let e2 = i; while (e2 - s < N - 1 && at(kk, e2 + 1) === kk[i]) e2++;
@@ -263,7 +265,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
         }
         const med = raw.map((v, i) => { if (!kk[i]) return NaN; const n: number[] = []; for (let d = -4; d <= 4; d++) { const q = at(raw, i + d); if (q) n.push(q[0]); } return n.length ? median(n) : NaN; });
         const out = med.map((v, i) => {
-          if (!kk[i]) return 0; let s = 0, c = 0; for (let d = -8; d <= 8; d++) { const q = at(med, i + d); if (!Number.isNaN(q) && at(kk, i + d)) { s += q; c++; } }
+          if (!kk[i]) return 0; let s = 0, c = 0; for (let d = -16; d <= 16; d++) { const q = at(med, i + d); if (!Number.isNaN(q) && at(kk, i + d)) { s += q; c++; } }
           quayVerts++; return r2(c ? s / c : (Number.isNaN(v) ? wl + .6 : v));
         });
         kinds.push(kk);
@@ -341,7 +343,8 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
       if (wet) v = Math.min(cur, wall && ne!.d < 7 ? wl - 12 : ne && ne.d < 6 ? wl - .4 - Math.min(3.6, ne.d) : wl - 1.6); // dno: pod murem głęboko, pod skarpą dalszy równy spadek
       else if (wall && ne!.d < 1.2) v = Math.min(cur, wl - 12);    // tuż przy murze (pod brukiem, który ma własną fizykę): bez skosu nad wodę
       else if (top != null && !wall && ne!.d < slopeW(top, wl)) v = slopeY(top, wl, ne!.d); // skarpa: równy spadek ≤ 45° (shared/src/world/quays.ts)
-      else if (top != null && ne!.d < (wall ? 7 : Math.min(12, slopeW(top, wl) + 2))) v = top; // pas nabrzeża / korona skarpy: równo z koroną
+      else if (top != null && ne!.d < (wall ? BANKS.FLAT_D : Math.min(12, slopeW(top, wl) + 2))) v = top; // pas nabrzeża / korona skarpy: równo z koroną
+      else if (top != null && wall && ne!.d < BANKS.FLAT_D2) { const k = (ne!.d - BANKS.FLAT_D) / (BANKS.FLAT_D2 - BANKS.FLAT_D); v = top + (cur - top) * k * k * (3 - 2 * k); } // łagodnie do terenu
       else if (ne && ne.d < 4) v = Math.max(cur, wl + .15);        // brzeg naturalny: ląd przy wodzie nie niżej niż tafla (bez „dziur”)
       if (v !== cur) { h[idx] = v - off; touched = true; }
     }
