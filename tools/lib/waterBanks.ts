@@ -19,7 +19,12 @@ type XZ = [number, number];
  *  i łagodnie do terenu do FLAT_D2 m (bez nierównych brył na wyspach i groblach). */
 export const BANKS = { BANK_DP: 5, FLAT_D: 20, FLAT_D2: 32, allWalls: true,
   /** siatka wody [m], kroki domknięcia i otwarcia (komórki), najmniejsza wysepka [m²] */
-  G: 2, close: 1, open: 1, minIsland: 400,
+  G: 4, close: 1, open: 1, minIsland: 400,
+  /** brzeg jak z klocków (03.12.2026): wierzchołki na wspólnej siatce świata (co G/2 m), tylko odcinki 0°, 45° i 90°,
+   *  bez Douglasa–Peuckera – sąsiednie kafle i odcinki pasują do siebie same */
+  lego: true,
+  /** schodki siatki scalone w długie proste (Douglas–Peucker po wierzchołkach siatki; wierzchołki zostają na siatce) */
+  legoDP: 3,
   /** pas przy moście bez zmian terenu i bez nabrzeża: szerokość pomostu + (8 − bridgeCore) m z każdej strony (było 8 m) */
   bridgeCore: 6,
   /** najwyższa korona nabrzeża nad lustrem wody [m] */
@@ -192,6 +197,9 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
         pts.pop();
         let R: XZ[] = pts.map(p => [X0 + (p % (N + 1)) * G, Z0 + Math.floor(p / (N + 1)) * G]);
         const onB0 = (p: XZ) => p[0] === X0 || p[0] === X0 + TILE_SIZE || p[1] === Z0 || p[1] === Z0 + TILE_SIZE;
+        // klocki: środki krawędzi komórek zamiast narożników – schodki stają się odcinkami 45°, proste zostają proste;
+        // wierzchołki na granicy kafla zostają (tam styk z sąsiadem)
+        if (BANKS.lego) R = R.flatMap((p, i): XZ[] => { const q = R[(i + 1) % R.length], m: XZ = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; return onB0(p) ? [p, m] : [m]; });
         R = R.filter((p, i) => { const q = R[(i - 1 + R.length) % R.length], n = R[(i + 1) % R.length]; return onB0(p) || Math.abs((p[0] - q[0]) * (n[1] - p[1]) - (p[1] - q[1]) * (n[0] - p[0])) > 1e-6; }); // bez wierzchołków współliniowych (na granicy kafla zostają: tam brzeg bywa zmienny)
         if (R.length >= 3) rings.push(R);
       }
@@ -206,7 +214,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
         return o;
       };
       const flat = (R: XZ[]) => R.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
-      const fin = rings.map(R => { const A0 = areaF(flat(R)); let S = simp(R, BANKS.BANK_DP); if (S.length < 3 || Math.abs(areaF(flat(S)) - A0) > .08 * Math.abs(A0) || Math.sign(areaF(flat(S))) !== Math.sign(A0)) S = simp(R, G * 1.25); if (S.length < 3) S = R; return S; });
+      const fin = rings.map(R => { const A0 = areaF(flat(R)); let S = simp(R, BANKS.lego ? BANKS.legoDP : BANKS.BANK_DP); if (S.length < 3 || Math.abs(areaF(flat(S)) - A0) > .08 * Math.abs(A0) || Math.sign(areaF(flat(S))) !== Math.sign(A0)) S = simp(R, G * 1.25); if (S.length < 3) S = R; return S; });
       // zewnętrzne (woda po prawej w siatce → pole dodatnie) i dziury (wyspy) przypisane do najmniejszego zawierającego
       const outers = fin.filter(R => areaF(flat(R)) > 0), holes = fin.filter(R => areaF(flat(R)) < 0);
       const polys = outers.map(o => ({ o, h: [] as XZ[][], A: areaF(flat(o)) }));
@@ -383,10 +391,12 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
       let v = cur;
       const wall = top != null && isWall(ne!.e);
       const emb = embAt(x, z);
-      const endNear = wet && nearBridge(x, z, true, 12);
-      if (!Number.isNaN(emb) && (!wet || endNear)) { if (emb > cur) { h[idx] = emb - off; touched = true; } continue; } // nasyp wjazdu na most (nad wodą tylko tuż przy końcu)
-      // przy końcach mostu (także w wodzie) i pod samym pomostem: oryginalny teren; obok mostu nabrzeże jak wszędzie (03.12.2026: bez nierównych płatów przy mostach)
-      if (wet ? endNear : nearBridge(x, z, true, 14) || nearBridge(x, z, false, 99, BANKS.bridgeCore)) continue;
+      // klocki (03.12.2026): przy mostach bez wyjątków – nabrzeże, równy pas za murem i dno jak wszędzie (wcześniej surowy teren
+      // przy końcach mostu dawał górki na lądzie i w wodzie); nasyp wjazdu tylko na lądzie poza pasem nabrzeża
+      const legoB = BANKS.lego;
+      const endNear = !legoB && wet && nearBridge(x, z, true, 12);
+      if (!Number.isNaN(emb) && (legoB ? !wet && !(top != null && ne!.d < BANKS.FLAT_D) : (!wet || endNear))) { if (emb > cur) { h[idx] = emb - off; touched = true; } continue; } // nasyp wjazdu na most
+      if (!legoB && (wet ? endNear : nearBridge(x, z, true, 14) || nearBridge(x, z, false, 99, BANKS.bridgeCore))) continue;
       if (wet) v = Math.min(cur, wall && ne!.d < 7 ? wl - 12 : ne && ne.d < 6 ? wl - .4 - Math.min(3.6, ne.d) : wl - 1.6); // dno: pod murem głęboko, pod skarpą dalszy równy spadek
       else if (wall && ne!.d < 1.2) v = Math.min(cur, wl - 12);    // tuż przy murze (pod brukiem, który ma własną fizykę): bez skosu nad wodę
       else if (top != null && !wall && ne!.d < slopeW(top, wl)) v = slopeY(top, wl, ne!.d); // skarpa: równy spadek ≤ 45° (shared/src/world/quays.ts)
@@ -401,7 +411,9 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   // wysokości końców mostów zapisane w danych (bw[7], bw[8]): pomost liczony tak samo u klienta i na serwerze,
   // niezależnie od kolejności wczytywania kafli (koniec mostu bywa w sąsiednim kaflu)
   const HF = (x: number, z: number) => { const t = done.get(Math.floor(x / TILE_SIZE) + '_' + Math.floor(z / TILE_SIZE)); if (t) { const v = t.sample(x, z); if (!Number.isNaN(v)) return v + t.ref - coarse.ref; } return coarse.coarse(x, z); };
-  for (const t of tiles.values()) for (const q of [...t.r, ...t.l]) if (q.bw && q.bw.length >= 7) { q.bw.length = 7; q.bw.push(r2(HF(q.bw[0], q.bw[1])), r2(HF(q.bw[2], q.bw[3]))); }
+  // klocki: koniec mostu nad wodą albo tuż przy murze (teren pod brukiem obniżony) – wysokość korony nabrzeża, most wchodzi równo na bruk
+  const endH = (x: number, z: number) => { if (BANKS.lego) { const ne = nearEdge(x, z); const top = ne ? crown(ne.e, ne.u) : null; if (ne && top != null && (inWater(x, z) || ne.d < BANKS.FLAT_D)) return top; } return HF(x, z); };
+  for (const t of tiles.values()) for (const q of [...t.r, ...t.l]) if (q.bw && q.bw.length >= 7) { q.bw.length = 7; q.bw.push(r2(endH(q.bw[0], q.bw[1])), r2(endH(q.bw[2], q.bw[3]))); }
   // teren pod pomostem nie wyżej niż pomost: pomost liczony liniowo między końcami (bw[7], bw[8]); gdzie teren po drodze
   // się wznosi (nasyp, wyspa, brzeg), obniżony do 1,5 m pod pomost – bez spadku z mostu na teren nad pomostem.
   // 6 m przy końcach bez zmian (wysokość końców i wjazd liczone z terenu).
@@ -428,7 +440,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   for (const k of changed) writeFileSync(join(dir, `${k}.bin.gz`), gzipSync(Buffer.from(done.get(k)!.encode())));
   console.log(`mosty: teren obniżony pod pomostem w ${carved} punktach`);
   // nabrzeża (mur, bruk) nie wchodzą pod most i na jego wjazd
-  for (const t of tiles.values()) for (const a of t.a) if (a.qk) a.qk = a.qk.map((K, ri) => { const f = ri ? a.i![ri - 1] : a.o; return K.map((k, i) => k && nearBridge(f[2 * i], f[2 * i + 1], false, 99, BANKS.bridgeCore) ? 0 : k); });
+  if (!BANKS.lego) for (const t of tiles.values()) for (const a of t.a) if (a.qk) a.qk = a.qk.map((K, ri) => { const f = ri ? a.i![ri - 1] : a.o; return K.map((k, i) => k && nearBridge(f[2 * i], f[2 * i + 1], false, 99, BANKS.bridgeCore) ? 0 : k); });
   console.log(`nabrzeża: uzupełnione punkty bez danych NMT przy wodzie: ${nan}`);
   writeFileSync(marker, 'teren przetworzony przez tools/lib/waterBanks.ts; oryginał w .cache/terrain-orig\n');
   rmSync(join(dir, '.mosty'), { force: true }); // teren odtworzony z oryginału: obniżenia pod mostami do przeliczenia (tools/lib/bridgeProfiles.ts)
