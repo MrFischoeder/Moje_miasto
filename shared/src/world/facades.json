@@ -2561,10 +2561,10 @@
   "src": [
    "zakrzow_20651069/images/Wrocław_Stoczniowa_000012_52e252f9_view.jpg"
   ],
-  "opis": "Marynarska 25 (Kowale): blok z lat 90. w pasach kremu, brzoskwini i pomarańczu, brązowy cokół, klatka z daszkiem, balkony z białymi balustradami na szczycie, niski dach dwuspadowy, 4 kondygnacje",
+  "opis": "Marynarska 25 (Kowale): blok z lat 90. w pasach kremu, brzoskwini i pomarańczu, brązowy cokół, klatka z daszkiem, balkony z białymi balustradami, płaski dach, 4 kondygnacje",
   "bc": "#efd2b0",
   "rc": "#4a3d38",
-  "rs": "gabled",
+  "rs": "flat",
   "st": "blok",
   "lv": 4,
   "lh": 2.8,
@@ -3159,10 +3159,10 @@
    "session_42b18b2e0ab2/images/Wrocław_Unknown_000001_e5e7d4cf_view.jpg",
    "zakrzow_20651069/images/Wrocław_Admiralska_000006_8459cb0a_view.jpg"
   ],
-  "opis": "Stoczniowa 7 (Zakrzów): nowy budynek wielorodzinny, biały tynk z szarymi i żółtymi akcentami, grafitowe balkony z balustradami, dach dwuspadowy z cofniętym poddaszem, 3 kondygnacje",
+  "opis": "Stoczniowa 7 (Zakrzów): nowy budynek wielorodzinny, biały tynk z szarymi i żółtymi akcentami, grafitowe balkony z balustradami, płaski dach, 3 kondygnacje",
   "bc": "#eeeeea",
   "rc": "#4a4b4f",
-  "rs": "gabled",
+  "rs": "flat",
   "st": "wsp",
   "lv": 3,
   "lh": 3,

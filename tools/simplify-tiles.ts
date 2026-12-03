@@ -26,6 +26,7 @@ import { makeProj } from '../shared/src/data/projection';
 import { obb } from '../shared/src/interiors/geom';
 import { smoothStyles, styleOf, type BStyle } from '../shared/src/world/style';
 import { PHOTO, photoHeight, tilePhoto } from '../shared/src/world/facades';
+import FLAT_STREETS from '../shared/src/world/flatRoofStreets.json';
 
 const ROOT = new URL('..', import.meta.url).pathname, argv = process.argv.slice(2);
 const city = argv[argv.indexOf('--city') + 1] || 'warszawa';
@@ -66,7 +67,7 @@ const SHOP_POI = ['convenience', 'supermarket', 'discount'];
 const BANDS = [1, 2, 3, 5, 8, 11, 14, 18, 24];
 const band = (lv: number) => BANDS.reduce((b, v) => Math.abs(v - lv) < Math.abs(b - lv) ? v : b, BANDS[0]);
 
-const stats = { b0: 0, b1: 0, v0: 0, v1: 0, r0: 0, r1: 0, a0: 0, a1: 0, merged: 0, kept: 0, photo: 0, st: {} as Record<string, number> };
+const stats = { b0: 0, b1: 0, v0: 0, v1: 0, r0: 0, r1: 0, a0: 0, a1: 0, merged: 0, kept: 0, photo: 0, flatSt: 0, st: {} as Record<string, number> };
 const nearEdge0 = (o: XZ[], x: number, z: number, e: number) => { for (let i = 0; i < o.length; i++) { const [ax, az] = o[i], [bx, bz] = o[(i + 1) % o.length], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < e) return true; } return false; };
 
 /** Stare Miasto (data/cities.json, pole stare): budynki zostają osobno, z prawdziwym obrysem (kamienice) */
@@ -156,6 +157,9 @@ function simplifyTile(t: TileData): TileData {
     q.b.st = q.st;
     // blok bez opisanej liczby kondygnacji (domyślne 9 m): typowe 5 kondygnacji (krótkie segmenty 4)
     if (q.st === 'blok' && !q.lvTag && q.lv < 4) { q.b.lv = q.W >= 30 ? 5 : 4; q.b.h = Math.round((q.b.lv * 2.8 + .6) * 10) / 10; } stats.st[q.st] = (stats.st[q.st] ?? 0) + 1; }
+  // ulice z samymi dachami płaskimi (shared/world/flatRoofStreets.json); dach ze zdjęcia niżej ma pierwszeństwo
+  const flatSt = new Set<string>((FLAT_STREETS as Record<string, unknown>)[city] as string[] ?? []);
+  if (flatSt.size) for (const b of out) if (!b.part && b.a && flatSt.has(b.a.replace(/\s+\d.*$/, ''))) { b.rs = 'flat'; delete b.rh; stats.flatSt++; }
   // fasady ze zdjęć (punkt 29, shared/world/facades.ts): parametry odczytane ze zdjęcia mają pierwszeństwo przed OSM i stylem
   for (const b of out) { const f = !b.part && PHOTO[b.id]; if (!f) continue; stats.photo++;
     if (f.bc) b.bc = f.bc; if (f.rc) b.rc = f.rc; if (f.rs) b.rs = f.rs; if (f.rh != null) b.rh = f.rh; if (f.st) b.st = f.st; if (f.bm) b.bm = f.bm;
@@ -228,5 +232,5 @@ const bp = runBridgeProfiles(ROOT, city, tiles); if (bp) console.log(`mosty: pom
 const ix = writeTiles(city, tiles, dst, idx.source + ' · uproszczone (tools/simplify-tiles.ts)');
 const kb = (a: number) => (a / 1024 / 1024).toFixed(1) + ' MB';
 console.log('style:', JSON.stringify(stats.st));
-console.log(`budynki ${stats.b0} → ${stats.b1} (fasady ze zdjęć: ${stats.photo}, ważne zachowane: ${stats.kept}, połączone w kwartały: ${stats.merged}); wierzchołki budynków ${stats.v0} → ${stats.v1}`);
+console.log(`budynki ${stats.b0} → ${stats.b1} (fasady ze zdjęć: ${stats.photo}, dachy płaskie wg ulicy: ${stats.flatSt}, ważne zachowane: ${stats.kept}, połączone w kwartały: ${stats.merged}); wierzchołki budynków ${stats.v0} → ${stats.v1}`);
 console.log(`drogi ${stats.r0} → ${stats.r1}; tereny ${stats.a0} → ${stats.a1}; rozmiar ${kb(idx.tiles.reduce((s, q) => s + q[2], 0))} → ${kb(ix.tiles.reduce((s, q) => s + q[2], 0))}`);

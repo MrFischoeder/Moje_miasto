@@ -1,0 +1,4 @@
+{
+ "_opis": "Ulice, przy których wszystkie budynki mają dach płaski (wskazania właściciela projektu). Potok kafli ustawia rs=flat; dach odczytany ze zdjęcia (facades.json) ma pierwszeństwo.",
+ "wroclaw": ["Marynarska", "Stoczniowa"]
+}
