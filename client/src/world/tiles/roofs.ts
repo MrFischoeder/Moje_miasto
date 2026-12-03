@@ -1,5 +1,6 @@
 // Bryły dachów z danych OSM (roof:shape): dwuspadowy, czterospadowy, naczółkowy, pulpitowy, ostrosłupowy (hełmy wież),
 // stożek, kopuła, cebula. Dachy prostokątne liczone na prostokącie opisanym (OBB), inne kształty: dach „z wcięciem”.
+import * as THREE from 'three';
 import { obb } from '@miasto/shared/interiors/geom';
 import type { XZ } from '@miasto/shared/world/collision';
 import type { RGB } from '@miasto/shared/util/rng';
@@ -7,6 +8,23 @@ import type { RGB } from '@miasto/shared/util/rng';
 export interface TriSink { tri(a: number[], b: number[], c: number[], col: RGB, n?: number[]): void }
 
 const area = (r: XZ[]) => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2; };
+
+const area2s = (r: XZ[]) => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a; };
+
+/** Obrys przesunięty do wnętrza bryły o d (z ucięciem ostrych narożników); dziury: na zewnątrz dziury. */
+export function insetRing(r: XZ[], d: number, hole: boolean): XZ[] {
+  const sg = (area2s(r) > 0 ? 1 : -1) * (hole ? -1 : 1), n = r.length, out: XZ[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = r[(i + n - 1) % n], q = r[i], t = r[(i + 1) % n];
+    const e1 = [q[0] - p[0], q[1] - p[1]], e2 = [t[0] - q[0], t[1] - q[1]], l1 = Math.hypot(e1[0], e1[1]) || 1, l2 = Math.hypot(e2[0], e2[1]) || 1;
+    const n1 = [-e1[1] / l1 * sg, e1[0] / l1 * sg], n2 = [-e2[1] / l2 * sg, e2[0] / l2 * sg];
+    let mx = n1[0] + n2[0], mz = n1[1] + n2[1]; const ml = Math.hypot(mx, mz);
+    if (ml < 1e-3) { mx = n1[0]; mz = n1[1]; } else { mx /= ml; mz /= ml; }
+    const cos = Math.max(.6, mx * n1[0] + mz * n1[1]); // ostre narożniki: przycięcie (bez długich szpikulców)
+    out.push([q[0] + mx * d / cos, q[1] + mz * d / cos]);
+  }
+  return out;
+}
 
 /** Profile brył obrotowych: [skala obrysu, ułamek wysokości dachu] od okapu do szczytu. */
 const PROFILE: Record<string, [number, number][]> = {
@@ -50,10 +68,22 @@ export function addRoof(S: TriSink, ring: XZ[], y0: number, rh: number, shape: s
   }
   const f = obb(ring);
   const rect = f && area(ring) >= .86 * f.W * f.D;
-  if (!f || !rect) { // nieregularny obrys: dach czterospadowy „z wcięciem” (obrys zmniejszony ku środkowi) i płaski szczyt
-    const s = .45, top = ring.map(([x, z]) => [cx + (x - cx) * s, y0 + rh, cz + (z - cz) * s]);
-    for (let i = 0; i < ring.length; i++) { const j = (i + 1) % ring.length; Q([ring[i][0], y0, ring[i][1]], [ring[j][0], y0, ring[j][1]], top[j], top[i], col); }
-    for (let i = 1; i + 1 < top.length; i++) T(top[0], top[i], top[i + 1], col);
+  if (!f || !rect) { // nieregularny obrys (L, podkowa, pierścień): połacie odsunięte od każdej ściany o grubość skrzydła, płaski szczyt
+    // (zwężanie ku środkowi obrysu przykrywało dachem dziedziniec budynków w kształcie podkowy)
+    let P = 0; for (let i = 0; i < ring.length; i++) { const q = ring[(i + 1) % ring.length]; P += Math.hypot(q[0] - ring[i][0], q[1] - ring[i][1]); }
+    const d = Math.max(1.2, Math.min(6, .42 * 2 * area(ring) / Math.max(1, P))), y1 = y0 + Math.min(rh, d * 1.1), I = insetRing(ring, d, false);
+    const U = (a: number[], b: number[], c: number[]) => { // normalna zawsze ku górze (środek obrysu bywa poza bryłą)
+      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      let n = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
+      const m = Math.hypot(n[0], n[1], n[2]); if (m < 1e-9) return; n = n.map(v => v / m); if (n[1] < 0) n = n.map(v => -v);
+      S.tri(a, b, c, col, n);
+    };
+    for (let i = 0; i < ring.length; i++) {
+      const j = (i + 1) % ring.length, a = [ring[i][0], y0, ring[i][1]], b = [ring[j][0], y0, ring[j][1]], c = [I[j][0], y1, I[j][1]], e = [I[i][0], y1, I[i][1]];
+      U(a, b, c); U(a, c, e);
+    }
+    let tris: number[][]; try { tris = THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, z)), []); } catch { tris = []; }
+    for (const [a, b, c] of tris) S.tri([I[a][0], y1, I[a][1]], [I[b][0], y1, I[b][1]], [I[c][0], y1, I[c][1]], col, [0, 1, 0]);
     return;
   }
   // prostokąt: oś kalenicy wzdłuż dłuższego boku (w poprzek przy roof:orientation=across)

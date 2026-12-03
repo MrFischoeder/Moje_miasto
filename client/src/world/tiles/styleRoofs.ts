@@ -10,7 +10,7 @@ import { obb, type Frame } from '@miasto/shared/interiors/geom';
 import type { BStyle } from '@miasto/shared/world/style';
 import type { XZ } from '@miasto/shared/world/collision';
 import type { RGB } from '@miasto/shared/util/rng';
-import { addRoof, type TriSink } from './roofs';
+import { addRoof, insetRing, type TriSink } from './roofs';
 
 const area2 = (r: XZ[]) => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a; };
 const pip = (o: XZ[], x: number, z: number) => { let s = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [xi, zi] = o[i], [xj, zj] = o[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) s = !s; } return s; };
@@ -60,21 +60,6 @@ function housing(s: S, x: number, z: number, ux: number, uz: number, du: number,
   box(s, x, z, ux, uz, du, dv, y0, y0 + hh, col);
   const nx = uz, nz = -ux; // strona -v
   panel(s, x + nx * dv / 2, z + nz * dv / 2, nx, nz, .95, y0, y0 + Math.min(2.05, hh - .25), DOOR);
-}
-
-/** Obrys przesunięty do wnętrza bryły o d (z ucięciem ostrych narożników); dziury: na zewnątrz dziury. */
-function insetRing(r: XZ[], d: number, hole: boolean): XZ[] {
-  const sg = (area2(r) > 0 ? 1 : -1) * (hole ? -1 : 1), n = r.length, out: XZ[] = [];
-  for (let i = 0; i < n; i++) {
-    const p = r[(i + n - 1) % n], q = r[i], t = r[(i + 1) % n];
-    const e1 = [q[0] - p[0], q[1] - p[1]], e2 = [t[0] - q[0], t[1] - q[1]], l1 = Math.hypot(e1[0], e1[1]) || 1, l2 = Math.hypot(e2[0], e2[1]) || 1;
-    const n1 = [-e1[1] / l1 * sg, e1[0] / l1 * sg], n2 = [-e2[1] / l2 * sg, e2[0] / l2 * sg];
-    let mx = n1[0] + n2[0], mz = n1[1] + n2[1]; const ml = Math.hypot(mx, mz);
-    if (ml < 1e-3) { mx = n1[0]; mz = n1[1]; } else { mx /= ml; mz /= ml; }
-    const cos = Math.max(.6, mx * n1[0] + mz * n1[1]); // ostre narożniki: przycięcie (bez długich szpikulców)
-    out.push([q[0] + mx * d / cos, q[1] + mz * d / cos]);
-  }
-  return out;
 }
 
 /** Dach „kopertowy” wzdłuż całego obrysu (kwartały kamienic, nieregularne bryły): połacie o szerokości d, płaski szczyt. */
