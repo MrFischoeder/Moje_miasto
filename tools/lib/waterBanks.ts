@@ -17,7 +17,13 @@ type XZ = [number, number];
 /** Nabrzeża uproszczone (03.12.2026, wskazanie właściciela projektu): brzeg z prostych odcinków (Douglas–Peucker BANK_DP m,
  *  bez wygładzania w łuki), wszędzie jednolity mur z brukiem (bez skarp), teren za murem równo z koroną do FLAT_D m
  *  i łagodnie do terenu do FLAT_D2 m (bez nierównych brył na wyspach i groblach). */
-export const BANKS = { BANK_DP: 5, FLAT_D: 20, FLAT_D2: 32, allWalls: true };
+export const BANKS = { BANK_DP: 5, FLAT_D: 20, FLAT_D2: 32, allWalls: true,
+  /** siatka wody [m], kroki domknięcia i otwarcia (komórki), najmniejsza wysepka [m²] */
+  G: 2, close: 1, open: 1, minIsland: 400,
+  /** pas przy moście bez zmian terenu i bez nabrzeża: szerokość pomostu + (8 − bridgeCore) m z każdej strony (było 8 m) */
+  bridgeCore: 6,
+  /** najwyższa korona nabrzeża nad lustrem wody [m] */
+  maxCrown: 5 };
 const ring = (f: number[]): XZ[] => { const o: XZ[] = []; for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]); return o; };
 const pip = (r: XZ[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const median = (a: number[]) => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
@@ -90,54 +96,6 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
     console.log(`nabrzeża: pasy wody z osi rzek i kanałów bez obrysu: ${strips}`);
   }
 
-  // --- linia brzegu z prostych odcinków (obrysy z OSM są poszarpane): odcinki między wierzchołkami na granicy kafla
-  //     upraszczane (Douglas–Peucker BANKS.BANK_DP m, bez wygładzania w łuki); wierzchołki na granicy
-  //     kafla bez zmian, więc kafle dalej do siebie pasują ---
-  {
-    const areaF = (f: number[]) => { let s2 = 0; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length; s2 += f[i] * f[j + 1] - f[j] * f[i + 1]; } return Math.abs(s2) / 2; };
-    const dp = (p: XZ[], eps: number): XZ[] => { if (p.length < 3) return p.slice(); const keep = new Uint8Array(p.length); keep[0] = keep[p.length - 1] = 1; const st: [number, number][] = [[0, p.length - 1]];
-      while (st.length) { const [i0, i1] = st.pop()!; const a = p[i0], b = p[i1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1e-9; let md = 0, mi = -1;
-        for (let i = i0 + 1; i < i1; i++) { const d = Math.abs((p[i][0] - a[0]) * dz - (p[i][1] - a[1]) * dx) / L; if (d > md) { md = d; mi = i; } }
-        if (md > eps && mi > 0) { keep[mi] = 1; st.push([i0, mi], [mi, i1]); } }
-      return p.filter((_, i) => keep[i]); };
-    // przy mostach (15 m) brzeg bez zmian: pomost i jego końce liczone są z terenu przy oryginalnym obrysie
-    const brSegs: [XZ, XZ][] = []; for (const t of tiles.values()) for (const q of [...t.r, ...t.l]) if (q.br) { const p = ring(q.p); for (let i = 0; i + 1 < p.length; i++) brSegs.push([p[i], p[i + 1]]); }
-    const BS = 50, bsg = new Map<string, [XZ, XZ][]>(); for (const sg of brSegs) for (let gx = Math.floor((Math.min(sg[0][0], sg[1][0]) - 15) / BS); gx <= Math.floor((Math.max(sg[0][0], sg[1][0]) + 15) / BS); gx++) for (let gz = Math.floor((Math.min(sg[0][1], sg[1][1]) - 15) / BS); gz <= Math.floor((Math.max(sg[0][1], sg[1][1]) + 15) / BS); gz++) { const k = gx + ',' + gz; let l = bsg.get(k); if (!l) bsg.set(k, l = []); l.push(sg); }
-    const nearBr = (p: XZ) => (bsg.get(Math.floor(p[0] / BS) + ',' + Math.floor(p[1] / BS)) ?? []).some(([A, B]) => { const dx = B[0] - A[0], dz = B[1] - A[1], L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((p[0] - A[0]) * dx + (p[1] - A[1]) * dz) / L2)); return Math.hypot(A[0] + dx * u - p[0], A[1] + dz * u - p[1]) < 15; });
-    for (const t of tiles.values()) for (const a of t.a) {
-      if (a.k !== 'water' || areaF(a.o) < 1500) continue;
-      const x0 = t.x * TILE_SIZE, z0 = t.y * TILE_SIZE, x1 = x0 + TILE_SIZE, z1 = z0 + TILE_SIZE, e = .05;
-      const fixed = (p: XZ) => Math.abs(p[0] - x0) < e || Math.abs(p[0] - x1) < e || Math.abs(p[1] - z0) < e || Math.abs(p[1] - z1) < e || nearBr(p);
-      const fix = (f: number[]): number[] => {
-        const R = ring(f), n = R.length; if (n < 6) return f;
-        const fi = R.map(fixed); let st0 = fi.indexOf(true);
-        let out: XZ[];
-        if (st0 < 0) { // pierścień w całości wewnątrz kafla: uproszczenie od wierzchołka 0 (zamknięty)
-          out = dp([...R, R[0]], BANKS.BANK_DP).slice(0, -1);
-        } else { // obrót tak, by zaczynał się od wierzchołka na granicy; odcinki między granicami osobno
-          const Q = [...R.slice(st0), ...R.slice(0, st0)], F = [...fi.slice(st0), ...fi.slice(0, st0)]; out = [];
-          let s0 = 0; for (let i = 1; i <= n; i++) { if (i === n || F[i]) { const seg = dp(Q.slice(s0, i === n ? n : i + 1).concat(i === n ? [Q[0]] : []), BANKS.BANK_DP); out.push(...seg.slice(0, -1)); s0 = i; } }
-        }
-        if (out.length < 4) return f;
-        { const A0 = areaF(f), A1 = areaF(out.flat()); if (Math.abs(A1 - A0) > .08 * A0) { out = []; const Q = st0 < 0 ? [...R, R[0]] : null; if (Q) out = dp(Q, 2.5).slice(0, -1); else { const Q2 = [...R.slice(st0), ...R.slice(0, st0)], F2 = [...fi.slice(st0), ...fi.slice(0, st0)]; let s0 = 0; for (let i = 1; i <= n; i++) { if (i === n || F2[i]) { const seg = dp(Q2.slice(s0, i === n ? n : i + 1).concat(i === n ? [Q2[0]] : []), 2.5); out.push(...seg.slice(0, -1)); s0 = i; } } } if (out.length < 4) return f; } }
-        // bez wygładzania w łuki: brzeg z prostych odcinków (BANKS); przy zbyt dużej zmianie powierzchni (wąskie cieki) dokładniej
-        return out.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
-      };
-      // zagęszczenie: wierzchołki co najwyżej co 8 m (bez krawędzi cięcia kafla). Dane OSM mają miejscami krawędzie po kilkaset
-      // metrów: jeden wierzchołek przy moście (bez nabrzeża) wyłączał cały długi odcinek – zostawał „naturalny”, poszarpany brzeg
-      const dens = (f: number[]): number[] => {
-        const out: number[] = [], n = f.length / 2, onBox = (ax: number, az: number, bx: number, bz: number) => (Math.abs(ax - bx) < e && (Math.abs(ax - x0) < e || Math.abs(ax - x1) < e)) || (Math.abs(az - bz) < e && (Math.abs(az - z0) < e || Math.abs(az - z1) < e));
-        for (let i = 0; i < n; i++) {
-          const ax = f[2 * i], az = f[2 * i + 1], bx = f[2 * ((i + 1) % n)], bz = f[2 * ((i + 1) % n) + 1], L = Math.hypot(bx - ax, bz - az);
-          out.push(ax, az);
-          if (onBox(ax, az, bx, bz)) continue;
-          const k = Math.ceil(L / 8); for (let q = 1; q < k; q++) out.push(Math.round((ax + (bx - ax) * q / k) * 10) / 10, Math.round((az + (bz - az) * q / k) * 10) / 10);
-        }
-        return out;
-      };
-      a.o = dens(fix(a.o)); if (a.i) a.i = a.i.map(h => dens(fix(h)));
-    }
-  }
 
   // --- woda: wielokąty w kaflach, krawędzie brzegu (bez krawędzi cięcia kafli) ---
   interface Edge { a: XZ; b: XZ; tile: string; area: number; ring: number; i: number }
@@ -158,41 +116,129 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   }
   const small = (a: { o: number[] }) => areaOf(a.o) < 1500 && !attached.has(a);
   const inWater = (x: number, z: number) => { const t = tiles.get(Math.floor(x / TILE_SIZE) + '_' + Math.floor(z / TILE_SIZE)); if (!t) return false; for (const a of t.a) if (a.k === 'water' && !small(a) && pip(ring(a.o), x, z) && !(a.i ?? []).some(h => pip(ring(h), x, z))) return true; return false; };
-  // --- wąskie przerwy lądu między wodami (do ok. 6 m, woda po obu stronach – np. styk dwóch obrysów rzeki z OSM, często pod mostem):
-  //     wypełnione wodą (pasy 1 m dołączone do rzeki). Wcześniej teren w przerwie zostawał (pod mostem tylko obniżony do 1,5 m
-  //     pod pomost) i wystawał z wody jako ukośny grzbiet (punkt 32). Mapa wody kafla jako raster 1 m (wypełnianie liniami). ---
+  // --- woda jako jedna całość (03.12.2026, wskazanie właściciela projektu): obrysy rzeki z OSM to wiele nakładających się
+  //     kawałków (fragmenty multipoligonu, pasy z osi cieków), których wewnętrzne krawędzie rysowały się jak nabrzeża na wodzie.
+  //     Wszystkie duże wody kafla (z marginesem z sąsiednich kafli) idą na siatkę BANKS.G m: domknięcie (szczeliny lądu do ok.
+  //     2·G m między wodami → woda), otwarcie (drzazgi wody węższe niż ok. 2·G m → ląd), małe wysepki (< BANKS.minIsland m²) → woda.
+  //     Z siatki jeden obrys (krawędzie komórek), uproszczony do prostych odcinków (Douglas–Peucker BANKS.BANK_DP m, także przy
+  //     mostach); wierzchołki na granicy kafla na siatce wspólnej dla sąsiadów, więc kafle do siebie pasują. ---
   {
-    let gaps = 0, gid = -100000; const N = TILE_SIZE;
-    const fillRing = (M: Uint8Array, f: number[], x0: number, z0: number) => { // parzystość przecięć: XOR wierszami (dziury zdejmuje drugi XOR)
-      const n = f.length / 2;
-      for (let row = 0; row < N; row++) {
-        const z = z0 + row + .5, xs: number[] = [];
-        for (let i = 0; i < n; i++) { const ax = f[2 * i], az = f[2 * i + 1], bx = f[2 * ((i + 1) % n)], bz = f[2 * ((i + 1) % n) + 1]; if ((az > z) !== (bz > z)) xs.push(ax + (z - az) * (bx - ax) / (bz - az)); }
-        xs.sort((a, b) => a - b);
-        for (let k = 0; k + 1 < xs.length; k += 2) { const c0 = Math.max(0, Math.ceil(xs[k] - x0 - .5)), c1 = Math.min(N - 1, Math.floor(xs[k + 1] - x0 - .5)); for (let c = c0; c <= c1; c++) M[row * N + c] ^= 1; }
-      }
-    };
-    for (const t of tiles.values()) {
-      const W = t.a.filter(a => a.k === 'water' && !small(a)); if (!W.length) continue;
-      const x0 = t.x * TILE_SIZE, z0 = t.y * TILE_SIZE, M = new Uint8Array(N * N), B = new Uint8Array(N * N);
-      for (const a of W) { const m = new Uint8Array(N * N); for (const f of [a.o, ...(a.i ?? [])]) fillRing(m, f, x0, z0); for (let q = 0; q < m.length; q++) M[q] |= m[q]; }
-      for (const b of t.b) if (!b.part) fillRing(B, b.o, x0, z0);
-      const wet = (c: number, r: number) => c >= 0 && r >= 0 && c < N && r < N && M[r * N + c] === 1;
-      const near = (c: number, r: number, dc: number, dr: number) => { for (let d = 1; d <= 3; d++) if (wet(c + dc * d, r + dr * d)) return true; return false; };
-      const add: typeof t.a = [];
-      for (let r = 0; r < N; r++) {
-        let run = -1;
-        const flush = (c: number) => { if (run >= 0) { const e = .75; add.push({ id: gid--, k: 'water', o: [x0 + run - e, z0 + r - e, x0 + c + e, z0 + r - e, x0 + c + e, z0 + r + 1 + e, x0 + run - e, z0 + r + 1 + e] }); /* zakładka 0,75 m: bez szczelin przy ukośnych brzegach (schodki rastra) */ gaps += c - run; run = -1; } };
-        for (let c = 0; c < N; c++) {
-          let gap = false;
-          if (!M[r * N + c] && !B[r * N + c]) for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) if (near(c, r, dc, dr) && near(c, r, -dc, -dr)) { gap = true; break; }
-          if (gap) { if (run < 0) run = c; } else flush(c);
+    const G = BANKS.G, N = Math.round(TILE_SIZE / G), M = 6, W = N + 2 * M;
+    const areaF = (f: number[]) => { let s2 = 0; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length; s2 += f[i] * f[j + 1] - f[j] * f[i + 1]; } return s2 / 2; };
+    const dp = (p: XZ[], eps: number): XZ[] => { if (p.length < 3) return p.slice(); const keep = new Uint8Array(p.length); keep[0] = keep[p.length - 1] = 1; const st: [number, number][] = [[0, p.length - 1]];
+      while (st.length) { const [i0, i1] = st.pop()!; const a = p[i0], b = p[i1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1e-9; let md = 0, mi = -1;
+        for (let i = i0 + 1; i < i1; i++) { const d = L > 1e-6 ? Math.abs((p[i][0] - a[0]) * dz - (p[i][1] - a[1]) * dx) / L : Math.hypot(p[i][0] - a[0], p[i][1] - a[1]); if (d > md) { md = d; mi = i; } }
+        if (md > eps && mi > 0) { keep[mi] = 1; st.push([i0, mi], [mi, i1]); } }
+      return p.filter((_, i) => keep[i]); };
+    const isBig = (a: TileData['a'][number]) => a.k === 'water' && !small(a);
+    const masks = new Map<string, Uint8Array>();
+    let rings0 = 0, rings1 = 0, filled = 0, nudged = 0;
+    for (const [k, t] of tiles) {
+      if (!t.a.some(isBig)) continue;
+      const x0 = t.x * TILE_SIZE - M * G, z0 = t.y * TILE_SIZE - M * G, A = new Uint8Array(W * W);
+      // rasteryzacja: środek komórki w wielokącie (parzystość przecięć wierszami, dziury zdejmuje XOR)
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        const u = tiles.get((t.x + di) + '_' + (t.y + dj)); if (!u) continue;
+        for (const a of u.a) { if (!isBig(a)) continue; if (u === t) rings0 += 1 + (a.i?.length ?? 0);
+          const m = new Uint8Array(W * W);
+          for (const f of [a.o, ...(a.i ?? [])]) { const n = f.length / 2;
+            for (let r = 0; r < W; r++) { const z = z0 + (r + .5) * G, xs: number[] = [];
+              for (let i = 0; i < n; i++) { const ax = f[2 * i], az = f[2 * i + 1], bx = f[2 * ((i + 1) % n)], bz = f[2 * ((i + 1) % n) + 1]; if ((az > z) !== (bz > z)) xs.push(ax + (z - az) * (bx - ax) / (bz - az)); }
+              xs.sort((p, q) => p - q);
+              for (let q = 0; q + 1 < xs.length; q += 2) { const c0 = Math.max(0, Math.ceil((xs[q] - x0) / G - .5)), c1 = Math.min(W - 1, Math.floor((xs[q + 1] - x0) / G - .5)); for (let c = c0; c <= c1; c++) m[r * W + c] ^= 1; }
+            } }
+          for (let q = 0; q < m.length; q++) A[q] |= m[q];
         }
-        flush(N);
       }
-      for (const a of add) { t.a.push(a); attached.add(a); }
+      // morfologia (sąsiedztwo 4): domknięcie, potem otwarcie
+      const step = (S: Uint8Array, grow: boolean) => { const O = new Uint8Array(W * W); for (let r = 0; r < W; r++) for (let c = 0; c < W; c++) { const v = (rr: number, cc: number) => rr < 0 || cc < 0 || rr >= W || cc >= W ? S[r * W + c] : S[rr * W + cc]; const n4 = [v(r, c), v(r - 1, c), v(r + 1, c), v(r, c - 1), v(r, c + 1)]; O[r * W + c] = grow ? (n4.some(x => x) ? 1 : 0) : (n4.every(x => x) ? 1 : 0); } return O; };
+      let B = A; for (let s = 0; s < BANKS.close; s++) B = step(B, true); for (let s = 0; s < BANKS.close; s++) B = step(B, false);
+      for (let s = 0; s < BANKS.open; s++) B = step(B, false); for (let s = 0; s < BANKS.open; s++) B = step(B, true);
+      masks.set(k, B);
     }
-    console.log(`nabrzeża: wąskie przerwy lądu między wodami wypełnione wodą: ${gaps} m²`);
+    // małe wysepki (składowe lądu w całości wewnątrz kafla, mniejsze niż minIsland) → woda
+    for (const [k, B] of masks) {
+      const seen = new Uint8Array(W * W), lim = BANKS.minIsland / (G * G);
+      for (let r = M; r < M + N; r++) for (let c = M; c < M + N; c++) { const s0 = r * W + c; if (B[s0] || seen[s0]) continue;
+        const comp: number[] = [s0]; seen[s0] = 1; let edge = false;
+        for (let q = 0; q < comp.length; q++) { const p = comp[q], rr = Math.floor(p / W), cc = p % W; if (rr <= M || cc <= M || rr >= M + N - 1 || cc >= M + N - 1) edge = true;
+          for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const r2_ = rr + dr, c2 = cc + dc; if (r2_ < M || c2 < M || r2_ >= M + N || c2 >= M + N) continue; const qq = r2_ * W + c2; if (!B[qq] && !seen[qq]) { seen[qq] = 1; comp.push(qq); } } }
+        if (!edge && comp.length < lim) { for (const p of comp) B[p] = 1; filled += comp.length; } }
+      masks.set(k, B);
+    }
+    for (const [k, B] of masks) {
+      const t = tiles.get(k)!, X0 = t.x * TILE_SIZE, Z0 = t.y * TILE_SIZE;
+      const wet = (c: number, r: number) => c >= 0 && r >= 0 && c < N && r < N && B[(r + M) * W + c + M] === 1;
+      // krawędzie komórek: woda po prawej stronie kierunku (w układzie siatki)
+      const out = new Map<number, number[]>(), key = (c: number, r: number) => r * (N + 1) + c, used = new Set<string>();
+      const add = (c0: number, r0: number, c1: number, r1: number) => { const k0 = key(c0, r0); (out.get(k0) ?? out.set(k0, []).get(k0)!).push(key(c1, r1)); };
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (!wet(c, r)) continue;
+        if (!wet(c, r - 1)) add(c, r, c + 1, r); if (!wet(c + 1, r)) add(c + 1, r, c + 1, r + 1);
+        if (!wet(c, r + 1)) add(c + 1, r + 1, c, r + 1); if (!wet(c - 1, r)) add(c, r + 1, c, r); }
+      const rings: XZ[][] = [];
+      for (const [s, ends] of out) for (const e0 of ends) {
+        if (used.has(s + '>' + e0)) continue;
+        const pts: number[] = [s]; let a = s, b = e0;
+        while (true) {
+          used.add(a + '>' + b); pts.push(b); if (b === s) break;
+          const cand = (out.get(b) ?? []).filter(n => !used.has(b + '>' + n)); if (!cand.length) break;
+          let nb = cand[0];
+          if (cand.length > 1) { // siodło: skręt w prawo (woda po przekątnej rozdzielona)
+            const ac = a % (N + 1), ar = Math.floor(a / (N + 1)), bc = b % (N + 1), br = Math.floor(b / (N + 1)), dx = bc - ac, dz = br - ar;
+            nb = cand.find(n => { const nc = n % (N + 1), nr = Math.floor(n / (N + 1)); return (dx * (nr - br) - dz * (nc - bc)) > 0; }) ?? cand[0];
+          }
+          a = b; b = nb;
+        }
+        pts.pop();
+        let R: XZ[] = pts.map(p => [X0 + (p % (N + 1)) * G, Z0 + Math.floor(p / (N + 1)) * G]);
+        const onB0 = (p: XZ) => p[0] === X0 || p[0] === X0 + TILE_SIZE || p[1] === Z0 || p[1] === Z0 + TILE_SIZE;
+        R = R.filter((p, i) => { const q = R[(i - 1 + R.length) % R.length], n = R[(i + 1) % R.length]; return onB0(p) || Math.abs((p[0] - q[0]) * (n[1] - p[1]) - (p[1] - q[1]) * (n[0] - p[0])) > 1e-6; }); // bez wierzchołków współliniowych (na granicy kafla zostają: tam brzeg bywa zmienny)
+        if (R.length >= 3) rings.push(R);
+      }
+      // uproszczenie: odcinki między wierzchołkami na granicy kafla osobno (te zostają), bez wierzchołków na granicy – pierścień zamknięty
+      const e = .01, onB = (p: XZ) => Math.abs(p[0] - X0) < e || Math.abs(p[0] - X0 - TILE_SIZE) < e || Math.abs(p[1] - Z0) < e || Math.abs(p[1] - Z0 - TILE_SIZE) < e;
+      const simp = (R: XZ[], eps: number): XZ[] => {
+        const n = R.length, fi = R.map(onB), s0 = fi.indexOf(true);
+        if (s0 < 0) { let far = 0, fd = -1; for (let i = 1; i < n; i++) { const d = Math.hypot(R[i][0] - R[0][0], R[i][1] - R[0][1]); if (d > fd) { fd = d; far = i; } }
+          return [...dp(R.slice(0, far + 1), eps).slice(0, -1), ...dp([...R.slice(far), R[0]], eps).slice(0, -1)]; }
+        const Q = [...R.slice(s0), ...R.slice(0, s0)], F = [...fi.slice(s0), ...fi.slice(0, s0)], o: XZ[] = [];
+        let a0 = 0; for (let i = 1; i <= n; i++) if (i === n || F[i]) { const seg = dp([...Q.slice(a0, i === n ? n : i + 1), ...(i === n ? [Q[0]] : [])], eps); o.push(...seg.slice(0, -1)); a0 = i; }
+        return o;
+      };
+      const flat = (R: XZ[]) => R.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
+      const fin = rings.map(R => { const A0 = areaF(flat(R)); let S = simp(R, BANKS.BANK_DP); if (S.length < 3 || Math.abs(areaF(flat(S)) - A0) > .08 * Math.abs(A0) || Math.sign(areaF(flat(S))) !== Math.sign(A0)) S = simp(R, G * 1.25); if (S.length < 3) S = R; return S; });
+      // zewnętrzne (woda po prawej w siatce → pole dodatnie) i dziury (wyspy) przypisane do najmniejszego zawierającego
+      const outers = fin.filter(R => areaF(flat(R)) > 0), holes = fin.filter(R => areaF(flat(R)) < 0);
+      const polys = outers.map(o => ({ o, h: [] as XZ[][], A: areaF(flat(o)) }));
+      for (const h of holes) { const p = h[0], m = [p[0] + .01, p[1] + .01]; let best: typeof polys[number] | null = null;
+        for (const P of polys) if ((pip(P.o, m[0], m[1]) || pip(P.o, h[1][0], h[1][1])) && (!best || P.A < best.A)) best = P;
+        if (best) best.h.push(h); }
+      // zagęszczenie: wierzchołki co najwyżej co 8 m (korona nabrzeża liczona w wierzchołkach), bez krawędzi na granicy kafla
+      const dens = (R: XZ[]): number[] => { const o: number[] = []; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; o.push(Math.round(a[0] * 10) / 10, Math.round(a[1] * 10) / 10);
+        if (onB(a) && onB(b) && (Math.abs(a[0] - b[0]) < e || Math.abs(a[1] - b[1]) < e)) continue;
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]), kq = Math.ceil(L / 8); for (let q = 1; q < kq; q++) o.push(Math.round((a[0] + (b[0] - a[0]) * q / kq) * 10) / 10, Math.round((a[1] + (b[1] - a[1]) * q / kq) * 10) / 10); }
+        return o; };
+      // prawdziwy brzeg dokładnie na granicy kafla (za granicą ląd, nie woda sąsiedniego kafla): odsunięty o 0,12 m w głąb kafla,
+      // inaczej brał się za linię cięcia kafla i żaden kafel nie rysował tam muru
+      const dryBeyond = (a: XZ, b: XZ) => { const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; let ox = 0, oz = 0;
+        if (Math.abs(a[0] - b[0]) < e) ox = Math.abs(a[0] - X0) < e ? -1 : 1; else oz = Math.abs(a[1] - Z0) < e ? -1 : 1;
+        const c = Math.floor((mx - X0) / G + ox * .5) + M, r = Math.floor((mz - Z0) / G + oz * .5) + M; return { dry: c >= 0 && r >= 0 && c < W && r < W && !B[r * W + c], ox, oz }; };
+      const nudge = (R: XZ[]): XZ[] => { const o: XZ[] = [];
+        for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; o.push(a);
+          if (!(onB(a) && onB(b) && (Math.abs(a[0] - b[0]) < e || Math.abs(a[1] - b[1]) < e))) continue;
+          const q = dryBeyond(a, b); if (!q.dry) continue; const d = .12;
+          o.push([a[0] - q.ox * d, a[1] - q.oz * d], [b[0] - q.ox * d, b[1] - q.oz * d]); nudged++; }
+        // scalenie: X', X, X' (powrót na granicę między dwoma odsuniętymi odcinkami) → X'; bez powtórzeń
+        const eq = (p: XZ, q: XZ) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
+        let ch = true; let r = o; while (ch) { ch = false; const n: XZ[] = []; for (let i = 0; i < r.length; i++) { const pv = r[(i - 1 + r.length) % r.length], nx = r[(i + 1) % r.length]; if (r.length > 3 && eq(pv, nx)) { ch = true; continue; } if (n.length && eq(n[n.length - 1], r[i])) { ch = true; continue; } n.push(r[i]); } r = n; }
+        // współliniowe po odsunięciu
+        return r.filter((p, i) => { const q = r[(i - 1 + r.length) % r.length], n = r[(i + 1) % r.length]; return Math.abs((p[0] - q[0]) * (n[1] - p[1]) - (p[1] - q[1]) * (n[0] - p[0])) > 1e-6 || (onB(p) && !(onB(q) && onB(n))); }); };
+      for (const P of polys) { P.o = nudge(P.o); P.h = P.h.map(nudge); }
+      let nid = -200000 - t.x * 1000 - t.y;
+      t.a = t.a.filter(a => !isBig(a));
+      for (const P of polys) { const na = { id: nid--, k: 'water' as const, o: dens(P.o), ...(P.h.length ? { i: P.h.map(dens) } : {}) }; t.a.push(na); attached.add(na); rings1 += 1 + P.h.length; }
+    }
+    console.log(`nabrzeża: woda jako jedna całość – pierścienie ${rings0} → ${rings1}, wysepki wypełnione wodą ${Math.round(filled * G * G)} m², brzegi na granicy kafla odsunięte ${nudged}`);
   }
   for (const [k, t] of tiles) t.a.forEach((a, ai) => {
     if (a.k !== 'water' || small(a)) return;
@@ -247,7 +293,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
           if (inThis(p[0] + nx * 1.5, p[1] + nz * 1.5)) { nx = -nx; nz = -nz; } // normalna w stronę lądu
           if (inWater(p[0] + nx * 3, p[1] + nz * 3)) return null;
           const hs: number[] = []; for (let d = 6; d <= 14; d += 2) hs.push(H(p[0] + nx * d, p[1] + nz * d));
-          const top = Math.max(median(hs), wl + .6); // niski brzeg: też gładki (skarpa albo mur), nie po siatce terenu
+          const top = Math.min(Math.max(median(hs), wl + .6), wl + BANKS.maxCrown); // najwyżej maxCrown nad wodą (przy nasypach mostów korona brała wysokość nasypu) // niski brzeg: też gładki (skarpa albo mur), nie po siatce terenu
           return [top, isUrban(p[0] + nx * 8, p[1] + nz * 8)]; // miasto: mur z brukiem; poza miastem: skarpa
         });
         // wyrównanie wzdłuż brzegu: rodzaj (mur / skarpa) większością w oknie ±6 wierzchołków, bez krótkich odcinków
@@ -302,7 +348,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
     for (const l of t.l) if (l.br) { const p = ring(l.p); for (let i = 0; i + 1 < p.length; i++) addB(p[i], p[i + 1], 9); if (l.bw) { addB([l.bw[0], l.bw[1]], [l.bw[0], l.bw[1]], 18, true); addB([l.bw[2], l.bw[3]], [l.bw[2], l.bw[3]], 18, true); } }
   }
   /** endR: tylko końce mostów, w promieniu endR (w wodzie: 12 m – dalej dno obniżone, bez wysepek terenu nad taflą) */
-  const nearBridge = (x: number, z: number, endOnly = false, endR = 99) => (bgrid.get(Math.floor(x / BG) + ',' + Math.floor(z / BG)) ?? []).some(s => { if (endOnly && !s.end) return false; const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], L2 = dx * dx + dz * dz, u = L2 ? Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / L2)) : 0; return Math.hypot(s.a[0] + dx * u - x, s.a[1] + dz * u - z) < (endOnly ? Math.min(s.r, endR) : s.r); });
+  const nearBridge = (x: number, z: number, endOnly = false, endR = 99, shrink = 0) => (bgrid.get(Math.floor(x / BG) + ',' + Math.floor(z / BG)) ?? []).some(s => { if (endOnly && !s.end) return false; const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], L2 = dx * dx + dz * dz, u = L2 ? Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / L2)) : 0; return Math.hypot(s.a[0] + dx * u - x, s.a[1] + dz * u - z) < (endOnly ? Math.min(s.r, endR) : s.r) - shrink; });
 
   // --- nasypy przy końcach mostów: koniec mostu na wysokości drogi dojazdowej (15 m dalej), łagodny wjazd ---
   interface Emb { E: XZ; u: XZ; hw: number; hEnd: number; hApp: number }
@@ -339,7 +385,8 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
       const emb = embAt(x, z);
       const endNear = wet && nearBridge(x, z, true, 12);
       if (!Number.isNaN(emb) && (!wet || endNear)) { if (emb > cur) { h[idx] = emb - off; touched = true; } continue; } // nasyp wjazdu na most (nad wodą tylko tuż przy końcu)
-      if (wet ? endNear : nearBridge(x, z)) continue; // przy moście (ląd) i przy jego końcach (także w wodzie): oryginalny teren
+      // przy końcach mostu (także w wodzie) i pod samym pomostem: oryginalny teren; obok mostu nabrzeże jak wszędzie (03.12.2026: bez nierównych płatów przy mostach)
+      if (wet ? endNear : nearBridge(x, z, true, 14) || nearBridge(x, z, false, 99, BANKS.bridgeCore)) continue;
       if (wet) v = Math.min(cur, wall && ne!.d < 7 ? wl - 12 : ne && ne.d < 6 ? wl - .4 - Math.min(3.6, ne.d) : wl - 1.6); // dno: pod murem głęboko, pod skarpą dalszy równy spadek
       else if (wall && ne!.d < 1.2) v = Math.min(cur, wl - 12);    // tuż przy murze (pod brukiem, który ma własną fizykę): bez skosu nad wodę
       else if (top != null && !wall && ne!.d < slopeW(top, wl)) v = slopeY(top, wl, ne!.d); // skarpa: równy spadek ≤ 45° (shared/src/world/quays.ts)
@@ -381,7 +428,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   for (const k of changed) writeFileSync(join(dir, `${k}.bin.gz`), gzipSync(Buffer.from(done.get(k)!.encode())));
   console.log(`mosty: teren obniżony pod pomostem w ${carved} punktach`);
   // nabrzeża (mur, bruk) nie wchodzą pod most i na jego wjazd
-  for (const t of tiles.values()) for (const a of t.a) if (a.qk) a.qk = a.qk.map((K, ri) => { const f = ri ? a.i![ri - 1] : a.o; return K.map((k, i) => k && nearBridge(f[2 * i], f[2 * i + 1]) ? 0 : k); });
+  for (const t of tiles.values()) for (const a of t.a) if (a.qk) a.qk = a.qk.map((K, ri) => { const f = ri ? a.i![ri - 1] : a.o; return K.map((k, i) => k && nearBridge(f[2 * i], f[2 * i + 1], false, 99, BANKS.bridgeCore) ? 0 : k); });
   console.log(`nabrzeża: uzupełnione punkty bez danych NMT przy wodzie: ${nan}`);
   writeFileSync(marker, 'teren przetworzony przez tools/lib/waterBanks.ts; oryginał w .cache/terrain-orig\n');
   rmSync(join(dir, '.mosty'), { force: true }); // teren odtworzony z oryginału: obniżenia pod mostami do przeliczenia (tools/lib/bridgeProfiles.ts)
