@@ -44,7 +44,10 @@ const wrap = (a: number) => { while (a <= -Math.PI) a += 2 * Math.PI; while (a >
 
 export interface StreetStats { merged: number; links: number; inlets: number; kinks: number; moved: number; maxShift: number; nodesMoved: number; tram: number; inletSkip: Record<string, number> }
 
-export function simplifyStreets(tiles: Map<string, TileData>): StreetStats {
+/** Kroki 2 i 3 (obracanie ostrych wlotów, ścinanie załamań) przesuwają ulice względem mapy – od 03.12.2026 domyślnie
+ *  wyłączone (ulice według mapy); zostaje tylko scalanie bliskich skrzyżowań. */
+export const STREET_STEPS = { inlets: false, kinks: false };
+export function simplifyStreets(tiles: Map<string, TileData>, steps = STREET_STEPS): StreetStats {
   const st: StreetStats = { merged: 0, links: 0, inlets: 0, kinks: 0, moved: 0, maxShift: 0, nodesMoved: 0, tram: 0, inletSkip: {} };
   // --- tory tramwajowe: siatka odcinków ---
   const C = 40, rail = new Map<string, [XZ, XZ][]>();
@@ -162,7 +165,7 @@ export function simplifyStreets(tiles: Map<string, TileData>): StreetStats {
       const arms = N.arms.slice().sort((a, b) => a.ang - b.ang);
       for (let pass = 0; pass < 2; pass++) for (let i = 0; i < arms.length; i++) {
         const A = arms[i], B = arms[(i + 1) % arms.length], gap = ccw(A.ang, B.ang);
-        if (gap >= SIMPLIFY.acute) continue;
+        if (!steps.inlets || gap >= SIMPLIFY.acute) continue;
         // obracany wylot: niższa ranga, przy remisie krótszy wylot; nie ten nieruchomy
         const can = (x: Arm) => !x.q.fixed && x.q.r.md == null && x.span > 6 && armV(x) >= 0 && x.q.mv[armV(x)] < .5;
         const ra = RANK[A.q.r.k] ?? 0, rb = RANK[B.q.r.k] ?? 0;
@@ -190,7 +193,7 @@ export function simplifyStreets(tiles: Map<string, TileData>): StreetStats {
       if (jv.has(v) || q.mv[v] > .5) continue;
       const P = q.pts[v], A = q.pts[v - 1], B = q.pts[v + 1], la = dist(P, A), lb = dist(P, B); if (la < .5 || lb < .5) continue;
       const cosI = ((A[0] - P[0]) * (B[0] - P[0]) + (A[1] - P[1]) * (B[1] - P[1])) / la / lb, inner = Math.acos(Math.max(-1, Math.min(1, cosI)));
-      if (inner >= SIMPLIFY.kink) continue;
+      if (!steps.kinks || inner >= SIMPLIFY.kink) continue;
       // ścięcie w odległości c od wierzchołka (środek ścięcia przesunięty o c·cos(inner/2) ≤ 3 m)
       const c = Math.min(la * .45, lb * .45, 3 / Math.max(.2, Math.cos(inner / 2)), 10); if (c < .8) continue;
       const pa: XZ = [P[0] + (A[0] - P[0]) * c / la, P[1] + (A[1] - P[1]) * c / la], pb: XZ = [P[0] + (B[0] - P[0]) * c / lb, P[1] + (B[1] - P[1]) * c / lb];

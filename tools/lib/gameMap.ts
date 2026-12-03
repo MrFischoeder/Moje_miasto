@@ -79,8 +79,16 @@ export function keepPath(r: TileRoad, green: { near(x: number, z: number, r?: nu
   return g / pts.length >= SELECT.GREEN_SHARE;
 }
 
+/**
+ * Mapa gry tylko z ulicami (03.12.2026, wskazanie właściciela projektu): drogi główne i osiedlowe (autostrady, główne,
+ * drugo- i trzeciorzędne, osiedlowe, strefy zamieszkania) i deptaki. Bez dojazdów (service), ścieżek, chodników-dróg,
+ * ścieżek rowerowych i schodów – one dawały najwięcej wykrzywień i zakłóceń; wrócą później osobnym etapem.
+ * Wyjątek: kładki i mosty piesze (przejście przez Odrę). false = poprzedni wybór (dojazdy do parkingów, ścieżki w parkach).
+ */
+export const MAIN_ONLY = true;
+
 /** Wybór dróg mapy gry (cała mapa naraz). */
-export function selectRoads(tiles: Map<string, TileData>): { service: [number, number]; paths: [number, number]; km: [number, number] } {
+export function selectRoads(tiles: Map<string, TileData>, mainOnly = MAIN_ONLY): { service: [number, number]; paths: [number, number]; km: [number, number] } {
   const parking = new AreaGrid(tiles, ['parking']), green = new AreaGrid(tiles, GREEN);
   const fuel: XZ[] = []; for (const t of tiles.values()) for (const p of t.poi) if (p.t === 'fuel') fuel.push([p.x, p.z]);
   const st = { service: [0, 0] as [number, number], paths: [0, 0] as [number, number], km: [0, 0] as [number, number] };
@@ -88,8 +96,9 @@ export function selectRoads(tiles: Map<string, TileData>): { service: [number, n
     const L = roadLen(r.p); st.km[0] += L;
     let keep = true;
     if (r.bp) keep = true; // bramy przejazdowe ocenia inferPassages (przy zostających drogach)
-    else if (r.k === 'service') { st.service[0]++; keep = keepService(r, parking, fuel); if (keep) st.service[1]++; }
-    else if (PATHS.has(r.k) || r.k === 'pedestrian') { st.paths[0]++; keep = keepPath(r, green); if (keep) st.paths[1]++; }
+    else if (r.k === 'service') { st.service[0]++; keep = !mainOnly && keepService(r, parking, fuel); if (keep) st.service[1]++; }
+    else if (PATHS.has(r.k)) { st.paths[0]++; keep = mainOnly ? !!r.br : keepPath(r, green); if (keep) st.paths[1]++; }
+    else if (r.k === 'pedestrian') { st.paths[0]++; keep = mainOnly || keepPath(r, green); if (keep) st.paths[1]++; }
     else keep = r.k !== 'track';
     if (keep) st.km[1] += L;
     return keep;

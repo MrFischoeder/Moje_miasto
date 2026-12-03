@@ -10,7 +10,7 @@ const tile = (r: TileRoad[], a: TileArea[] = []): TileData => ({ v: 1, city: 'wr
 const sq = (x0: number, z0: number, x1: number, z1: number) => [x0, z0, x1, z0, x1, z1, x0, z1];
 
 describe('wybór dróg mapy gry', () => {
-  it('dojazdy tylko do parkingów, ścieżki tylko w zieleni, deptaki i kładki zostają', () => {
+  it('dawny wybór: dojazdy tylko do parkingów, ścieżki w zieleni; domyślnie tylko ulice, deptaki i kładki', () => {
     const street = road(1, [0, 100, 400, 100], { j: [0, 1, 1, 2] });
     const toPark = road(2, [200, 100, 200, 140], { k: 'service', w: 4.5, ln: 1, j: [0, 1, 1, 50] }); street.j = [0, 10, 1, 11]; toPark.j = [0, 99, 1, 50];
     street.p = [0, 100, 200, 100, 400, 100]; street.j = [0, 10, 1, 99, 2, 11];
@@ -22,9 +22,14 @@ describe('wybór dróg mapy gry', () => {
     const t = tile([street, toPark, toBlock, parkPath, shortcut, ped, bridge], [
       { id: 1, k: 'parking', o: sq(190, 140, 230, 180) }, { id: 2, k: 'park', o: sq(0, 250, 200, 350) },
     ]);
-    const s = selectRoads(new Map([['0_0', t]]));
+    const t2 = structuredClone(t);
+    const s = selectRoads(new Map([['0_0', t]]), false);
     expect(t.r.map(r => r.id).sort()).toEqual([1, 2, 4, 6, 7]);
     expect(s.service).toEqual([2, 1]); expect(s.paths).toEqual([4, 3]);
+    // domyślnie (od 03.12.2026): tylko ulice, deptaki i kładki – bez dojazdów i ścieżek
+    const s2 = selectRoads(new Map([['0_0', t2]]));
+    expect(t2.r.map(r => r.id).sort()).toEqual([1, 6, 7]);
+    expect(s2.service).toEqual([2, 0]);
   });
 });
 

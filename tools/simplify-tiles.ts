@@ -67,6 +67,8 @@ const SHOP_POI = ['convenience', 'supermarket', 'discount'];
 const BANDS = [1, 2, 3, 5, 8, 11, 14, 18, 24];
 const band = (lv: number) => BANDS.reduce((b, v) => Math.abs(v - lv) < Math.abs(b - lv) ? v : b, BANDS[0]);
 
+/** tolerancja upraszczania przebiegu ulic [m] (było 1): drobne wykrzywienia z OSM znikają, przebieg zgodny z mapą */
+const ROAD_DP = 2;
 const stats = { b0: 0, b1: 0, v0: 0, v1: 0, r0: 0, r1: 0, a0: 0, a1: 0, merged: 0, kept: 0, photo: 0, flatSt: 0, st: {} as Record<string, number> };
 const nearEdge0 = (o: XZ[], x: number, z: number, e: number) => { for (let i = 0; i < o.length; i++) { const [ax, az] = o[i], [bx, bz] = o[(i + 1) % o.length], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * u - x, az + dz * u - z) < e) return true; } return false; };
 
@@ -178,7 +180,7 @@ function simplifyTile(t: TileData): TileData {
     const cut = [0, ...[...jv].filter(v => v > 0 && v < p.length - 1).sort((a, b) => a - b), p.length - 1];
     const np: XZ[] = [], map = new Map<number, number>();
     for (let s = 0; s + 1 < cut.length; s++) {
-      const seg = dp(p.slice(cut[s], cut[s + 1] + 1), r.br ? .3 : 1);
+      const seg = dp(p.slice(cut[s], cut[s + 1] + 1), r.br ? .3 : ROAD_DP); // bez drobnych zygzaków (węzły zostają na miejscu)
       if (!np.length) { map.set(cut[s], 0); np.push(seg[0]); }
       for (let q = 1; q < seg.length; q++) np.push(seg[q]); map.set(cut[s + 1], np.length - 1);
     }

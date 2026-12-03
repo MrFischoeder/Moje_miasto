@@ -1,8 +1,11 @@
 // Uproszczenie sieci ulic pod grę (tools/lib/streetSimplify.ts): bliskie skrzyżowania scalone, ostre wloty rozchylone,
 // załamania ścięte – przesunięcia do 5 m; ulice tramwajowe, mosty i granice kafli bez zmian.
 import { describe, expect, it } from 'vitest';
-import { SIMPLIFY, simplifyStreets } from '../../tools/lib/streetSimplify';
+import { SIMPLIFY, simplifyStreets as simplifyAll } from '../../tools/lib/streetSimplify';
 import type { TileData, TileRoad } from '../src/tiles/types';
+
+/** wszystkie kroki włączone (w potoku kafli obracanie wlotów i ścinanie załamań są domyślnie wyłączone) */
+const simplifyStreets = (t: Map<string, TileData>) => simplifyAll(t, { inlets: true, kinks: true });
 
 const road = (id: number, p: number[], j: number[], k: TileRoad['k'] = 'residential'): TileRoad => ({ id, p, k, w: 7, ln: 2, j });
 const tile = (r: TileRoad[], extra: Partial<TileData> = {}, x = 0): [string, TileData] =>
@@ -21,6 +24,14 @@ function minGap(tiles: Map<string, TileData>, id: number): number {
 }
 
 describe('uproszczenie sieci ulic', () => {
+  it('domyślnie (potok kafli): ostry wlot i załamanie zostają według mapy', () => {
+    const main = road(1, [100, 100, 150, 100, 250, 100], [0, 1, 1, 2, 2, 3]);
+    const side = road(2, [150, 100, 150 + 60 * Math.cos(.35), 100 - 60 * Math.sin(.35)], [0, 2, 1, 4]);
+    const bent = road(3, [0, 300, 50, 300, 20, 330], [0, 5, 2, 6]);
+    const tiles = new Map([tile([main, side, bent])]), before = JSON.stringify([...tiles.values()][0].r.map(r => r.p));
+    const s = simplifyAll(tiles); expect(s.inlets).toBe(0); expect(s.kinks).toBe(0);
+    expect(JSON.stringify([...tiles.values()][0].r.map(r => r.p))).toBe(before);
+  });
   it('dwa skrzyżowania 8 m od siebie → jedno w środku, łącznik znika, przejście idzie za ulicą', () => {
     // główna x 0..200 na z = 50 z węzłami 1 (x 96) i 2 (x 104); boczne w górę od 1 i w dół od 2
     const main = road(1, [0, 50, 96, 50, 104, 50, 200, 50], [0, 10, 1, 1, 2, 2, 3, 20]);
