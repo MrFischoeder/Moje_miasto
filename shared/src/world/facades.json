@@ -3159,10 +3159,10 @@
    "session_42b18b2e0ab2/images/Wrocław_Unknown_000001_e5e7d4cf_view.jpg",
    "zakrzow_20651069/images/Wrocław_Admiralska_000006_8459cb0a_view.jpg"
   ],
-  "opis": "Stoczniowa 7 (Zakrzów): nowy budynek wielorodzinny, biały tynk z szarymi i żółtymi akcentami, grafitowe balkony z balustradami, płaski dach, 3 kondygnacje",
+  "opis": "Stoczniowa 7 (Zakrzów): nowy budynek wielorodzinny, biały tynk z szarymi i żółtymi akcentami, grafitowe balkony z balustradami, dach dwuspadowy z cofniętym poddaszem, 3 kondygnacje",
   "bc": "#eeeeea",
   "rc": "#4a4b4f",
-  "rs": "flat",
+  "rs": "gabled",
   "st": "wsp",
   "lv": 3,
   "lh": 3,

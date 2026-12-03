@@ -26,7 +26,7 @@ import { makeProj } from '../shared/src/data/projection';
 import { obb } from '../shared/src/interiors/geom';
 import { smoothStyles, styleOf, type BStyle } from '../shared/src/world/style';
 import { PHOTO, photoHeight, tilePhoto } from '../shared/src/world/facades';
-import FLAT_STREETS from '../shared/src/world/flatRoofStreets.json';
+import FLAT_ROOFS from '../shared/src/world/flatRoofs.json';
 
 const ROOT = new URL('..', import.meta.url).pathname, argv = process.argv.slice(2);
 const city = argv[argv.indexOf('--city') + 1] || 'warszawa';
@@ -157,9 +157,9 @@ function simplifyTile(t: TileData): TileData {
     q.b.st = q.st;
     // blok bez opisanej liczby kondygnacji (domyślne 9 m): typowe 5 kondygnacji (krótkie segmenty 4)
     if (q.st === 'blok' && !q.lvTag && q.lv < 4) { q.b.lv = q.W >= 30 ? 5 : 4; q.b.h = Math.round((q.b.lv * 2.8 + .6) * 10) / 10; } stats.st[q.st] = (stats.st[q.st] ?? 0) + 1; }
-  // ulice z samymi dachami płaskimi (shared/world/flatRoofStreets.json); dach ze zdjęcia niżej ma pierwszeństwo
-  const flatSt = new Set<string>((FLAT_STREETS as Record<string, unknown>)[city] as string[] ?? []);
-  if (flatSt.size) for (const b of out) if (!b.part && b.a && flatSt.has(b.a.replace(/\s+\d.*$/, ''))) { b.rs = 'flat'; delete b.rh; stats.flatSt++; }
+  // budynki z dachem płaskim wskazane przez właściciela projektu (shared/world/flatRoofs.json); dach ze zdjęcia niżej ma pierwszeństwo
+  const flatIds = new Set<number>((FLAT_ROOFS as Record<string, unknown>)[city] as number[] ?? []);
+  if (flatIds.size) for (const b of out) if (!b.part && flatIds.has(b.id)) { b.rs = 'flat'; delete b.rh; stats.flatSt++; }
   // fasady ze zdjęć (punkt 29, shared/world/facades.ts): parametry odczytane ze zdjęcia mają pierwszeństwo przed OSM i stylem
   for (const b of out) { const f = !b.part && PHOTO[b.id]; if (!f) continue; stats.photo++;
     if (f.bc) b.bc = f.bc; if (f.rc) b.rc = f.rc; if (f.rs) b.rs = f.rs; if (f.rh != null) b.rh = f.rh; if (f.st) b.st = f.st; if (f.bm) b.bm = f.bm;
@@ -232,5 +232,5 @@ const bp = runBridgeProfiles(ROOT, city, tiles); if (bp) console.log(`mosty: pom
 const ix = writeTiles(city, tiles, dst, idx.source + ' · uproszczone (tools/simplify-tiles.ts)');
 const kb = (a: number) => (a / 1024 / 1024).toFixed(1) + ' MB';
 console.log('style:', JSON.stringify(stats.st));
-console.log(`budynki ${stats.b0} → ${stats.b1} (fasady ze zdjęć: ${stats.photo}, dachy płaskie wg ulicy: ${stats.flatSt}, ważne zachowane: ${stats.kept}, połączone w kwartały: ${stats.merged}); wierzchołki budynków ${stats.v0} → ${stats.v1}`);
+console.log(`budynki ${stats.b0} → ${stats.b1} (fasady ze zdjęć: ${stats.photo}, dachy płaskie wskazane: ${stats.flatSt}, ważne zachowane: ${stats.kept}, połączone w kwartały: ${stats.merged}); wierzchołki budynków ${stats.v0} → ${stats.v1}`);
 console.log(`drogi ${stats.r0} → ${stats.r1}; tereny ${stats.a0} → ${stats.a1}; rozmiar ${kb(idx.tiles.reduce((s, q) => s + q[2], 0))} → ${kb(ix.tiles.reduce((s, q) => s + q[2], 0))}`);

@@ -1,0 +1,4 @@
+{
+ "_opis": "Budynki (id OSM), które mają dach płaski wg wskazań właściciela projektu, gdy OSM i styl dają spadzisty. Potok kafli ustawia rs=flat; dach odczytany ze zdjęcia (facades.json) ma pierwszeństwo.",
+ "wroclaw": [101836325, 101844191]
+}
