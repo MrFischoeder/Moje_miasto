@@ -25,7 +25,7 @@ import { obb } from '@miasto/shared/interiors/geom';
 import { partsCover } from '@miasto/shared/tiles/parts';
 import { installWindows, type WindowUniforms } from './windows';
 import { FACADE, PAL } from '../../render/palette';
-import { QUAY_W, quaySegments, reach, slopeW, slopeY } from '@miasto/shared/world/quays';
+import { QUAY_LIFT, QUAY_W, quaySegments, reach, slopeW, slopeY } from '@miasto/shared/world/quays';
 import { assembleInst, buildProps, PropMaterials, type InstData, type StopPoint } from './props';
 import { backColor, isFront } from '@miasto/shared/world/facades';
 /** Ściana frontowa wg kierunku ze zdjęcia: najdłuższa (do 20 m) z tych, których normalna na zewnątrz jest najbliżej fn. */
@@ -617,12 +617,16 @@ export function computeTile(t: TileData, world: World | null = null, phys: World
       if (sa > ra + .05 || sb > rb + .05) S.quad([a[0] + nx * ra, y(ta, ra), a[1] + nz * ra], [c[0] + mx * rb, y(tb, rb), c[1] + mz * rb], [c[0] + mx * sb, y(tb, sb), c[1] + mz * sb], [a[0] + nx * sa, y(ta, sa), a[1] + nz * sa], C.bankGrass);
       continue;
     }
-    const wa = reach(QUAY_W, q.wa), wb = reach(QUAY_W, q.wb), ca = Math.min(.45, wa), cb = Math.min(.45, wb);
+    const wa = reach(QUAY_W, q.wa), wb = reach(QUAY_W, q.wb), ca = Math.min(.45, wa), cb = Math.min(.45, wb), L = QUAY_LIFT, ua = ta + L, ub = tb + L;
     S.quad([a[0], lo, a[1]], [c[0], lo, c[1]], [c[0], tb, c[1]], [a[0], ta, a[1]], C.quayWall);                                  // mur (od strony wody)
-    S.quad([a[0], ta, a[1]], [c[0], tb, c[1]], [c[0] + mx * cb, tb + .12, c[1] + mz * cb], [a[0] + nx * ca, ta + .12, a[1] + nz * ca], C.quayCap); // opaska (granit)
-    S.quad([a[0] - nx * .02, ta, a[1] - nz * .02], [c[0] - mx * .02, tb, c[1] - mz * .02], [c[0] - mx * .02, tb + .12, c[1] - mz * .02], [a[0] - nx * .02, ta + .12, a[1] - nz * .02], C.quayCap);
-    if (wa > ca + .05 || wb > cb + .05) S.quad([a[0] + nx * ca, ta + .03, a[1] + nz * ca], [c[0] + mx * cb, tb + .03, c[1] + mz * cb], [c[0] + mx * wb, tb + .03, c[1] + mz * wb], [a[0] + nx * wa, ta + .03, a[1] + nz * wa], C.quayPave); // bruk
-    SL.seg([a[0], ta + .13, a[1]], [c[0], tb + .13, c[1]], C.quayLine);
+    S.quad([a[0], ta, a[1]], [c[0], tb, c[1]], [c[0] + mx * cb, ub + .1, c[1] + mz * cb], [a[0] + nx * ca, ua + .1, a[1] + nz * ca], C.quayCap); // opaska (granit)
+    S.quad([a[0] - nx * .02, ta, a[1] - nz * .02], [c[0] - mx * .02, tb, c[1] - mz * .02], [c[0] - mx * .02, ub + .1, c[1] - mz * .02], [a[0] - nx * .02, ua + .1, a[1] - nz * .02], C.quayCap);
+    if (wa > ca + .05 || wb > cb + .05) {
+      S.quad([a[0] + nx * ca, ua, a[1] + nz * ca], [c[0] + mx * cb, ub, c[1] + mz * cb], [c[0] + mx * wb, ub, c[1] + mz * wb], [a[0] + nx * wa, ua, a[1] + nz * wa], C.quayPave); // bruk (blok QUAY_LIFT nad koroną)
+      // krawężnik bruku od strony lądu: równa linia, trawa (teren równo z koroną) nie wchodzi na bruk
+      S.quad([c[0] + mx * wb, tb - .4, c[1] + mz * wb], [a[0] + nx * wa, ta - .4, a[1] + nz * wa], [a[0] + nx * wa, ua, a[1] + nz * wa], [c[0] + mx * wb, ub, c[1] + mz * wb], C.quayCap);
+    }
+    SL.seg([a[0], ua + .11, a[1]], [c[0], ub + .11, c[1]], C.quayLine);
   }
 
   // --- cieki: wstęga wody na osi koryta (wysokość z osi, brzegi wyższe w modelu terenu zasłaniają jej krawędzie) ---

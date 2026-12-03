@@ -9,7 +9,10 @@ export interface QuaySeg { a: XZ; b: XZ; ta: number; tb: number; n: XZ; wl: numb
    *  stykają się na narożnikach bez zakładek i szczelin); rzut na n = 1 */
   ma: XZ; mb: XZ }
 /** szerokość pasa bruku od muru w głąb lądu [m] */
-export const QUAY_W = 5.5;
+export const QUAY_W = 6.5; // (03.12.2026: było 5,5 – przykrywa cały spadek terenu przy murze, bez ciemnych trójkątów za brukiem)
+/** pas bruku jako blok podniesiony o tyle [m] nad koronę (teren za murem równo z koroną): krawężnik od strony lądu zasłania trawę
+ *  równą linią – wcześniej teren i bruk na tej samej wysokości przenikały się po trójkątach siatki terenu (poszarpana krawędź) */
+export const QUAY_LIFT = .2;
 /** skarpa: szerokość [m] od linii wody do korony – nachylenie najwyżej 45° (szerokość ≥ wysokość), 3–10 m */
 export const slopeW = (top: number, wl: number): number => Math.max(3, Math.min(10, top - wl + .4));
 /** wysokość skarpy w odległości d [m] od linii brzegu (w głąb lądu): równy spadek od lustra wody do korony */

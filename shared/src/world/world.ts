@@ -6,7 +6,7 @@ import { CITIES, type CityData, type CityKey } from '../data/cities';
 import { makeProj, normName, type Proj } from '../data/projection';
 import type { Tags } from '../osm/features';
 import { Activity } from './activity';
-import { QUAY_W, quaySegments, reach } from './quays';
+import { QUAY_LIFT, QUAY_W, quaySegments, reach } from './quays';
 
 /** Przeskok przez płot: zasięg [m], minimalny cos kąta patrzenia na płot, odległość lądowania za płotem [m], najwyższa przeszkoda [m]. */
 export const VAULT = { reach: 1.2, facing: .57, land: .9, maxH: 2 };
@@ -130,11 +130,11 @@ export class World implements Surface {
       }
     };
     for (const r of t.r) if (r.br) deck(toXZ(r.p), r.w / 2 + (r.sw ? SW_W : .6), r.bw);
-    // nabrzeża: pas bruku na wysokości korony (teren pod nim przy murze obniżony: tools/lib/waterBanks.ts)
+    // nabrzeża: pas bruku QUAY_LIFT nad koroną (teren pod nim przy murze obniżony: tools/lib/waterBanks.ts)
     for (const q of quaySegments(t)) {
       if (!q.wall) continue;
       const ex = (q.b[0] - q.a[0]) * .02, ez = (q.b[1] - q.a[1]) * .02, wa = reach(QUAY_W, q.wa), wb = reach(QUAY_W, q.wb); // pas bruku jak w rysowaniu (wąska grobla: do połowy)
-      this.decks.add([[q.a[0] - ex, q.a[1] - ez], [q.b[0] + ex, q.b[1] + ez], [q.b[0] + ex + q.mb[0] * wb, q.b[1] + ez + q.mb[1] * wb], [q.a[0] - ex + q.ma[0] * wa, q.a[1] - ez + q.ma[1] * wa]], (q.ta + q.tb) / 2, undefined, k);
+      this.decks.add([[q.a[0] - ex, q.a[1] - ez], [q.b[0] + ex, q.b[1] + ez], [q.b[0] + ex + q.mb[0] * wb, q.b[1] + ez + q.mb[1] * wb], [q.a[0] - ex + q.ma[0] * wa, q.a[1] - ez + q.ma[1] * wa]], (q.ta + q.tb) / 2 + QUAY_LIFT, undefined, k);
     }
     for (const l of t.l) if (l.br) deck(toXZ(l.p), 2.4, l.bw);
     this.addPassages(t, k); this.addFences(t, k); this.deckVersion++;

@@ -10,7 +10,8 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DemTile, Terrain } from '../../shared/src/world/terrain';
 import { LANE_W } from '../../shared/src/tiles/build';
-import { slopeW, slopeY } from '../../shared/src/world/quays';
+import pc from 'polygon-clipping';
+import { QUAY_W, quaySegments, reach, slopeW, slopeY } from '../../shared/src/world/quays';
 import { SW_W, TILE_SIZE, type TileData } from '../../shared/src/tiles/types';
 
 type XZ = [number, number];
@@ -398,7 +399,7 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
       if (!Number.isNaN(emb) && (legoB ? !wet && !(top != null && ne!.d < BANKS.FLAT_D) : (!wet || endNear))) { if (emb > cur) { h[idx] = emb - off; touched = true; } continue; } // nasyp wjazdu na most
       if (!legoB && (wet ? endNear : nearBridge(x, z, true, 14) || nearBridge(x, z, false, 99, BANKS.bridgeCore))) continue;
       if (wet) v = Math.min(cur, wall && ne!.d < 7 ? wl - 12 : ne && ne.d < 6 ? wl - .4 - Math.min(3.6, ne.d) : wl - 1.6); // dno: pod murem głęboko, pod skarpą dalszy równy spadek
-      else if (wall && ne!.d < 1.2) v = Math.min(cur, wl - 12);    // tuż przy murze (pod brukiem, który ma własną fizykę): bez skosu nad wodę
+      else if (wall && ne!.d < 1.2) v = Math.min(cur, BANKS.lego ? wl - .5 : wl - 12); // tuż przy murze (pod brukiem, który ma własną fizykę): bez skosu nad wodę; klocki: płytko, spadek terenu (do ok. 6,9 m) mieści się pod pasem bruku QUAY_W
       else if (top != null && !wall && ne!.d < slopeW(top, wl)) v = slopeY(top, wl, ne!.d); // skarpa: równy spadek ≤ 45° (shared/src/world/quays.ts)
       else if (top != null && ne!.d < (wall ? BANKS.FLAT_D : Math.min(12, slopeW(top, wl) + 2))) v = top; // pas nabrzeża / korona skarpy: równo z koroną
       else if (top != null && wall && ne!.d < BANKS.FLAT_D2) { const k = (ne!.d - BANKS.FLAT_D) / (BANKS.FLAT_D2 - BANKS.FLAT_D); v = top + (cur - top) * k * k * (3 - 2 * k); } // łagodnie do terenu
@@ -440,7 +441,39 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   for (const k of changed) writeFileSync(join(dir, `${k}.bin.gz`), gzipSync(Buffer.from(done.get(k)!.encode())));
   console.log(`mosty: teren obniżony pod pomostem w ${carved} punktach`);
   // nabrzeża (mur, bruk) nie wchodzą pod most i na jego wjazd
+  // klocki: pod mostem i na wjeździe mur z opaską zostaje, bez pasa bruku (bruk jest blokiem nad koroną – nie robi progu w poprzek jezdni)
+  if (BANKS.lego) for (const t of tiles.values()) for (const a of t.a) if (a.qk && a.qw) a.qw = a.qw.map((W, ri) => { const f = ri ? a.i![ri - 1] : a.o; return W.map((w, i) => w && nearBridge(f[2 * i], f[2 * i + 1], false, 99, BANKS.bridgeCore) ? Math.sign(w) * .9 : w); });
   if (!BANKS.lego) for (const t of tiles.values()) for (const a of t.a) if (a.qk) a.qk = a.qk.map((K, ri) => { const f = ri ? a.i![ri - 1] : a.o; return K.map((k, i) => k && nearBridge(f[2 * i], f[2 * i + 1], false, 99, BANKS.bridgeCore) ? 0 : k); });
+  // trawniki, parki i inne pola z OSM sięgały starej linii rzeki i wchodziły na bruk nabrzeża ząbkami trójkątów (rysowane 15 cm nad
+  // terenem): z każdego pola wycięty pas bruku (z zapasem 0,3 m) i woda – krawędź bruku zostaje równą linią
+  if (BANKS.lego) {
+    let cut = 0, nid = -300000;
+    for (const t of tiles.values()) {
+      const quads: { p: [number, number][]; bb: number[] }[] = [];
+      for (const q of quaySegments(t)) { if (!q.wall) continue; const wa = reach(QUAY_W, q.wa) + .3, wb = reach(QUAY_W, q.wb) + .3, ex = (q.b[0] - q.a[0]) * .02, ez = (q.b[1] - q.a[1]) * .02;
+        const p: [number, number][] = [[q.a[0] - ex - q.n[0], q.a[1] - ez - q.n[1]], [q.b[0] + ex - q.n[0], q.b[1] + ez - q.n[1]], [q.b[0] + ex + q.mb[0] * wb, q.b[1] + ez + q.mb[1] * wb], [q.a[0] - ex + q.ma[0] * wa, q.a[1] - ez + q.ma[1] * wa]];
+        quads.push({ p, bb: [Math.min(...p.map(v => v[0])), Math.min(...p.map(v => v[1])), Math.max(...p.map(v => v[0])), Math.max(...p.map(v => v[1]))] }); }
+      if (!quads.length) continue;
+      const add: typeof t.a = [];
+      t.a = t.a.filter(a => {
+        if (a.k === 'water') return true;
+        const xs = a.o.filter((_, i) => i % 2 === 0), zs = a.o.filter((_, i) => i % 2 === 1), bx = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+        const near = quads.filter(q => q.bb[0] <= bx[2] && q.bb[2] >= bx[0] && q.bb[1] <= bx[3] && q.bb[3] >= bx[1]); if (!near.length) return true;
+        const poly = [ring(a.o), ...(a.i ?? []).map(ring)].map(r => [...r, r[0]]) as [number, number][][];
+        let res: ReturnType<typeof pc.difference>;
+        try { res = pc.difference(poly, ...near.map(q => [[...q.p, q.p[0]]] as [number, number][][])); } catch { return true; }
+        const A0 = Math.abs(areaOf(a.o)); let A1 = 0; for (const P of res) A1 += Math.abs(areaOf(P[0].flat()));
+        if (Math.abs(A1 - A0) < .5) return true;
+        cut++;
+        res.forEach((P, k) => { const fl = (r: [number, number][]) => r.slice(0, -1).flatMap(v => [Math.round(v[0] * 10) / 10, Math.round(v[1] * 10) / 10]);
+          const o = fl(P[0] as [number, number][]); if (Math.abs(areaOf(o)) < 2) return;
+          add.push({ ...a, id: k ? nid-- : a.id, o, ...(P.length > 1 ? { i: P.slice(1).map(r => fl(r as [number, number][])) } : { i: undefined }) }); });
+        return false;
+      });
+      for (const a of add) { if (!a.i) delete a.i; t.a.push(a); }
+    }
+    console.log(`nabrzeża: pola (trawniki, parki) przycięte do pasa bruku: ${cut}`);
+  }
   console.log(`nabrzeża: uzupełnione punkty bez danych NMT przy wodzie: ${nan}`);
   writeFileSync(marker, 'teren przetworzony przez tools/lib/waterBanks.ts; oryginał w .cache/terrain-orig\n');
   rmSync(join(dir, '.mosty'), { force: true }); // teren odtworzony z oryginału: obniżenia pod mostami do przeliczenia (tools/lib/bridgeProfiles.ts)
