@@ -1,6 +1,7 @@
 // Telefon komórkowy gracza (nakładka w stylu współczesnego smartfona): Telefon (połączenia na razie zablokowane),
 // Wiadomości (gracze, wszyscy, NPC ze zleceniami; tekst, lokalizacja, zdjęcia), Mapa (całe miasto, znaczniki,
 // teleport w wersji deweloperskiej), Aparat (zdjęcia ekranu gry), Zdjęcia (galeria, wysyłanie, zapis na dysk).
+import { pigeonsGame, snakeGame, tttGame } from './games';
 import { BACKPACK, invCount, lootColor } from '@miasto/shared/game/loot';
 import './phone.css';
 import { NPCS } from '@miasto/shared/game/jobs';
@@ -137,6 +138,7 @@ export class Phone {
   private threadId: number | null = null;
 
   home(): void {
+    const keep = (this.view.querySelector('.home') as HTMLElement | null)?.scrollTop ?? 0; // odświeżenie ekranu nie przewija do góry
     this.threadId = null; this.live = false; this.current = () => this.home(); this.view.innerHTML = ''; this.tick();
     const home = h('div', 'home'), s = this.game.session, money = s ? `${s.me.money.toFixed(0)} ${s.me.cur}` : '';
     const w = h('div', 'widget', `<b>${esc(this.hm())}</b><span>${esc(this.game.cityName)} · ${money}${this.job ? ' · zlecenie: ' + esc(this.job.npc) : ''}</span>`);
@@ -154,17 +156,35 @@ export class Phone {
       ['🌿', 'Towar', '#2d6a4f', () => this.drugsApp()],
       ['🚗', 'Auta', '#5e5ce6', () => this.carsApp()],
       ['🏷️', 'Giełda', '#ff375f', () => this.marketApp()],
+      ['🎮', 'Gry', '#bf5af2', () => this.gamesApp()],
       [GEAR, 'Ustawienia', 'linear-gradient(#a1a1a6,#6e6e73)', () => this.settingsApp()],
     ];
     for (const [ic, name, bg, fn, badge] of apps) {
       const a = h('div', 'app', `<div class="icon" style="background:${bg}">${ic}</div><span>${name}</span>${badge ? `<div class="badge">${badge}</div>` : ''}`); a.onclick = fn; home.append(a);
     }
-    this.view.append(home);
+    this.view.append(home); home.scrollTop = keep;
     const dock = h('div', 'dock');
     for (const [ic, bg, fn] of [['📞', '#30d158', () => this.phone()], ['💬', '#30d158', () => this.messages()], ['🗺️', '#0a84ff', () => this.mapApp()], ['📷', '#636366', () => this.camera()]] as [string, string, () => void][]) {
       const a = h('div', 'app', `<div class="icon" style="background:${bg}">${ic}</div>`); a.onclick = fn; dock.append(a);
     }
     this.view.append(dock);
+  }
+
+  /** Gry w telefonie (client/src/phone/games.ts): lista i ekran gry */
+  gamesApp(): void {
+    this.current = null; const { page } = this.page('Gry', () => this.home()), list = h('div', 'list');
+    const games: [string, string, string, string, (host: HTMLElement) => void][] = [
+      ['🐍', '#30d158', 'Wąż', 'zjadaj jabłka, rośnij, nie gryź ogona', snakeGame],
+      ['🕊️', '#5e5ce6', 'Gołębie nad Rynkiem', 'strzelanka: przepędź stado, zanim wyląduje', pigeonsGame],
+      ['⭕', '#ff9f0a', 'Kółko i krzyżyk', 'z komputerem: łatwy albo trudny', tttGame],
+    ];
+    for (const [ic, bg, name, sub, run] of games) {
+      const r = h('div', 'row', `<div class="av" style="background:${bg}">${ic}</div><div class="tx"><b>${esc(name)}</b><span>${esc(sub)}</span></div>`);
+      r.onclick = () => { const { page: p } = this.page(name, () => this.gamesApp()); const host = h('div', 'minigame'); p.append(host); run(host); };
+      list.append(r);
+    }
+    list.append(h('div', 'sec', 'Więcej gier wkrótce'));
+    page.append(list);
   }
 
   /** pełne menu gry (otwiera main.ts) */

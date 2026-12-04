@@ -10,7 +10,7 @@
 #phone .batt { width: 24px; height: 11px; border: 1.5px solid #f2f4f7; border-radius: 3px; position: relative; padding: 1px; }
 #phone .batt i { display: block; height: 100%; width: 78%; background: #f2f4f7; border-radius: 1px; }
 #phone .view { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }
-#phone .home { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 22px 8px; padding: 26px 18px; }
+#phone .home { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 22px 8px; padding: 26px 18px; }
 #phone .widget { grid-column: span 4; background: rgba(255, 255, 255, .12); backdrop-filter: blur(10px); border-radius: 22px; padding: 14px 16px; }
 #phone .widget b { display: block; font-size: 40px; font-weight: 300; line-height: 1; }
 #phone .widget span { font-size: 13px; opacity: .8; }
@@ -103,3 +103,21 @@
 #phone .row.dev .tx { flex-basis: calc(100% - 60px); }
 #phone .row.dev .btn { padding: 6px 8px; font-size: 13px; min-width: 32px; }
 #phone .row.dev .av + .tx + .btn { margin-left: 56px; }
+
+/* przewijanie palcem w telefonie (całe body ma touch-action: none dla sterowania grą) */
+#phone .list, #phone .thread, #phone .grid { touch-action: pan-y; overscroll-behavior: contain; }
+/* gry w telefonie (games.ts) */
+#phone .minigame { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #000; }
+#phone canvas.mini { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; }
+#phone .minipad { flex: none; display: flex; gap: 8px; padding: 8px 10px 10px; }
+#phone .minipad button { flex: 1; min-height: 52px; font-size: 22px; border-radius: 14px; background: #2c2c2e; color: #fff; border: 0; touch-action: none; }
+#phone .minipad button.fire { background: #ff9f0a; }
+#phone .ttt { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; --c: clamp(52px, 11vh, 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
+#phone .tttinfo { font-size: 18px; font-weight: 600; }
+#phone .tttinfo.small { font-size: 13px; color: #8e8e93; font-weight: 400; }
+#phone .tttb { display: grid; grid-template-columns: repeat(3, var(--c)); gap: 6px; }
+#phone .tttb button { width: var(--c); height: var(--c); min-height: 0; border-radius: 14px; background: #1c1c1e; border: 0; font-size: calc(var(--c) * .5); color: #fff; padding: 0; }
+#phone .tttb button.x { color: #7dffb0; }
+#phone .tttb button.o { color: #ff9f0a; }
+#phone .ttt .minipad { width: 100%; }
+#phone .ttt .minipad button { font-size: 15px; }

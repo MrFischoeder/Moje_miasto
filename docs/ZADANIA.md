@@ -6,6 +6,8 @@ Lista zapisana na prośbę właściciela projektu (26.11.2026). **Jeszcze nie wy
 
 Zgłoszone 26.11.2026. Ma być jednym z pierwszych punktów przy następnej pracy.
 
+**Gry w telefonie i przewijanie (04.12.2026, zgłoszenie właściciela projektu – ZROBIONE).** Ekran główny telefonu przewija się palcem (wcześniej ikony poniżej krawędzi były nieosiągalne; client/src/phone/phone.css), odświeżenie nie przewija do góry. Nowa aplikacja „Gry” (client/src/phone/games.ts, stałe MINI): Wąż (przesuwanie palcem, przyciski, strzałki), „Gołębie nad Rynkiem” (własna strzelanka w stylu kosmicznej: armatka jedzie za palcem i strzela, fale stada coraz szybsze), kółko i krzyżyk z komputerem (minimaks, poziom łatwy / trudny). Rekordy w pamięci przeglądarki; gry tylko u klienta, bez wpływu na stan gry. Zostaje: kolejne gry (właściciel projektu wymyśli).
+
 **Mapa osobno.** Aplikacja „Mapa” pokazuje tylko mapę i gracza. Nie pokazuje wszystkiego naraz (auta z giełdy, taksówki itd.). Każda aplikacja trzyma swoje znaczniki u siebie.
 
 **Giełda samochodowa.** Lista ogłoszeń bez znaczników na mapie. Dopiero po wybraniu konkretnego ogłoszenia pokazuje się na mapie to jedno auto. Później prowadzi do niego nawigacja i GPS (punkt 13).
