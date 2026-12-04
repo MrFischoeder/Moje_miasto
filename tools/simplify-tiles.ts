@@ -229,6 +229,7 @@ const cb = clipBuildings(tiles); console.log(`budynki przycięte do korytarza ul
 const sf = fitSidewalks(tiles); console.log(`chodniki przy fasadach: stała węższa szerokość ${sf.narrowed}, zmienna ${sf.variable} (dodane wierzchołki ${sf.addedVerts}), usunięte ${sf.removed} (z ${sf.sides} stron ulic z chodnikiem)`);
 const js = buildJunctionShapes(tiles); console.log(`skrzyżowania – nawierzchnia: ${js.shaped}, narożniki ${js.corners}, pominięte ${JSON.stringify(js.skipped)}`);
 const swp = buildSidewalkPolys(tiles); console.log(`chodniki jako płyta: ${swp.tiles} kafli, wielokąty ${swp.polys}, powierzchnia ${swp.area} m²; torowiska tramwajowe jako płyta: wielokąty ${swp.tram}`);
+const pl2 = makePlots(tiles, true); console.log(`płoty na krawędzi chodników: posesje ${pl2.plots}, odcinki ${pl2.segs}`);
 const wb = bakeWaterBanks(ROOT, city, tiles); if (wb) console.log(`woda i nabrzeża: poziom wody w ${wb.tiles} kaflach, wierzchołki nabrzeży ${wb.quayVerts}, przetworzone kafle terenu ${wb.demTiles}`);
 const bp = runBridgeProfiles(ROOT, city, tiles); if (bp) console.log(`mosty: pomost podniesiony nad drogi / tory ${bp.raised}, obniżenia terenu pod mostami ${bp.dips}`);
 const ix = writeTiles(city, tiles, dst, idx.source + ' · uproszczone (tools/simplify-tiles.ts)');
