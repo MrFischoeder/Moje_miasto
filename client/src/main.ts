@@ -377,11 +377,44 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   btn.hidden = installed;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e as typeof prompt; });
   addEventListener('appinstalled', () => { btn.hidden = true; prompt = null; logEvent('aplikacja zainstalowana'); });
-  btn.onclick = async () => {
+  const install = async (): Promise<void> => {
     if (prompt) { await prompt.prompt(); const r = await prompt.userChoice; logEvent('instalacja aplikacji: ' + r.outcome); prompt = null; if (r.outcome === 'accepted') btn.hidden = true; return; }
     logEvent('instalacja aplikacji: instrukcja');
     alert('Instalacja aplikacji „Moje miasto”:\n\n1. Otwórz grę w przeglądarce Chrome (nie w Messengerze).\n2. Stuknij menu Chrome ⋮ (prawy górny róg).\n3. Wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego” → „Zainstaluj”.\n\nIkona „Moje miasto” pojawi się na ekranie głównym; gra z niej otwiera się na pełnym ekranie.\n\nJeśli w menu jest tylko „Dodaj skrót”, odśwież stronę i spróbuj ponownie za chwilę.');
   };
+  btn.onclick = () => { void install(); };
+  // link do wysłania znajomym (…/?instaluj): od razu ekran instalacji – Android jednym przyciskiem, iPhone instrukcja,
+  // przeglądarka wbudowana w komunikator (instalacja tam nie działa): prośba o otwarcie w Chrome / Safari
+  if (new URLSearchParams(location.search).has('instaluj') && !installed) {
+    const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const inApp = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|WhatsApp|Snapchat|TikTok|; wv\)/.test(ua);
+    const box = document.createElement('div'); box.id = 'instaluj';
+    const link = location.origin + location.pathname + '?instaluj';
+    box.innerHTML = `<div class="card"><h1>Moje miasto</h1><p>Gra w otwartym mieście. Zainstaluj ją na telefonie: ikona na ekranie głównym, gra na pełnym ekranie.</p><div id="instTresc"></div>
+      <div class="row"><button class="ghost" id="instGraj">Zagraj bez instalacji</button></div></div>`;
+    document.body.appendChild(box);
+    const tr = $('instTresc');
+    const iosSteps = '<ol><li>Stuknij <b>Udostępnij</b> (kwadrat ze strzałką w górę – na dole ekranu albo obok adresu).</li><li>Przewiń i wybierz <b>„Do ekranu początkowego”</b>.</li><li>Stuknij <b>„Dodaj”</b>.</li></ol>';
+    const andSteps = '<ol><li>Stuknij menu <b>⋮</b> w prawym górnym rogu Chrome.</li><li>Wybierz <b>„Zainstaluj aplikację”</b> albo <b>„Dodaj do ekranu głównego”</b>.</li></ol>';
+    if (inApp) {
+      tr.innerHTML = `<p><b>Ta przeglądarka (wbudowana w komunikator) nie instaluje aplikacji.</b> Otwórz link w ${ios ? 'Safari' : 'Chrome'}: stuknij <b>⋮</b> albo <b>…</b> u góry i wybierz <b>„Otwórz w przeglądarce”</b>${ios ? ' / „Otwórz w Safari”' : ''}.</p>
+        <div class="row"><button id="instKopiuj">Skopiuj link</button></div>`;
+      $('instKopiuj').onclick = async () => { try { await navigator.clipboard.writeText(link); $('instKopiuj').textContent = 'Skopiowano – wklej w przeglądarce'; } catch { prompt_(link); } };
+      if (!ios) location.href = 'intent://' + location.host + location.pathname + '?instaluj#Intent;scheme=https;package=com.android.chrome;end'; // Android: próba otwarcia od razu w Chrome
+    } else if (ios) tr.innerHTML = iosSteps;
+    else {
+      tr.innerHTML = `<div class="row"><button id="instTeraz">Zainstaluj</button></div><p id="instInfo" class="dim">Przygotowanie instalacji…</p>`;
+      const go = $<HTMLButtonElement>('instTeraz'), info = $('instInfo');
+      const ready = () => { info.textContent = 'Jedno stuknięcie – ikona „Moje miasto” pojawi się na ekranie głównym.'; };
+      if (prompt) ready(); else addEventListener('beforeinstallprompt', ready, { once: true });
+      setTimeout(() => { if (!prompt) info.innerHTML = 'Jeśli przycisk nie otwiera okna instalacji:' + andSteps; }, 4000);
+      go.onclick = async () => { if (!prompt) { info.innerHTML = 'Instalacja z menu przeglądarki:' + andSteps; return; } await install(); if (btn.hidden) tr.innerHTML = '<p><b>Gotowe.</b> Gra jest na ekranie głównym telefonu – otwórz ją ikoną „Moje miasto”.</p>'; };
+    }
+    $('instGraj').onclick = () => box.remove();
+    addEventListener('appinstalled', () => { tr.innerHTML = '<p><b>Gotowe.</b> Gra jest na ekranie głównym telefonu – otwórz ją ikoną „Moje miasto”.</p>'; });
+    setTimeout(() => logEvent('link instalacji: ' + (inApp ? 'komunikator' : ios ? 'iPhone' : 'Android/komputer')), 0); // dziennik zainicjowany niżej w module
+  }
+  function prompt_(t: string) { window.prompt('Skopiuj link i otwórz go w przeglądarce:', t); }
 }
 const intBtn = $<HTMLButtonElement>('intBtn'), perfBtn = $<HTMLButtonElement>('perfBtn');
 const showTestBtns = () => {

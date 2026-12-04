@@ -164,3 +164,10 @@ body.phoneOpen #jumpB{display:none !important}
 #gunCtl #fireB{background:#ff453a;color:#fff;min-width:72px;min-height:72px;border-radius:36px;font-size:28px}
 #gunCtl button.on{background:#30d158;color:#04210d}
 #gunCtl[hidden],#gunCtl button[hidden]{display:none}
+
+/* ekran instalacji z linku …/?instaluj (client/src/main.ts) */
+#instaluj{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.85);touch-action:auto;user-select:text;-webkit-user-select:text}
+#instaluj ol{margin:0 0 12px;padding-left:22px}
+#instaluj li{margin:4px 0}
+#instaluj #instTeraz{min-height:56px;font-size:19px;flex:1 1 auto}
+#instaluj .dim{color:#9fcfb4;font-size:14px}

@@ -5,6 +5,8 @@ Założenia i plan etapów: [`docs/PROMPT_CLAUDE_CODE.md`](docs/PROMPT_CLAUDE_CO
 
 ## Jak zagrać
 
+**Na telefon (link do wysłania znajomym):** https://mycity.terminalzero.uk/?instaluj – od razu ekran instalacji: na Androidzie przycisk „Zainstaluj”, na iPhonie instrukcja (Udostępnij → „Do ekranu początkowego”); otwarty w Messengerze lub innym komunikatorze prosi o otwarcie w Chrome / Safari.
+
 **Bez instalacji:** pobierz `moje-miasto.html` i otwórz go dwuklikiem w Chrome, Edge albo Firefoksie.
 Cała gra jest w tym jednym pliku (ok. 32 MB) i działa bez internetu i bez serwera (tryb jednoosobowy):
 Warszawa ok. 4 km wokół Świętokrzyskiej i centrum Londynu ok. 3 km wokół Oxford Circus, z terenem, wnętrzami,
