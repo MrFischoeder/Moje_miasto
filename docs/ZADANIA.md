@@ -139,6 +139,8 @@ Zrobione (`tools/lib/waterBanks.ts`, `shared/src/world/quays.ts`):
 
 Zostaje: ok. 1% punktów wody z terenem tuż nad taflą (głównie przy mostach).
 
+Styk mostów z lądem (04.12.2026, zrzuty z helikoptera: Mosty Uniwersyteckie, Most Pomorski, kładka Słodowa, Kładka Piaskowa): bruk nabrzeża był ucinany przy moście po wierzchołkach obrysu (skośnie), pod nim odsłaniał się obniżony teren (ciemne kliny) i woda na lądzie, a murek krawędzi nabrzeża biegł w poprzek jezdni. Teraz (`tools/lib/waterBanks.ts`) przy każdym końcu mostu jest pas jezdni (25 m w głąb mostu, 10 m na ląd): w obrysie wody wstawione punkty dokładnie na krawędziach pasa (894), w pasie bez muru i bruku (865 odcinków), bruk dochodzi do krawężnika i przedłuża chodniki mostu; teren na całej szerokości mostu równo z koroną nabrzeża, pod samym końcem pomostu też (przyczółek, bez skośnych trójkątów siatki terenu). Zostaje: wąski kanał wody pod najazdem Mostu Pomorskiego (dane OSM) wygląda jak plamy wody między brukiem; siatka terenu 4 m daje jeszcze drobne skosy obok przyczółka.
+
 Poprawki 01.12.2026 (po zrzutach z telefonu, ul. Księcia Witolda, Cieszyńskiego, most Dmowskiego):
 
 - przyczyna ukośnych „drzazg” w rzece: tafla wody była warstwą płaską bez zapisu głębi, a place, ścieżki i tereny z OSM sięgające do koryta (ułożone na obniżonym dnie) rysowały się na niej; tafla ma teraz własną warstwę z zapisem głębi, rysowaną przed innymi warstwami płaskimi (client/src/world/tiles/tileView.ts);

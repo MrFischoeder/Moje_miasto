@@ -376,6 +376,19 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
     const dx = x - e.E[0], dz = z - e.E[1], tt = dx * e.u[0] + dz * e.u[1], lat = Math.abs(dx * e.u[1] - dz * e.u[0]); if (tt < -6 || tt > 15 || lat > e.hw) continue;
     const h = tt <= 0 ? e.hEnd : e.hEnd + (e.hApp - e.hEnd) * tt / 15; if (!(h <= best)) best = h; } return best; };
 
+  // --- klocki: pas mostu przy jego końcach (jezdnia z chodnikami; tory, kładki) od 25 m w głąb mostu do 10 m na ląd. Bruk i mur
+  //     nabrzeża urwane równo na krawędzi pasa (punkty obrysu wstawione na tej krawędzi), teren w pasie równo z koroną – most
+  //     wchodzi na ląd bez murka w poprzek jezdni, bez dołka pod brukiem i bez skośnie uciętego bruku (04.12.2026); pas = sama
+  //     jezdnia (bruk dochodzi do krawężnika i przedłuża chodniki mostu) ---
+  const corr: { E: XZ; u: XZ; hw: number }[] = [];
+  for (const t of tiles.values()) for (const q of [...t.r.map(r => ({ bw: r.bw, hw: r.w / 2 + .3 })), ...t.l.map(l => ({ bw: l.bw, hw: 2.5 }))]) { // sama jezdnia: bruk nabrzeża przedłuża chodniki mostu na ląd
+    const bw = q.bw; if (!bw) continue;
+    for (const [ex, ez, ox, oz] of [[bw[0], bw[1], bw[2], bw[3]], [bw[2], bw[3], bw[0], bw[1]]]) { const L = Math.hypot(ex - ox, ez - oz); if (L < 4) continue; corr.push({ E: [ex, ez], u: [(ex - ox) / L, (ez - oz) / L], hw: q.hw }); }
+  }
+  const CORR_IN = 25, CORR_OUT = 10;
+  const corrAt = (c: { E: XZ; u: XZ }, x: number, z: number) => { const dx = x - c.E[0], dz = z - c.E[1]; return { tt: dx * c.u[0] + dz * c.u[1], lat: dx * c.u[1] - dz * c.u[0] }; };
+  const inCorr = (x: number, z: number, m = 0, tMin = -CORR_IN) => corr.some(c => { if (Math.abs(x - c.E[0]) > 50 || Math.abs(z - c.E[1]) > 50) return false; const { tt, lat } = corrAt(c, x, z); return tt > tMin && tt < CORR_OUT && Math.abs(lat) < c.hw + m; });
+
   // --- przetworzenie NMT ---
   let demTiles = 0, nan = 0; const done = new Map<string, DemTile>(); // teren po obróbce (wysokości końców mostów)
   for (const [k, t] of dem) {
@@ -398,6 +411,9 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
       const endNear = !legoB && wet && nearBridge(x, z, true, 12);
       if (!Number.isNaN(emb) && (legoB ? !wet && !(top != null && ne!.d < BANKS.FLAT_D) : (!wet || endNear))) { if (emb > cur) { h[idx] = emb - off; touched = true; } continue; } // nasyp wjazdu na most
       if (!legoB && (wet ? endNear : nearBridge(x, z, true, 14) || nearBridge(x, z, false, 99, BANKS.bridgeCore))) continue;
+      // przyczółek: w pasie mostu na całej jego szerokości (z chodnikami i zapasem) teren równo z koroną – na lądzie i pod samym
+      // końcem pomostu nad wodą (bez skośnych trójkątów siatki terenu od korony do dna przy styku mostu z lądem)
+      if (legoB && wall && (wet ? ne!.d < 5 && inCorr(x, z, SW_W - .8, -8) : ne!.d < BANKS.FLAT_D && inCorr(x, z, SW_W + 2))) { if (top! !== cur) { h[idx] = top! - off; touched = true; } continue; }
       if (wet) v = Math.min(cur, wall && ne!.d < 7 ? wl - 12 : ne && ne.d < 6 ? wl - .4 - Math.min(3.6, ne.d) : wl - 1.6); // dno: pod murem głęboko, pod skarpą dalszy równy spadek
       else if (wall && ne!.d < 1.2) v = Math.min(cur, BANKS.lego ? wl - .5 : wl - 12); // tuż przy murze (pod brukiem, który ma własną fizykę): bez skosu nad wodę; klocki: płytko, spadek terenu (do ok. 6,9 m) mieści się pod pasem bruku QUAY_W
       else if (top != null && !wall && ne!.d < slopeW(top, wl)) v = slopeY(top, wl, ne!.d); // skarpa: równy spadek ≤ 45° (shared/src/world/quays.ts)
@@ -442,7 +458,40 @@ export function bakeWaterBanks(root: string, city: string, tiles: Map<string, Ti
   console.log(`mosty: teren obniżony pod pomostem w ${carved} punktach`);
   // nabrzeża (mur, bruk) nie wchodzą pod most i na jego wjazd
   // klocki: pod mostem i na wjeździe mur z opaską zostaje, bez pasa bruku (bruk jest blokiem nad koroną – nie robi progu w poprzek jezdni)
-  if (BANKS.lego) for (const t of tiles.values()) for (const a of t.a) if (a.qk && a.qw) a.qw = a.qw.map((W, ri) => { const f = ri ? a.i![ri - 1] : a.o; return W.map((w, i) => w && nearBridge(f[2 * i], f[2 * i + 1], false, 99, BANKS.bridgeCore) ? Math.sign(w) * .9 : w); });
+  if (BANKS.lego) {
+    let ins = 0, off = 0;
+    for (const t of tiles.values()) for (const a of t.a) {
+      if (!a.qk || !a.qw || !a.qt) continue;
+      const rings = [a.o, ...(a.i ?? [])];
+      const near = corr.filter(c => rings.some(f => { for (let i = 0; i < f.length; i += 2) if (Math.abs(f[i] - c.E[0]) < 60 && Math.abs(f[i + 1] - c.E[1]) < 60) return true; return false; }));
+      rings.forEach((f, ri) => {
+        const R = ring(f), qt = a.qt![ri], qk = a.qk![ri], qw = a.qw![ri]; if (!qk || !qt || !qw) return;
+        const nR: XZ[] = [], nt: number[] = [], nk: number[] = [], nw: number[] = [];
+        for (let i = 0; i < R.length; i++) {
+          const j = (i + 1) % R.length, p = R[i], q = R[j];
+          nR.push(p); nt.push(qt[i]); nk.push(qk[i]); nw.push(qw[i]);
+          if (!qk[i] && !qk[j]) continue;
+          // punkty przecięcia odcinka z bokami pasów mostów
+          const ts: number[] = [];
+          for (const c of near) { const A = corrAt(c, p[0], p[1]), B = corrAt(c, q[0], q[1]);
+            for (const side of [-c.hw, c.hw]) { if ((A.lat - side) * (B.lat - side) >= 0) continue; const s_ = (side - A.lat) / (B.lat - A.lat), tt = A.tt + (B.tt - A.tt) * s_;
+              if (tt > -CORR_IN && tt < CORR_OUT && s_ > .01 && s_ < .99) ts.push(s_); } }
+          ts.sort((x, y) => x - y);
+          let last = 0; for (const s_ of ts) { if (s_ - last < .02) continue; last = s_; nR.push([r2(p[0] + (q[0] - p[0]) * s_), r2(p[1] + (q[1] - p[1]) * s_)]); nt.push(r2(qt[i] + (qt[j] - qt[i]) * s_)); nk.push(qk[i] || qk[j]);
+            nw.push(Math.sign(qw[i] || 1) * r2(Math.abs(qw[i] || 12) + (Math.abs(qw[j] || 12) - Math.abs(qw[i] || 12)) * s_)); ins++; }
+        }
+        // odcinki w pasie mostu: bez muru i bruku (ujemna szerokość); pod środkiem długiego mostu (wyspa) jak dotąd tylko mur z opaską
+        for (let i = 0; i < nR.length; i++) {
+          const p = nR[i], q = nR[(i + 1) % nR.length], m: XZ = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+          if (nk[i] && inCorr(m[0], m[1], -.05)) { nw[i] = -Math.abs(nw[i] || 12); off++; }
+          else if (nw[i] > 0 && nk[i] && nearBridge(p[0], p[1], false, 99, BANKS.bridgeCore) && !inCorr(p[0], p[1], 6)) nw[i] = .9;
+        }
+        const fl = nR.flatMap(v => v); if (ri) a.i![ri - 1] = fl; else a.o = fl;
+        a.qt![ri] = nt; a.qk![ri] = nk; a.qw![ri] = nw;
+      });
+    }
+    console.log(`nabrzeża przy mostach: wstawione punkty na krawędziach pasów mostów ${ins}, odcinki bez muru i bruku ${off}`);
+  }
   if (!BANKS.lego) for (const t of tiles.values()) for (const a of t.a) if (a.qk) a.qk = a.qk.map((K, ri) => { const f = ri ? a.i![ri - 1] : a.o; return K.map((k, i) => k && nearBridge(f[2 * i], f[2 * i + 1], false, 99, BANKS.bridgeCore) ? 0 : k); });
   // trawniki, parki i inne pola z OSM sięgały starej linii rzeki i wchodziły na bruk nabrzeża ząbkami trójkątów (rysowane 15 cm nad
   // terenem): z każdego pola wycięty pas bruku (z zapasem 0,3 m) i woda – krawędź bruku zostaje równą linią
