@@ -183,3 +183,151 @@ export function tttGame(host: HTMLElement): void {
   };
   draw();
 }
+
+// ---------- Kamienice (odbijanka): piłka wybija okna w fasadzie, paletka na dole ----------
+export const BREAK = { cols: 8, rows: 6, lives: 3, speed: 0.55, speedUp: 1.06, paddleW: 0.24 };
+export function bricksGame(host: HTMLElement): void {
+  const C = BREAK;
+  // fasady kolejnych poziomów: 1 = okno (jedno uderzenie), 2 = okno z okiennicą (dwa), 0 = ściana bez okna
+  const LEVELS = [
+    ['11111111', '11111111', '11111111', '11111111', '00000000', '00000000'],
+    ['01111110', '12111121', '11111111', '12111121', '01111110', '00000000'],
+    ['22222222', '10101010', '01010101', '11111111', '10011001', '11111111'],
+    ['12211221', '21122112', '12211221', '21122112', '11111111', '22222222'],
+  ];
+  let bricks: number[] = [], level = 0, lives = C.lives, score = 0, px = .5, bx = 0, by = 0, vx = 0, vy = 0, stuck = true, speed = C.speed;
+  let state: 'start' | 'run' | 'over' | 'win' = 'start', left = false, right = false, drag: number | null = null;
+  const load = () => { const L = LEVELS[level % LEVELS.length]; bricks = L.flatMap(r => [...r].map(Number)); stuck = true; speed = C.speed * Math.pow(1.08, level); };
+  const start = () => { level = 0; lives = C.lives; score = 0; load(); state = 'run'; };
+  const launch = () => { if (state !== 'run') { start(); return; } if (stuck) { stuck = false; const a = -Math.PI / 2 + (Math.random() - .5) * .8; vx = Math.cos(a); vy = Math.sin(a); } };
+  const COLS = ['#ffd60a', '#ff9f0a', '#64d2ff', '#ff6482', '#30d158', '#bf5af2'];
+  const cv = stage(host, (ctx, w, h, dt) => {
+    const s = dt / 1000, top = 34, bw = (w - 16) / C.cols, bh = Math.min(26, (h * .4) / C.rows), r = Math.max(5, w * .018), pw = w * C.paddleW, py = h - 30;
+    if (state === 'run') {
+      if (drag != null) px += (drag - px) * Math.min(1, s * 18); else px += ((right ? 1 : 0) - (left ? 1 : 0)) * s * 1.1;
+      px = Math.max(C.paddleW / 2, Math.min(1 - C.paddleW / 2, px));
+      if (stuck) { bx = px * w; by = py - r - 2; }
+      else {
+        // kilka małych kroków na klatkę: piłka nie przelatuje przez okna
+        const n = 4, v = speed * h * s / n;
+        for (let k = 0; k < n; k++) {
+          bx += vx * v; by += vy * v;
+          if (bx < r) { bx = r; vx = Math.abs(vx); } if (bx > w - r) { bx = w - r; vx = -Math.abs(vx); } if (by < top + r - 8) { by = top + r - 8; vy = Math.abs(vy); }
+          if (vy > 0 && by + r > py && by + r < py + 12 && Math.abs(bx - px * w) < pw / 2 + r) { // odbicie od paletki: kąt zależny od miejsca uderzenia
+            const u = (bx - px * w) / (pw / 2), a = -Math.PI / 2 + u * 1.05; vx = Math.cos(a); vy = Math.sin(a); by = py - r;
+          }
+          const c = Math.floor((bx - 8) / bw), rr = Math.floor((by - top - 20) / bh);
+          for (const [dc, dr] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const cc = c + dc, rw = rr + dr; if (cc < 0 || rw < 0 || cc >= C.cols || rw >= C.rows) continue; const i = rw * C.cols + cc; if (!bricks[i]) continue;
+            const x0 = 8 + cc * bw, y0 = top + 20 + rw * bh, nx = Math.max(x0, Math.min(bx, x0 + bw)), ny = Math.max(y0, Math.min(by, y0 + bh));
+            if (Math.hypot(bx - nx, by - ny) > r) continue;
+            bricks[i]--; score += 10 * (level + 1); speed *= Math.pow(C.speedUp, .1);
+            if (Math.abs(bx - nx) > Math.abs(by - ny)) vx = -vx; else vy = -vy; break;
+          }
+          if (by > h + r) { lives--; stuck = true; if (lives <= 0) { state = 'over'; if (score > best('kamienice')) best('kamienice', score); } break; }
+        }
+        if (!bricks.some(Boolean)) { level++; score += 100; load(); }
+      }
+    }
+    // tło: niebo i fasada kamienicy z oknami
+    ctx.fillStyle = '#16243d'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#c98a5a'; ctx.fillRect(4, top + 12, w - 8, C.rows * bh + 16);
+    ctx.fillStyle = '#8f4a2e'; ctx.beginPath(); ctx.moveTo(0, top + 14); ctx.lineTo(w / 2, top - 4); ctx.lineTo(w, top + 14); ctx.fill();
+    bricks.forEach((v, i) => { const cc = i % C.cols, rw = Math.floor(i / C.cols), x0 = 8 + cc * bw, y0 = top + 20 + rw * bh;
+      if (!v) { ctx.fillStyle = '#3a2418'; ctx.fillRect(x0 + 4, y0 + 3, bw - 8, bh - 6); return; } // wybite okno
+      ctx.fillStyle = COLS[(rw + level) % COLS.length]; ctx.fillRect(x0 + 4, y0 + 3, bw - 8, bh - 6);
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x0 + bw / 2 - 1, y0 + 3, 2, bh - 6);
+      if (v > 1) { ctx.fillStyle = '#2d6a4f'; ctx.fillRect(x0 + 4, y0 + 3, 5, bh - 6); ctx.fillRect(x0 + bw - 9, y0 + 3, 5, bh - 6); } });
+    ctx.fillStyle = '#7dffb0'; ctx.fillRect(px * w - pw / 2, py, pw, 10);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+    text(ctx, `${score}`, 10, 14, 16, '#fff', 'left'); text(ctx, `poziom ${level + 1} · ${'♥'.repeat(Math.max(0, lives))}`, w / 2, 14, 14, '#ff9f0a'); text(ctx, `rekord ${best('kamienice')}`, w - 10, 14, 13, '#8e8e93', 'right');
+    if (state === 'run' && stuck) text(ctx, 'stuknij, aby wybić piłkę', w / 2, h * .72, 14, '#c7c7cc');
+    if (state !== 'run') { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, w, h); text(ctx, state === 'over' ? 'Koniec gry' : 'Kamienice', w / 2, h / 2 - 30, 26);
+      text(ctx, state === 'over' ? `wynik: ${score}` : 'wybij wszystkie okna w fasadzie', w / 2, h / 2 + 4, 14, '#c7c7cc'); text(ctx, 'stuknij, aby zacząć', w / 2, h / 2 + 30, 14, '#7dffb0'); }
+  }, (code, down) => {
+    if (code === 'ArrowLeft' || code === 'KeyA') { left = down; return true; }
+    if (code === 'ArrowRight' || code === 'KeyD') { right = down; return true; }
+    if (code === 'Space' || code === 'ArrowUp') { if (down) launch(); return true; }
+    return false;
+  });
+  const at = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+  cv.addEventListener('pointerdown', e => { if (state !== 'run') { start(); return; } cv.setPointerCapture(e.pointerId); drag = at(e); launch(); });
+  cv.addEventListener('pointermove', e => { if (drag != null) drag = at(e); });
+  for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => { drag = null; });
+  pad(host, [['◀', d => { left = d; }], ['⬆', d => { if (d) launch(); }, 'fire'], ['▶', d => { right = d; }]]);
+}
+
+// ---------- Wieżowiec (opadające klocki): segmenty budynku układane w pełne piętra ----------
+// Własny zestaw klocków: od 2 do 4 pól (także małe 2- i 3-polowe), rysowane jako fragmenty fasady z oknami.
+export const TOWER = { cols: 9, rows: 16, dropMs: 700, minDropMs: 120, faster: 0.9, linesPerLevel: 8 };
+export function towerGame(host: HTMLElement): void {
+  const C = TOWER; type Pc = { cells: [number, number][]; col: string };
+  const SHAPES: [[number, number][], string][] = [
+    [[[0, 0], [1, 0]], '#64d2ff'],                       // dwa pola
+    [[[0, 0], [1, 0], [2, 0]], '#ffd60a'],               // trzy w rzędzie
+    [[[0, 0], [1, 0], [0, 1]], '#ff9f0a'],               // narożnik
+    [[[0, 0], [1, 0], [2, 0], [1, 1]], '#bf5af2'],
+    [[[0, 0], [1, 0], [0, 1], [1, 1]], '#30d158'],
+    [[[0, 0], [1, 0], [2, 0], [3, 0]], '#ff6482'],
+    [[[0, 0], [1, 0], [1, 1], [2, 1]], '#5e5ce6'],
+    [[[0, 0], [0, 1], [1, 1], [2, 1]], '#c98a5a'],
+  ];
+  let grid: (string | null)[] = [], cur: Pc, nxt: Pc, cx = 0, cy = 0, acc = 0, drop = C.dropMs, score = 0, lines = 0, level = 1, state: 'start' | 'run' | 'over' = 'start', soft = false;
+  const rnd = (): Pc => { const [c, col] = SHAPES[Math.floor(Math.random() * SHAPES.length)]; return { cells: c.map(p => [p[0], p[1]] as [number, number]), col }; };
+  const fits = (cells: [number, number][], x: number, y: number) => cells.every(([a, b]) => { const X = x + a, Y = y + b; return X >= 0 && X < C.cols && Y < C.rows && (Y < 0 || !grid[Y * C.cols + X]); });
+  const spawn = () => { cur = nxt; nxt = rnd(); cx = Math.floor((C.cols - 2) / 2); cy = -1; if (!fits(cur.cells, cx, cy + 1)) { state = 'over'; if (score > best('wiezowiec')) best('wiezowiec', score); } };
+  const start = () => { grid = Array(C.cols * C.rows).fill(null); score = 0; lines = 0; level = 1; drop = C.dropMs; nxt = rnd(); spawn(); state = 'run'; };
+  const rotate = () => { // obrót o 90° z przesunięciem przy ścianie
+    const r = cur.cells.map(([a, b]) => [-b, a] as [number, number]), mx = Math.min(...r.map(p => p[0])), my = Math.min(...r.map(p => p[1])), n = r.map(([a, b]) => [a - mx, b - my] as [number, number]);
+    for (const k of [0, -1, 1, -2, 2]) if (fits(n, cx + k, cy)) { cur.cells = n; cx += k; return; }
+  };
+  const move = (d: number) => { if (fits(cur.cells, cx + d, cy)) cx += d; };
+  const land = () => {
+    for (const [a, b] of cur.cells) { if (cy + b < 0) { state = 'over'; if (score > best('wiezowiec')) best('wiezowiec', score); return; } grid[(cy + b) * C.cols + cx + a] = cur.col; }
+    let got = 0;
+    for (let y = C.rows - 1; y >= 0; y--) if (grid.slice(y * C.cols, (y + 1) * C.cols).every(Boolean)) { grid.splice(y * C.cols, C.cols); grid.unshift(...Array(C.cols).fill(null)); got++; y++; }
+    if (got) { lines += got; score += [0, 100, 250, 450, 700][Math.min(4, got)] * level; const lv = 1 + Math.floor(lines / C.linesPerLevel); if (lv > level) { level = lv; drop = Math.max(C.minDropMs, drop * C.faster); } }
+    spawn();
+  };
+  const fall = () => { if (fits(cur.cells, cx, cy + 1)) cy++; else land(); };
+  const hard = () => { while (fits(cur.cells, cx, cy + 1)) { cy++; score += 1; } land(); };
+  const cv = stage(host, (ctx, w, h, dt) => {
+    if (state === 'run') { acc += dt; const d = soft ? Math.min(60, drop) : drop; while (acc >= d && state === 'run') { acc -= d; fall(); } }
+    const side = 64, cell = Math.min((w - side - 12) / C.cols, (h - 12) / C.rows), ox = 6, oy = (h - cell * C.rows) / 2;
+    ctx.fillStyle = '#0d1424'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#18223a'; ctx.fillRect(ox, oy, cell * C.cols, cell * C.rows);
+    const box = (x: number, y: number, col: string, a = 1) => { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+      ctx.fillStyle = 'rgba(255,255,240,.75)'; ctx.fillRect(x + cell * .3, y + cell * .25, cell * .4, cell * .4); ctx.globalAlpha = 1; }; // okno w segmencie
+    grid.forEach((c, i) => { if (c) box(ox + (i % C.cols) * cell, oy + Math.floor(i / C.cols) * cell, c); });
+    if (state === 'run') {
+      let gy = cy; while (fits(cur.cells, cx, gy + 1)) gy++; // cień: gdzie spadnie
+      for (const [a, b] of cur.cells) if (gy + b >= 0) box(ox + (cx + a) * cell, oy + (gy + b) * cell, cur.col, .25);
+      for (const [a, b] of cur.cells) if (cy + b >= 0) box(ox + (cx + a) * cell, oy + (cy + b) * cell, cur.col);
+    }
+    const sx = ox + cell * C.cols + 10;
+    text(ctx, 'wynik', sx, oy + 10, 12, '#8e8e93', 'left'); text(ctx, String(score), sx, oy + 28, 16, '#fff', 'left');
+    text(ctx, 'piętra', sx, oy + 54, 12, '#8e8e93', 'left'); text(ctx, String(lines), sx, oy + 72, 16, '#fff', 'left');
+    text(ctx, 'poziom', sx, oy + 98, 12, '#8e8e93', 'left'); text(ctx, String(level), sx, oy + 116, 16, '#fff', 'left');
+    text(ctx, 'rekord', sx, oy + 142, 12, '#8e8e93', 'left'); text(ctx, String(best('wiezowiec')), sx, oy + 160, 14, '#fff', 'left');
+    if (state === 'run') { text(ctx, 'następny', sx, oy + 190, 12, '#8e8e93', 'left'); const c2 = cell * .6; for (const [a, b] of nxt.cells) { ctx.fillStyle = nxt.col; ctx.fillRect(sx + a * c2, oy + 204 + b * c2, c2 - 1, c2 - 1); } }
+    if (state !== 'run') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, w, h); text(ctx, state === 'over' ? 'Koniec gry' : 'Wieżowiec', w / 2, h / 2 - 30, 26);
+      text(ctx, state === 'over' ? `wynik: ${score}` : 'układaj segmenty w pełne piętra', w / 2, h / 2 + 4, 14, '#c7c7cc'); text(ctx, 'stuknij, aby zacząć', w / 2, h / 2 + 30, 14, '#7dffb0'); }
+  }, (code, down) => {
+    if (state !== 'run') { if (down && (code === 'Space' || code === 'Enter')) { start(); return true; } return false; }
+    if (code === 'ArrowDown' || code === 'KeyS') { soft = down; return true; }
+    if (!down) return ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyA', 'KeyD', 'KeyW'].includes(code);
+    if (code === 'ArrowLeft' || code === 'KeyA') { move(-1); return true; }
+    if (code === 'ArrowRight' || code === 'KeyD') { move(1); return true; }
+    if (code === 'ArrowUp' || code === 'KeyW') { rotate(); return true; }
+    if (code === 'Space') { hard(); return true; }
+    return false;
+  });
+  // palec: stuknięcie obraca, przesunięcie w bok przesuwa, szybki ruch w dół zrzuca
+  let sx = 0, sy = 0, moved = false, t0 = 0;
+  cv.addEventListener('pointerdown', e => { if (state !== 'run') { start(); return; } cv.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; moved = false; t0 = performance.now(); });
+  cv.addEventListener('pointermove', e => { if (state !== 'run' || !cv.hasPointerCapture(e.pointerId)) return; const r = cv.getBoundingClientRect(), step = r.width / (C.cols + 3);
+    while (e.clientX - sx > step) { move(1); sx += step; moved = true; } while (sx - e.clientX > step) { move(-1); sx -= step; moved = true; } });
+  cv.addEventListener('pointerup', e => { if (state !== 'run') return; const dy = e.clientY - sy, dt = performance.now() - t0;
+    if (dy > 60 && dt < 350) hard(); else if (!moved && Math.abs(dy) < 15) rotate(); });
+  pad(host, [['◀', d => { if (d && state === 'run') move(-1); }], ['⟳', d => { if (d && state === 'run') rotate(); }], ['▼', d => { soft = d && state === 'run'; }], ['⤓', d => { if (d && state === 'run') hard(); }, 'fire'], ['▶', d => { if (d && state === 'run') move(1); }]]);
+}

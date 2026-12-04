@@ -1,7 +1,7 @@
 // Telefon komórkowy gracza (nakładka w stylu współczesnego smartfona): Telefon (połączenia na razie zablokowane),
 // Wiadomości (gracze, wszyscy, NPC ze zleceniami; tekst, lokalizacja, zdjęcia), Mapa (całe miasto, znaczniki,
 // teleport w wersji deweloperskiej), Aparat (zdjęcia ekranu gry), Zdjęcia (galeria, wysyłanie, zapis na dysk).
-import { pigeonsGame, snakeGame, tttGame } from './games';
+import { bricksGame, pigeonsGame, snakeGame, towerGame, tttGame } from './games';
 import { BACKPACK, invCount, lootColor } from '@miasto/shared/game/loot';
 import './phone.css';
 import { NPCS } from '@miasto/shared/game/jobs';
@@ -176,6 +176,8 @@ export class Phone {
     const games: [string, string, string, string, (host: HTMLElement) => void][] = [
       ['🐍', '#30d158', 'Wąż', 'zjadaj jabłka, rośnij, nie gryź ogona', snakeGame],
       ['🕊️', '#5e5ce6', 'Gołębie nad Rynkiem', 'strzelanka: przepędź stado, zanim wyląduje', pigeonsGame],
+      ['🧱', '#ff6482', 'Kamienice', 'odbijanka: wybij piłką wszystkie okna w fasadzie', bricksGame],
+      ['🏢', '#64d2ff', 'Wieżowiec', 'układaj spadające segmenty w pełne piętra', towerGame],
       ['⭕', '#ff9f0a', 'Kółko i krzyżyk', 'z komputerem: łatwy albo trudny', tttGame],
     ];
     for (const [ic, bg, name, sub, run] of games) {
